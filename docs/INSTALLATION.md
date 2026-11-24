@@ -219,3 +219,14 @@ separate publication considerations.
 | Clone succeeds but issues are not processed automatically | Issue intake remains opt-in; see INTEGRATIONS.md |
 
 Plugin workflows do not automatically push, publish PRs, or close issues.
+
+## Upgrading after an interrupted Antigravity pilot
+
+Rebuild and reinstall the native package after upgrading doforme. Worker/guard
+identity and shared policy changes invalidate old resumable runs; preserve their
+reports and use a fresh session on a reviewed clean baseline. No profile limit is
+raised on upgrade. Guided setup accepts an optional reviewed `timeout_seconds`
+(integer 10..600). Complex native Fix work may need 600 seconds per stage; review
+that value in the two-file setup preview before saving and committing setup.
+Omitting it preserves an existing timeout (new profiles still default to 180).
+This setting does not authorize edits, execution, publication or acceptance.

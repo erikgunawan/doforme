@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-11-24 — v0.31.0
+
+Preserve interrupted native command evidence, recognize KlikDown assertion failures, and preview repository timeouts
+
+Change ID: `c39209e1c777`.
+
+Files: `.claude-plugin/plugin.json`, `docs/ANTIGRAVITY.md`, `docs/INSTALLATION.md`, `docs/PHASES.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `scripts/antigravity_runtime.py`, `scripts/guided_workflow.py`, `scripts/run_workflow.py`, `tests/test_pilot_recovery.py`.
+
 ## 2026-11-23 — v0.30.0
 
 Enable the six-stage Antigravity workflow with scoped edits and broker-backed validation evidence

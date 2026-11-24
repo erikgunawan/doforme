@@ -658,3 +658,27 @@ provider-specific billing/turn behavior. Native guided commands and the advanced
 shared host are supported; legacy Claude-only manual-report delegation syntax is
 not translated. PR publication, owner UAT/acceptance, real project pilot and
 Telegram delivery remain separate operations; nothing is silently activated.
+
+## Phase 31 — KlikDown pilot recovery (2026-11-24)
+
+The real v0.30 KlikDown BUG-301 pilot completed Analyze/Plan but both native Fix
+attempts hit the 180-second repository deadline. The second left the approved
+three-file repair and actual 14/16 red then 16/16 green output, but no terminal
+report. The original failed checkpoint and partial files are preserved under
+`output/klikdown-doforme-pilot` outside this checkout; they are not marked complete.
+
+The adapter now copies stage policy, guard receipts and command execution receipts
+before temporary-folder cleanup on timeout, cancellation or output overflow,
+including failures with no partial stdout. These remain diagnostic, not terminal
+success evidence. Guided setup supports an optional previewed timeout (10..600),
+preserves omitted limits, and keeps issue-level limit increases forbidden.
+The red gate recognizes the complete consistent KlikDown failure format while
+rejecting lone words, inconsistent totals and runtime errors. The existing
+observed-red and final-green requirements are unchanged.
+
+Validation: 327 offline tests passed, including real local broker execution with
+simulated aborts after receipts were created and checks after temporary cleanup;
+localized red/green and negative classification; reviewed setup digest binding,
+invalid timeout rejection, preservation and issue-limit boundaries. These fixtures
+do not demonstrate model quality. Fresh native pilot results are recorded below
+when observed; no historical run is relabeled under the new policy.
