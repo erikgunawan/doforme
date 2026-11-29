@@ -2322,6 +2322,76 @@
           "blob": "bfe0be8abfdcdb9682ab970552575ec5e9965b28"
         }
       }
+    },
+    {
+      "id": "c39209e1c77767f3e053458e3424bb7ea96f185efa567e57d98da62652d1cdac",
+      "base_commit": "9b617243fe1decbd1478199c9912a22d80180dec",
+      "date": "2026-11-24",
+      "version": "0.31.0",
+      "summary": "Preserve interrupted native command evidence, recognize KlikDown assertion failures, and preview repository timeouts",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "f571bfc5b9b53c054aea4dec75bf5aca2884a31f"
+        },
+        "docs/ANTIGRAVITY.md": {
+          "mode": "100644",
+          "blob": "48b6788060519415873d6a9f2346afbacce8e948"
+        },
+        "docs/INSTALLATION.md": {
+          "mode": "100644",
+          "blob": "cc561ef1cf26435779858f470727a2dc835f1a04"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "f15ed3223a8e650603357aae9463b422d1469d70"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "7446291983e93db7b08fa7557a3a70d34d36909d"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "30b5a49168e5c7d2ab91fa346643efc0a1be39d7"
+        },
+        "scripts/antigravity_runtime.py": {
+          "mode": "100644",
+          "blob": "fb19bffc6b9b37d30dbd646b53594e87dcc4c64b"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "3c4e5123063c94e202f8028bb8b1a78cdd4bebd0"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "87b2ce4e1e016483e6a989bdaa04b26288bd2fd2"
+        },
+        "tests/test_pilot_recovery.py": {
+          "mode": "100644",
+          "blob": "700df501ac309cbc868b7a532ce7fd0eb867004e"
+        }
+      }
+    },
+    {
+      "id": "611be58c753bd35bb03943757b490eea4141cd5109ff05f73ec291e0ee6badcb",
+      "base_commit": "000b77febf17c8fff576af2fd01b71c828fb3d57",
+      "date": "2026-11-29",
+      "version": "0.31.0",
+      "summary": "Record completed KlikDown native pilot, browser coverage and runtime stability boundaries",
+      "changes": {
+        "docs/INSTALLATION.md": {
+          "mode": "100644",
+          "blob": "70ad23f5b8a82a1047c8acd6dbf73dd15c89bece"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "edac9c4cbee53f5024174094010c69a26eb8a1b9"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "341760a7787b31566278e30372bf107869a01971"
+        }
+      }
     }
   ]
 }

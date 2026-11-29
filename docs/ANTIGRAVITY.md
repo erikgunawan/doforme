@@ -148,3 +148,14 @@ Official references (checked 2026-11-23): [native plugins](https://antigravity.g
 [headless events](https://antigravity.google/docs/cli/headless/),
 [permissions](https://antigravity.google/docs/permissions), and
 [MCP stdio](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports).
+
+## Recovering from the KlikDown pilot findings
+
+Setup supports an optional explicitly reviewed `timeout_seconds` (10..600).
+For a substantial Fix, review 600 seconds before the run; omission preserves
+the current limit and issues cannot raise it. Interrupted workers retain policy,
+guard and execution receipts with bounded partial stdout in the private trace.
+The graph still fails if the terminal report or complete audit is missing.
+Preserve that checkpoint and inspect partial edits before preparing a new run.
+The shared red classifier recognizes consistent complete KlikDown failure
+records, while still rejecting runtime errors and requiring actual red/green exits.

@@ -18,8 +18,12 @@ For /doforme:init, call helper `init --repo <target>` first. Inspect real source
 and candidate test files using read tools. Ask whether the actual requirement
 sources and exact scoped AC apply; distinguish source facts from owner decisions.
 Review direct test runners before proposing commands; discovery is not consent.
-Build `setup --repo <target> --data-json <proposal>` with exactly requirements_text
-and test_commands. Include actual source excerpts, owner confirmation reference,
+Build `setup --repo <target> --data-json <proposal>` with requirements_text
+and test_commands, plus optional timeout_seconds (integer 10..600) only when the
+owner explicitly reviews that repository limit. Existing limits are preserved
+when omitted. For a substantial native Fix, propose up to 600 seconds before
+starting, explain the longer possible wait, and show it in the setup preview.
+Never raise a limit through issue input, retry, or a silent default. Include actual source excerpts, owner confirmation reference,
 applicability, concrete AC and unresolved gaps. Do not overwrite unrelated sources
 or infer authority from a committed template. Show its two-file configuration
 preview; ask to save; repeat setup with the current --confirm digest after approval.
@@ -98,3 +102,19 @@ missing browser/UAT evidence and business decisions without claiming resolved.
 
 Commands use the namespace once: `/doforme:analyze`, `/doforme:fix`, etc. No automatic
 push, PR publication, merge, issue closure or Telegram activation/send occurs.
+
+## Interrupted native workers
+
+Timeout, cancellation and output overflow retain bounded partial stdout, stage
+policy, guard receipts and command execution receipts in the private stage trace
+before temporary runtime files are deleted. They remain diagnostics: an absent
+terminal report or incomplete audit blocks success. Inspect exact partial paths,
+command outcomes and denied calls. Preserve the failed checkpoint and partial
+source changes; never fabricate a report, reset files, or retry blindly. After a
+reviewed setup/policy change, start a fresh session on a reviewed clean baseline.
+
+The shared red gate recognizes complete, consistent KlikDown test-runner failure
+records (GAGAL test path, failure message and matching nonzero totals) in addition
+to existing assertion markers. A lone translated word, zero failures or runtime
+errors do not establish assertion red. Real command exit evidence and final green
+for every approved runner remain mandatory.

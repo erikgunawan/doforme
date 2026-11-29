@@ -151,6 +151,22 @@ def audit_calls(repo, rows, stage, config, runtime='claude'):
                 raise ValueError('Unexpected tool call: ' + str(name))
 
 
+def assertion_output(output):
+    """Recognize assertion markers or the complete KlikDown harness failure format.
+
+    A lone localized word is insufficient: require consistent totals and one
+    named failed test with its message for each reported failure.
+    """
+    if re.search(r'AssertionError|FAILED|\bFAIL\b|not ok|assertion', output, re.I):
+        return True
+    summary = re.findall(r'^([0-9]+) test, ([0-9]+) lulus, ([0-9]+) gagal\s*$', output, re.M)
+    failures = re.findall(r'^GAGAL[ \t]+\S+\.test\.js[ \t]+[^\n]+\n[ \t]+\S[^\n]*', output, re.M)
+    if len(summary) != 1:
+        return False
+    total, passed, failed = map(int, summary[0])
+    return failed > 0 and passed + failed == total and len(failures) == failed
+
+
 def validation_evidence(rows, config):
     calls = {}
     evidence = []
@@ -166,8 +182,8 @@ def validation_evidence(rows, config):
                     raise ValueError('Validation tool result has no observed status/output')
                 code = re.search(r'^Exit code ([0-9]+)', output)
                 exit_code = int(code.group(1)) if code else 0 if not error else None
-                environment_error = bool(re.search(r'ModuleNotFoundError|ImportError|command not found|No such file|timed out', output, re.I))
-                assertion_failure = error and exit_code is not None and exit_code > 0 and not environment_error and bool(re.search(r'AssertionError|FAILED|\bFAIL\b|not ok|assertion', output, re.I))
+                environment_error = bool(re.search(r'ModuleNotFoundError|ImportError|ReferenceError|SyntaxError|TypeError|command not found|No such file|timed out', output, re.I))
+                assertion_failure = error and exit_code is not None and exit_code > 0 and not environment_error and assertion_output(output)
                 evidence.append({'command': command, 'exit_code': exit_code, 'success': not error,
                                  'assertion_failure': assertion_failure, 'output': output[:100000],
                                  'output_truncated': len(output) > 100000})

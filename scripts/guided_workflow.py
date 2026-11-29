@@ -243,8 +243,9 @@ def fingerprints(repo, requirements):
 
 
 def setup(repo, data, confirm=None):
-    if not isinstance(data, dict) or set(data) != {'requirements_text', 'test_commands'}:
-        raise ValueError('Setup needs only requirements_text and reviewed test_commands')
+    if (not isinstance(data, dict) or not {'requirements_text', 'test_commands'} <= set(data)
+            or set(data) - {'requirements_text', 'test_commands', 'timeout_seconds'}):
+        raise ValueError('Setup needs requirements_text, reviewed test_commands and optional reviewed timeout_seconds')
     text = data['requirements_text']
     if not isinstance(text, str) or not text.strip() or len(text) > 100_000:
         raise ValueError('Supply bounded actual requirement excerpts; do not invent confirmation')
@@ -254,6 +255,8 @@ def setup(repo, data, confirm=None):
     profile = read_json(profile_path) if profile_path.exists() else {
         'profile_version': 1, 'requirements': [REQUIREMENTS_PATH], 'artifact_paths': [], **LIMITS}
     profile['test_commands'] = data['test_commands']
+    if 'timeout_seconds' in data:
+        profile['timeout_seconds'] = data['timeout_seconds']
     profile['requirements'] = list(dict.fromkeys([*profile.get('requirements', []), REQUIREMENTS_PATH]))
     # Validate exact commands without requiring the not-yet-created requirement file.
     if set(profile) - {'profile_version', 'requirements', 'test_commands', 'artifact_paths', *LIMITS}:

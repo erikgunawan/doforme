@@ -320,9 +320,15 @@ class AntigravityExecutor:
             try:
                 executed = run_process(argv, cwd=repo, env=env, timeout_seconds=config['timeout_seconds'])
             except ExecutionError as error:
-                if error.partial_result:
-                    self.last_trace = [{'antigravity_partial_stdout': error.partial_result.stdout,
-                                        'guard_receipts': [json.loads(path.read_text()) for path in sorted(Path(folder).glob('guard-*.json'))]}]
+                # Copy receipts before TemporaryDirectory removes them. A partial
+                # trace is diagnostic evidence only, never a successful report.
+                self.last_trace = [{
+                    'antigravity_partial_stdout': error.partial_result.stdout if error.partial_result else '',
+                    'execution_failure': error.reason,
+                    'guard_receipts': [json.loads(path.read_text()) for path in sorted(Path(folder).glob('guard-*.json'))],
+                    'execution_receipts': [json.loads(path.read_text()) for path in sorted(Path(folder).glob('execution-*.json'))],
+                    'policy': scope,
+                }]
                 raise
             receipts = [json.loads(path.read_text()) for path in sorted(Path(folder).glob('guard-*.json'))]
             execution_receipts = [json.loads(path.read_text()) for path in sorted(Path(folder).glob('execution-*.json'))]
