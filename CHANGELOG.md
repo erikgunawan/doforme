@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-11-29 — v0.31.0
+
+Record completed KlikDown native pilot, browser coverage and runtime stability boundaries
+
+Change ID: `611be58c753b`.
+
+Files: `docs/INSTALLATION.md`, `docs/PHASES.md`, `docs/USAGE.md`.
+
 ## 2026-11-24 — v0.31.0
 
 Preserve interrupted native command evidence, recognize KlikDown assertion failures, and preview repository timeouts

@@ -682,3 +682,67 @@ localized red/green and negative classification; reviewed setup digest binding,
 invalid timeout rejection, preservation and issue-limit boundaries. These fixtures
 do not demonstrate model quality. Fresh native pilot results are recorded below
 when observed; no historical run is relabeled under the new policy.
+
+## Phase 32 — Final KlikDown native pilot validation (2026-11-29)
+
+The v0.31 pilot on CLI 1.5.15 completed all six native stages with 166 allowed
+guard calls and 35 command receipts. Additional real-browser QA found a separate
+file-mode regression in its generated test loader: Node passed, but file://
+tests.html failed to fetch JavaScript source. The native review did not detect
+that compatibility problem; its pass was scoped technical evidence, not owner
+acceptance or proof of every supported entry point.
+
+Within the already authorized test-file scope, the coordinator added an explicit
+file-mode guard and visible coverage note. The final validation baseline retains
+those generated regressions, that compatibility correction, and the original
+BUG-301 production defect. This is disclosed pre-existing test coverage; the final
+Fix is not claimed to have generated a fresh test suite autonomously.
+
+A first final-copy Analyze ran on CLI 1.5.18, but the global executable changed to
+1.5.20 before Plan. Identical HEAD/source/policy and different runtime identity
+correctly prevented resume. That checkpoint was preserved. A fresh run uses a
+private read-only copy of CLI 1.5.20 through its driver PATH, with unchanged global
+CLI settings. This executable is test tooling outside the repository/package.
+Its SHA-256 is f4fd2a6b777d25a19f08a48c6959908fd1fbb3bd63d918d4937ae8f925e59b48.
+
+The final run uses the same owner-confirmed D3 / BUG-301 AC, the reviewed 600-second
+repository limit, and exact approved scope: js/dashboard.js,
+tests/dashboard-render.test.js, tests/manifest.js; node tests/run-node.js.
+Actual final production edits change only the one status-key line. The original
+working checkout remains clean at 602b81f; BUG-302/303 remain outside scope.
+
+Final observation: all six stages completed under pinned CLI 1.5.20 on baseline
+`d7a3e59e0b41d79d53715965bc9dc829b5c84872`, policy digest
+`046caa1556431c54773ebe741151d197835820495c21171e2a00cd7d81d03487`.
+The complete checkpoint remained fresh under the pinned runtime. All six original
+trace digests, stage policies, guards and normalized command receipts were
+re-audited: 120 allowed tool calls and 35 command receipts. Fix observed exit 1
+(15/17 passing, 2 assertion failures) then exit 0 (17/17 passing); the independent
+native Test worker observed exit 0. Review passed with content binding and PR
+produced only a local draft. The executable hash remained unchanged.
+
+Independent coordinator verification: Node 17/17, browser HTTP tests.html 17/17,
+file-mode tests.html 14/14 original tests with the explicit coverage note, and
+actual Chromium dashboard DOM checks for all four visible lists. Rilis Login,
+Android, Riset Pengguna and iOS showed 6, 2, 2 and 1 cards respectively, with
+matching sidebar/summary totals, correct status placement and unique task cards.
+The complete three-file patch was apply-checked against a temporary copy of the
+original 602b81f files and reverse-checked against the final pilot copy, without
+applying anything to the original checkout. Documentation/history checks and
+plugin structure validation accompany this record; the 327-test offline suite
+for the unchanged implementation passed in Phase 31.
+
+Durable private evidence outside this checkout:
+`/home/gli-erikgunawan/Documents/ChatGPT/gli/output/klikdown-doforme-pilot-v031-final/REPORT.md`,
+`evidence-summary.json`, `PR-DRAFT.md`, `BUG-301.patch`, browser JSON/screenshots,
+and the original private-state/session-2 reports/history. Session-1 preserves the
+CLI-version mismatch. The preceding v0.31 evidence and v0.30 failure artifacts
+remain separate; no checkpoint was rewritten to claim success.
+
+Limits: actual native host/CLI workers, not an outer multi-turn slash-conversation
+pilot; disclosed pre-existing regression fixtures; simulated-abort tests rather
+than another forced model timeout; local trusted tooling without OS isolation or
+authenticated approval identity. Browser QA complements the scoped AI review.
+Human UAT/business acceptance remain not_evaluated; resolution is not_established,
+publication_ready is false, and remote_actions is none. GitHub issue intake,
+published PR/merge, owner acceptance and Telegram delivery were not exercised.

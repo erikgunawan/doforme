@@ -230,3 +230,10 @@ raised on upgrade. Guided setup accepts an optional reviewed `timeout_seconds`
 that value in the two-file setup preview before saving and committing setup.
 Omitting it preserves an existing timeout (new profiles still default to 180).
 This setting does not authorize edits, execution, publication or acceptance.
+
+A CLI upgrade during a paused run also changes its runtime identity. If the
+executable version changes between stages, doforme rejects resume even when the
+project is clean. Preserve the old reports, stabilize the intended CLI version,
+and prepare a fresh run; do not edit a checkpoint's version field. The private
+fixed-version executable used in the KlikDown validation is test tooling, not
+part of the distributed plugin.

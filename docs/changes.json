@@ -2371,6 +2371,27 @@
           "blob": "700df501ac309cbc868b7a532ce7fd0eb867004e"
         }
       }
+    },
+    {
+      "id": "611be58c753bd35bb03943757b490eea4141cd5109ff05f73ec291e0ee6badcb",
+      "base_commit": "000b77febf17c8fff576af2fd01b71c828fb3d57",
+      "date": "2026-11-29",
+      "version": "0.31.0",
+      "summary": "Record completed KlikDown native pilot, browser coverage and runtime stability boundaries",
+      "changes": {
+        "docs/INSTALLATION.md": {
+          "mode": "100644",
+          "blob": "70ad23f5b8a82a1047c8acd6dbf73dd15c89bece"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "edac9c4cbee53f5024174094010c69a26eb8a1b9"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "341760a7787b31566278e30372bf107869a01971"
+        }
+      }
     }
   ]
 }

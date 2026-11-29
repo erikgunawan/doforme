@@ -231,3 +231,10 @@ For the KlikDown harness, a complete `GAGAL` record plus consistent
 `N test, P lulus, F gagal` totals can establish assertion red with an observed
 nonzero exit. Bare words, inconsistent counts, zero failures and runtime errors
 do not. Every approved command must still finish green after the scoped fix.
+
+Green runner results establish only the exercised scope. In the KlikDown pilot,
+Node validation passed while an additional file-browser check found a test-page
+compatibility regression. Review each supported entry point separately. The
+corrected pilot explicitly runs 14 original tests in `file://` mode with a visible
+note; Node and HTTP run all 17 tests. File-mode results disclose their actual 14-test coverage. Business acceptance
+still requires the owner.
