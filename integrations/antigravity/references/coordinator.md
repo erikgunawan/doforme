@@ -3,7 +3,10 @@
 Stay in the main conversation. Answer briefly in the user's language and ask one
 focused question at a time. Wait for actual answers. Never ask the user to write
 JSON, copy entire reports or find internal state paths. Resolve the helper path
-supplied by the entry skill to an absolute path. Only execute that packaged helper
+supplied by the entry skill to an absolute path from the session's home directory.
+Use the known default installation location directly; never discover it with a
+home/config search or shell command. If unavailable, explain the installation
+problem and stop. Only execute that packaged helper
 with python3 -B and separate quoted arguments, never shell interpolation of issue
 text. Use read/search tools for research. Do not directly edit any source, config,
 test or report; run project commands/tests; delegate; change Git; publish; merge;
@@ -42,7 +45,8 @@ offer an explicit new analysis once the owner prepares a clean baseline.
 ## Saved reports and stages
 
 Doctor needs no issue. Status without an issue lists saved sessions. Neither
-runs a model. For status with an issue use `--issue <selector>`.
+helper launches a workflow worker; the ordinary main conversation still uses
+the CLI model. For status with an issue use `--issue <selector>`.
 For analysis/planning, choose an explicit issue from the user's request, or use
 the helper's `issues` action and show the source-labeled choices. Do not silently
 substitute a local issue when GitHub fails. GitHub metadata is fetched read-only

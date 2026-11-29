@@ -2392,6 +2392,91 @@
           "blob": "341760a7787b31566278e30372bf107869a01971"
         }
       }
+    },
+    {
+      "id": "2a1e3f3e6d0bda16650c4431a129398ab6204c765e6926f00997bc366b1ae0fe",
+      "base_commit": "57e611b5a14cd1525626188ae8f5d4e7dce90995",
+      "date": "2026-11-29",
+      "version": "0.31.1",
+      "summary": "Fix native public-command helper discovery and verify ordinary CLI dispatch and prerequisites",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "22280368bfd64c08c4bf0cc2b3d1fa9eff213971"
+        },
+        "docs/ANTIGRAVITY.md": {
+          "mode": "100644",
+          "blob": "76497ae2b2554d820cefbd04a6a22f3180093353"
+        },
+        "docs/INSTALLATION.md": {
+          "mode": "100644",
+          "blob": "a78d18b7531a8b6758d53b63c308885d04d4edd5"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "9e31818f62e80c5f35fdbf837057e0ecf4f568b8"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "ca5c5f5d544ed0d3f345e17162f366c2ee038724"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "1425181e9e58dd82d2851cc0df674ab302ddae51"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "c15e50682a5dc5456e9054544ab48f201312392d"
+        },
+        "integrations/antigravity/skills/analyze/SKILL.md": {
+          "mode": "100644",
+          "blob": "7fa648ec0c46f299cb4830895cc38804097868f6"
+        },
+        "integrations/antigravity/skills/doctor/SKILL.md": {
+          "mode": "100644",
+          "blob": "0c5cdf1795ca0d08d4e159fff2c0b64642df807a"
+        },
+        "integrations/antigravity/skills/endtoend/SKILL.md": {
+          "mode": "100644",
+          "blob": "62532822d2c9a21238603e50e61a1f7a5baf994e"
+        },
+        "integrations/antigravity/skills/fix/SKILL.md": {
+          "mode": "100644",
+          "blob": "82e609f6b669cda89925ba4491e9ce7de930c331"
+        },
+        "integrations/antigravity/skills/init/SKILL.md": {
+          "mode": "100644",
+          "blob": "2866ca0d481850bfe327f08bb7cebf5a54d47304"
+        },
+        "integrations/antigravity/skills/plan/SKILL.md": {
+          "mode": "100644",
+          "blob": "7d37122124bd088da4a60153cd2c340cbfaa9374"
+        },
+        "integrations/antigravity/skills/pr/SKILL.md": {
+          "mode": "100644",
+          "blob": "946585f6c1d4799748ad4e63399c3fa856cbb8b5"
+        },
+        "integrations/antigravity/skills/review/SKILL.md": {
+          "mode": "100644",
+          "blob": "e60626c25a3025597aca342ecf7001c6f9a4881a"
+        },
+        "integrations/antigravity/skills/status/SKILL.md": {
+          "mode": "100644",
+          "blob": "c3befc221d92c99354f695db6eb8df3561324a00"
+        },
+        "integrations/antigravity/skills/test/SKILL.md": {
+          "mode": "100644",
+          "blob": "3045b5c1fe2805f913582f09a8a02f2f01f07799"
+        },
+        "scripts/check_plugin.py": {
+          "mode": "100644",
+          "blob": "c8b2012e87b68710076bae1a911fb7f7f8d0e0e8"
+        },
+        "tests/test_native_entrypoints.py": {
+          "mode": "100644",
+          "blob": "16c7e816924759faddf474934635d39912950e20"
+        }
+      }
     }
   ]
 }

@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-11-29 — v0.31.1
+
+Fix native public-command helper discovery and verify ordinary CLI dispatch and prerequisites
+
+Change ID: `2a1e3f3e6d0b`.
+
+Files: `.claude-plugin/plugin.json`, `docs/ANTIGRAVITY.md`, `docs/INSTALLATION.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `integrations/antigravity/skills/analyze/SKILL.md`, `integrations/antigravity/skills/doctor/SKILL.md`, `integrations/antigravity/skills/endtoend/SKILL.md`, `integrations/antigravity/skills/fix/SKILL.md`, `integrations/antigravity/skills/init/SKILL.md`, `integrations/antigravity/skills/plan/SKILL.md`, `integrations/antigravity/skills/pr/SKILL.md`, `integrations/antigravity/skills/review/SKILL.md`, `integrations/antigravity/skills/status/SKILL.md`, `integrations/antigravity/skills/test/SKILL.md`, `scripts/check_plugin.py`, `tests/test_native_entrypoints.py`.
+
 ## 2026-11-29 — v0.31.0
 
 Record completed KlikDown native pilot, browser coverage and runtime stability boundaries

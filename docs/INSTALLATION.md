@@ -237,3 +237,13 @@ project is clean. Preserve the old reports, stabilize the intended CLI version,
 and prepare a fresh run; do not edit a checkpoint's version field. The private
 fixed-version executable used in the KlikDown validation is test tooling, not
 part of the distributed plugin.
+
+## Native public-command helper paths
+
+Public Antigravity commands use the supported default installation at
+`~/.gemini/config/plugins/doforme`. The entry instructions name the coordinator
+and Python helper there directly, relative to the user's home directory. They
+never search the home/config tree or treat the project directory as the plugin
+directory. If the known installation is missing, reinstall or confirm the
+supported location; the command stops without expanding access. Custom native
+installation roots are not supported by this adapter.
