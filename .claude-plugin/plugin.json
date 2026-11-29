@@ -1,6 +1,6 @@
 {
   "name": "doforme",
-  "version": "0.31.0",
+  "version": "0.31.1",
   "description": "Evidence-backed bug investigation, scoped fixes, testing and PR drafts for Claude Code and Antigravity CLI.",
   "author": {
     "name": "Erik Gunawan"

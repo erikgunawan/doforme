@@ -746,3 +746,55 @@ authenticated approval identity. Browser QA complements the scoped AI review.
 Human UAT/business acceptance remain not_evaluated; resolution is not_established,
 publication_ready is false, and remote_actions is none. GitHub issue intake,
 published PR/merge, owner acceptance and Telegram delivery were not exercised.
+
+## Phase 33 — Ordinary Antigravity command entry points (2026-11-29)
+
+Plugin recovery/pilot PR #4 merged at 57e611b5a14cd1525626188ae8f5d4e7dce90995
+with its documentation/history + 327-test CI passing. The next phase exercised
+real public slash commands in ordinary main CLI sessions, without a stage-agent
+override or bypass-permissions flag, using an isolated KlikDown copy and fixed
+CLI 1.5.20.
+
+The initial `/doforme:doctor` expansion tried shell discovery across ~/.gemini
+because its relative guide/helper references supplied no concrete installation
+anchor. The narrow session policy denied it. CLI exit 0/SUCCESS with an empty
+response was correctly rejected as proof of execution. All ten entry skills now
+name the supported default user-home installation guide/helper directly, prohibit
+shell discovery and stop on missing paths. The coordinator still defines required
+auxiliary setup/preparation/scope actions and their actual approval gates. Custom
+installation roots remain unsupported; worker/broker capabilities did not widen.
+
+Actual final public-command results on the 0.31.1 routing build:
+
+- `/doforme:doctor`: repository_checked, unconfirmed source/test defaults reported,
+  no ticket selection or workflow-stage worker.
+- `/doforme:status`: no_saved_sessions; no guessed local ticket selection.
+- `/doforme:init --inspect`: inspection_only; created_paths empty; no execution.
+- `/doforme:fix docs/bugs/BUG-301-task-hilang-di-board.md`: needs_step with Analyze
+  as the next action; no source edit, test, preparation write or workflow worker.
+
+The initial missing-Fix probe stopped on a legitimate issue-status preflight that
+was not in the harness allowlist. After reviewing and granting only that exact
+read-only call, a fresh session completed using the requested Fix helper. Both
+attempts remain retained; no permission denial was bypassed within a session.
+The final audit checks each expansion, actual allowlisted command/arguments,
+helper exit/JSON, final response, denied actions and clean source status. It
+accepts equivalent no-prepared-run/needs-step reports only with the Analyze next
+step. The main CLI model is still used; helper readiness/status do not launch
+additional workflow workers.
+
+Validation: 330 offline tests passed on the final routing implementation; plugin
+structure and strict native-package validation passed. The new entry-point tests
+reject project-relative/missing locators, wrong actions, removed discovery
+boundaries and build-machine paths. Runtime evidence is outside the checkout at
+`/home/gli-erikgunawan/Documents/ChatGPT/gli/output/doforme-antigravity-outer-pilot/REPORT.md`,
+with evidence-summary.json, raw streams, invocation permissions and an independent
+read-only audit script. Failed discovery/preflight streams are preserved beside
+successful cases. The original KlikDown checkout remains clean at 602b81f.
+
+This is a scripted ordinary-main-session dispatch/prerequisite pilot, not an
+interactive write/approval round trip or fresh six-stage run under the changed
+0.31.1 policy. Phase 32's six-stage evidence remains bound to its original policy.
+No project tests/workers or GitHub/Telegram mutations ran in these four cases.
+Owner UAT, business acceptance, issue resolution, project publication, live
+business-source connectors and OS isolation remain separate work.

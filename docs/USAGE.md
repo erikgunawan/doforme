@@ -238,3 +238,17 @@ compatibility regression. Review each supported entry point separately. The
 corrected pilot explicitly runs 14 original tests in `file://` mode with a visible
 note; Node and HTTP run all 17 tests. File-mode results disclose their actual 14-test coverage. Business acceptance
 still requires the owner.
+
+## Public native commands and prerequisites
+
+Invoke `/doforme:doctor` or `/doforme:status` in an ordinary Antigravity session.
+Their helpers inspect readiness or saved runs without launching workflow-stage
+workers; the main CLI assistant still consumes its normal model context. Doctor
+does not require a ticket. Status without an issue lists saved sessions, including
+an empty list. Explicit `/doforme:init --inspect` performs read-only onboarding.
+A direct fix request with no prepared run should explain the Analyze prerequisite
+and execute no tests or source edits.
+
+Commands read the known default plugin guide/helper paths directly. A missing
+installation or denied action stops the request; doforme does not scan home
+folders, widen permissions or bypass approval to recover.

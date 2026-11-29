@@ -1,5 +1,30 @@
 # doforme roadmap status
 
+## Current validation — v0.31.0
+
+The isolated KlikDown BUG-301 pilot completed Analyze, Plan, Fix, independent
+Test, Review and local PR preparation with actual Antigravity CLI workers.
+Owner-confirmed D3/AC and exact scope were recorded. Node and HTTP passed 17
+tests; file-mode tests passed the 14 original checks with an explicit DOM-test
+coverage note. All four visible dashboard lists passed independent browser QA.
+Phase 32 records the exact CLI, policy, retained evidence and pre-existing
+regression-fixture limitations. The original project checkout is unchanged.
+
+Version 0.31 also retains interrupted-worker receipts, recognizes complete
+KlikDown assertion-failure output and previews optional repository timeout changes.
+Plugin maintenance PR #4 is merged; that does not establish publication or
+acceptance of the separate KlikDown repair. MIT is the selected license.
+
+Version 0.31.1 additionally validates ordinary main-session doctor/status,
+read-only init and missing-prerequisite fix dispatch on CLI 1.5.20. Its entry
+locators avoid shell discovery. These scripted checks do not complete an
+interactive write/approval round trip.
+
+Remaining validation includes that interactive approval round trip, real
+owner UAT, a confirmed GitHub mapping for local BUG-301, content-bound project PR
+publication, and the optional Telegram resolution lifecycle. OS isolation and
+live business-source connectors remain separate work.
+
 ## Runtime command parity — v0.30.0
 
 Antigravity now exposes the same ten public commands and six-stage graph as
@@ -41,14 +66,16 @@ is in [PHASES.md](PHASES.md) and [CHANGELOG](../CHANGELOG.md).
 
 ## Outstanding owner decisions
 
-- A real pilot repository and issue, applicable sources/AC, environment, exact
-  scope, and edit permission when using a repository other than doforme.
-- Document/Jira/Figma URLs and authorized access; a snapshot does not automatically
-  establish authority or remote freshness.
-- Integration activation, model authentication on the runner, notification targets,
-  and permission for send tests. Do not send credentials through issues/history.
-- A reviewed branch/PR proposal if publication is desired.
-- Distribution license selection and a stable-release decision from the owner.
+- Owner UAT decisions for the exact tested KlikDown content and AC, plus a
+  confirmed GitHub issue mapping for local BUG-301. The isolated technical pilot
+  and its edit/test permission are complete; owner acceptance is still pending.
+- Document/Jira/Figma URLs and authorized access when live sources are needed.
+  The confirmed local D3/BUG-301 requirements do not verify a remote source.
+- Explicit integration activation and send-test authorization for the selected
+  project/recipient. The Phase 32 pilot did not exercise Telegram delivery.
+- A reviewed project branch/PR proposal if the KlikDown repair is to be published.
+  Plugin maintenance PR #4 is a separate change in doforme itself.
+- A stable/v1.0 release decision. MIT licensing is already selected.
 - A suitable backend/deployment host for isolation and provider/scale testing.
 
 Work dependent on those decisions remains pending rather than assumed complete.

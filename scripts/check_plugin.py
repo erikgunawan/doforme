@@ -111,6 +111,12 @@ def check_antigravity(root):
         fields = frontmatter(path)
         if fields.get('name') != path.parent.name or fields.get('disable-model-invocation') != 'true':
             raise ValueError('Antigravity entry must remain explicit and correctly named')
+        body = path.read_text()
+        for resource in ('references/coordinator.md', 'scripts/antigravity_workflow.py'):
+            if '~/.gemini/config/plugins/doforme/' + resource not in body:
+                raise ValueError('Native entry must supply its known default installation paths')
+        if 'Do not use shell discovery' not in body or 'action `' + path.parent.name + '`' not in body:
+            raise ValueError('Native entry must bind its action without shell discovery')
 
 
 def check(root):

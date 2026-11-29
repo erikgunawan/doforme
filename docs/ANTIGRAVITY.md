@@ -159,3 +159,14 @@ The graph still fails if the terminal report or complete audit is missing.
 Preserve that checkpoint and inspect partial edits before preparing a new run.
 The shared red classifier recognizes consistent complete KlikDown failure
 records, while still rejecting runtime errors and requiring actual red/green exits.
+
+## Ordinary CLI entry points
+
+Native command entries name their guide/helper under the supported default
+`~/.gemini/config/plugins/doforme` installation. The installer location is
+user-home-relative, not tied to the build machine or project working directory.
+Missing paths stop with an installation explanation; no shell discovery or broad
+home-directory search is requested. Custom installation roots are not supported.
+Doctor/status helpers launch no workflow workers, while the main CLI conversation
+still uses the model. See the official [plugin path guidance](https://antigravity.google/docs/build-plugins/#plugin-path-variables)
+for installer locations and the distinction between skill paths and MCP variables.
