@@ -888,6 +888,18 @@ ubuntu-latest, macos-latest and windows-latest with Python 3.9 and 3.13. A new
 policy test writes a real `.ENV` file and checks that `.ENV`, `.env` and `.Env`
 are refused, which on macOS and Windows exercises a case-insensitive filesystem.
 
+The first macOS run found that process cleanup reported `cleanup_failed` after a
+timeout or cancellation: macOS answers `killpg` with EPERM rather than ESRCH while
+the only group members left are zombies, such as the unreaped leader.
+`execution_runtime` now reaps the leader and asks again for up to half a second;
+a live member that cannot be signalled still fails closed. macOS's default
+temporary folder sits behind the `/var` symlink that doforme refuses, so the macOS
+jobs use the runner's real temporary folder. The workflow runtime needs POSIX
+process groups, FIFOs and mode 700 folders and stops with `unsupported_platform`
+on Windows, so the Windows jobs run the path and command policy tests and
+`check_plugin.py`; the full suite runs on Ubuntu and macOS. Python 3.9 runs on
+ubuntu-24.04 because setup-python no longer provides it for the newest image.
+
 Saved runs from 0.31.1 need a fresh run: the effective configuration now carries
 `test_runners` and the policy digest changed. A command such as `python3
 test_probe.py`, `make test` or `bundle exec rspec` that 0.31.1 accepted now needs

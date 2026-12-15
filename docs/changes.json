@@ -2714,6 +2714,23 @@
           "blob": "07f784db84dcb8557c39134125a579f8f148fbfc"
         }
       }
+    },
+    {
+      "id": "106852111eb423c803c00d9e95787291e925ca75dae7644486f97b25e955e870",
+      "base_commit": "77bd47bb38a2ca696e2c39a556d26bb3112512a7",
+      "date": "2026-12-16",
+      "version": "0.32.0",
+      "summary": "Treat macOS EPERM from killpg on a zombie-only process group as a group still being reaped, and record the OS matrix scope",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "16e15316c1ad47a557d63ca33a1fd0371f71b535"
+        },
+        "scripts/execution_runtime.py": {
+          "mode": "100644",
+          "blob": "0025609345e29c386b45f9a57c6fe9711f14226d"
+        }
+      }
     }
   ]
 }
