@@ -11,6 +11,14 @@ English summary translations affect presentation only; original history records 
 
 ## 2026-12-16 — v0.32.0
 
+Treat a process reaped while its /proc status is read as stopped in the runtime tests
+
+Change ID: `025d73bebfa3`.
+
+Files: `tests/test_execution_runtime.py`.
+
+## 2026-12-16 — v0.32.0
+
 Keep Claude worker file tools inside the repository and plugin, and name the cause when a worker stops
 
 Change ID: `dd9a3e3988cc`.

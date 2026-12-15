@@ -2790,6 +2790,19 @@
           "blob": "e6ba2121290b58aa9e64cff129f6d8479fef7546"
         }
       }
+    },
+    {
+      "id": "025d73bebfa35caf0a6a91ccc43900f7abdae397eefb24c202066cb4f6ed18d7",
+      "base_commit": "65dd806f8afe4537f69dba87689a259345326647",
+      "date": "2026-12-16",
+      "version": "0.32.0",
+      "summary": "Treat a process reaped while its /proc status is read as stopped in the runtime tests",
+      "changes": {
+        "tests/test_execution_runtime.py": {
+          "mode": "100644",
+          "blob": "00ac41029155850ed21e1ce7b1bcb7970552f1c9"
+        }
+      }
     }
   ]
 }
