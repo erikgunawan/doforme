@@ -227,6 +227,14 @@ def parse_result_text(text):
     return result
 
 
+# Claude Code read denials mirror repo_policy.safe_path for credential files.
+READ_DENIALS = tuple('Read(**/' + pattern + ')' for pattern in (
+    '.env*', '.aws/**', '.ssh/**', '.azure/**', '.gnupg/**', '.kube/**', '.docker/**', 'kubeconfig',
+    '*.pem', '*.key', '*.p12', '*.pfx', '*.ppk', '*.jks', '*.keystore',
+    'id_rsa*', 'id_dsa*', 'id_ecdsa*', 'id_ed25519*', '.npmrc', '.pypirc', '.netrc', '_netrc',
+    '.git-credentials', '.pgpass', 'credentials.json'))
+
+
 def model_environment(source=None):
     return execution_environment(source)
 
@@ -237,7 +245,7 @@ class ClaudeExecutor:
         tools += ['Bash(' + ' '.join(SAFE_GIT_PREFIX) + ' hash-object --no-filters -- *)']
         if stage == 'fix':
             tools += ['Edit(/' + path + ')' for path in config['edit_paths']]
-        denials = ['Read(**/.env*)', 'Read(**/.aws/**)', 'Read(**/.ssh/**)', 'Read(**/*.pem)', 'Read(**/*.key)', 'Read(**/.npmrc)', 'Read(**/.pypirc)', 'Read(**/credentials.json)']
+        denials = list(READ_DENIALS)
         command = ['claude', '-p', prompt, '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps({'permissions': {'deny': denials}}), '--allowedTools', *tools]
         environment = model_environment()
         try:

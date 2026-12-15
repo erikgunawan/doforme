@@ -2477,6 +2477,39 @@
           "blob": "16c7e816924759faddf474934635d39912950e20"
         }
       }
+    },
+    {
+      "id": "3e551ce044e06ce57749e22f14dfdf66940d1f67378f1c708c6ec9f1634d1f21",
+      "base_commit": "5b148110bed434d558680aa25ff334a04b5108df",
+      "date": "2026-12-15",
+      "version": "0.31.1",
+      "summary": "Harden path and test-command policy: case- and Unicode-insensitive secret path checks, rejection of shell wrappers and inline interpreter code in test commands, and more credential file names",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "615a90bd03ae642d9530ccc75909c0a5d2961571"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "3c80b31cba6e82257345d1615d7170eae6a097be"
+        },
+        "scripts/antigravity_runtime.py": {
+          "mode": "100644",
+          "blob": "9acbdc1fc6f41ea0d023ac543350b46d52335bb3"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "8d9ef216f20c78630c8e0e1caa9a82682dc772b9"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "2d4cea24d159cb5c5a84569fd365cd91c3d84aa0"
+        },
+        "tests/test_repo_policy.py": {
+          "mode": "100644",
+          "blob": "b9ac876bb0ffce4035aa0718a9edd9680a081328"
+        }
+      }
     }
   ]
 }

@@ -798,3 +798,27 @@ interactive write/approval round trip or fresh six-stage run under the changed
 No project tests/workers or GitHub/Telegram mutations ran in these four cases.
 Owner UAT, business acceptance, issue resolution, project publication, live
 business-source connectors and OS isolation remain separate work.
+
+## Phase 34 — Path and test-command policy hardening (2026-12-15)
+
+`safe_path` now compares each path part after Unicode NFKC, case folding,
+removal of HFS+-ignorable code points and Windows trailing dots/spaces, and
+refuses `:` (NTFS streams) and `~digit` (8.3 short names). On a case-insensitive
+filesystem `.ENV`, `.SSH` or `.Git` previously passed and opened the real file.
+The credential list adds private SSH keys (`id_rsa`, `id_ed25519` and backups;
+`.pub` stays readable), `.netrc`/`_netrc`, `.kube`, `kubeconfig`, `.docker`,
+`.gnupg`, `.azure`, `.git-credentials`, `.pgpass` and `.p12/.pfx/.ppk/.jks/.keystore`.
+Claude read denials and Antigravity home denials list the same names.
+
+Test commands are checked by `test_command_checked`: the first non-assignment
+word, folded and stripped of `.exe` or version suffixes, may not be a shell,
+command wrapper, inline evaluator or network/install tool, and interpreters may
+not receive inline code (`-c`, `-e`, `--eval`, `data:` loaders, `python -m
+timeit/pdb/pip/http.server`). Code-preloading assignments are refused.
+
+Validation: 343 offline tests passed (330 existing plus 13 new policy tests);
+the new tests fail against the previous policy. No tracked repository file
+changed classification. A denylist cannot prove a reviewed repository script
+harmless; the reviewed test command remains the trust boundary. Claude Code's
+own read-denial globs are matched by Claude Code and may still be
+case-sensitive; repository scope checks no longer are. Not run on macOS or Windows.
