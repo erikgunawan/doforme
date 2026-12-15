@@ -839,7 +839,8 @@ never itself a helper action. All ten classic commands are unchanged.
 The README was rewritten around a three-step quick start, with an animated banner
 and flow (`docs/media/doforme-banner.svg`, `doforme-flow.svg`, built by
 `docs/media/build_brand.py` with CSS keyframes and a complete still picture
-without animation) and a plugin icon (`.claude-plugin/icon.png`).
+without animation) and a plugin icon (`.claude-plugin/icon.png`, the `/doforme`
+wordmark in solid colors, rendered from `docs/media/doforme-icon.svg`).
 
 Validation: 346 offline tests passed (343 existing plus 3 new front-door boundary
 tests); `check_plugin.py`, `update_docs.py --check` and `claude plugin validate`

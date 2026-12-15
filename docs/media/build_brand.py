@@ -359,13 +359,10 @@ def flow():
 
 
 def plugin_icon():
-    s = Scene(512, 512, 1, 'doforme icon', 'A slash and a check mark on a warm gradient.')
-    s.defs.append(f'<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{ORANGE}"/>'
-                  f'<stop offset=".55" stop-color="{PINK}"/><stop offset="1" stop-color="{VIOLET}"/></linearGradient>')
-    a = 'fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"'
-    s.body += ['<rect width="512" height="512" rx="112" fill="url(#g)"/>',
-               f'<path d="M206 112L130 400" {a} stroke-width="52"/>',
-               f'<path d="M246 280L314 348L410 196" {a} stroke-width="52"/>']
+    s = Scene(512, 512, 1, 'doforme icon', 'The /doforme wordmark in solid colors: an orange slash and white text on ink.')
+    s.body += [f'<rect width="512" height="512" rx="112" fill="{INK}"/>',
+               f'<text x="256" y="288" text-anchor="middle" font-family="{MONO}" font-size="92" '
+               f'font-weight="700" fill="{TEXT}" letter-spacing="-3"><tspan fill="{ORANGE}">/</tspan>doforme</text>']
     return s
 
 
