@@ -901,6 +901,15 @@ on Windows, so the Windows jobs run the path and command policy tests and
 `check_plugin.py`; the full suite runs on Ubuntu and macOS. Python 3.9 runs on
 ubuntu-24.04 because setup-python no longer provides it for the newest image.
 
+Validation: 357 offline tests passed locally on Python 3.13 and 3.9 (the 346
+existing, one rewritten for the allowlist, plus 11 new), with `check_plugin.py` and
+`update_docs.py --check` passing. On CI the full suite passed on ubuntu-24.04
+(3.9), ubuntu-latest (3.13) and macos-latest (3.9, 3.13), and the policy tests
+passed on windows-latest (3.9, 3.13). Not tested: a live Claude Code session
+showing the hook fire, whether Claude Code's own deny globs ignore case, the full
+workflow on Windows, and the Antigravity guard default for workers without the
+marker, which remains open.
+
 Saved runs from 0.31.1 need a fresh run: the effective configuration now carries
 `test_runners` and the policy digest changed. A command such as `python3
 test_probe.py`, `make test` or `bundle exec rspec` that 0.31.1 accepted now needs

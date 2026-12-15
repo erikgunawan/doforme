@@ -11,6 +11,14 @@ English summary translations affect presentation only; original history records 
 
 ## 2026-12-16 — v0.32.0
 
+Update staged files: docs/PHASES.md
+
+Change ID: `54a824d09024`.
+
+Files: `docs/PHASES.md`.
+
+## 2026-12-16 — v0.32.0
+
 Update staged files: docs/PHASES.md, scripts/execution_runtime.py
 
 Change ID: `3d6a9040808b`.
