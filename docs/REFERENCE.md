@@ -6,6 +6,7 @@ Plugin version: **0.31.1**.
 
 | Command | Purpose | Agent | Input |
 | --- | --- | --- | --- |
+| /doforme | One command from bug report to a reviewable PR draft; routes to the guided doforme workflow | guided coordinator | [#issue, issue URL or ID; or a step such as analyze #3, status, init, doctor, help] |
 | /doforme:analyze | Investigate an issue by ID with automatically saved evidence | guided coordinator | [issue ID, #number, GitHub issue URL; advanced inputs also supported] |
 | /doforme:doctor | Check repository readiness without selecting an issue | guided coordinator | [advanced --input arguments for issue-specific preflight] |
 | /doforme:endtoend | Guide an issue through the gated workflow to a local PR draft | guided coordinator | [issue ID, #number, GitHub issue URL; advanced inputs also supported] |

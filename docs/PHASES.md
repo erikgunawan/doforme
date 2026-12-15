@@ -822,3 +822,30 @@ changed classification. A denylist cannot prove a reviewed repository script
 harmless; the reviewed test command remains the trust boundary. Claude Code's
 own read-denial globs are matched by Claude Code and may still be
 case-sensitive; repository scope checks no longer are. Not run on macOS or Windows.
+
+## Phase 35 — /doforme front door and README branding (2026-12-15)
+
+A new `doforme` skill is the front door. In Claude Code it is `/doforme` (and
+`/doforme:doforme`); in Antigravity it is the `doforme:doforme` entry skill. It
+reads only the first word of the request: an issue selector runs `endtoend`, a
+command name such as `analyze` or `status` runs that command, `help` explains the
+forms and an empty request asks one menu question. It then reads that command's
+own file (`commands/<command>.md`, or the native `skills/<command>/SKILL.md`) and
+acts as its coordinator. It has the same tools as the other coordinators (Read,
+Glob, Grep, AskUserQuestion, no Bash preapproval) and adds no helper or action.
+`check_plugin.py` now verifies both front doors, including that the native one is
+never itself a helper action. All ten classic commands are unchanged.
+
+The README was rewritten around a three-step quick start, with an animated banner
+and flow (`docs/media/doforme-banner.svg`, `doforme-flow.svg`, built by
+`docs/media/build_brand.py` with CSS keyframes and a complete still picture
+without animation) and a plugin icon (`.claude-plugin/icon.png`).
+
+Validation: 346 offline tests passed (343 existing plus 3 new front-door boundary
+tests); `check_plugin.py`, `update_docs.py --check` and `claude plugin validate`
+(CLI 2.1.347, which lists `doforme:doforme`) passed. Still frames of both SVGs
+were rendered with librsvg and inspected. Not tested: a live Claude Code or
+Antigravity session typing the short `/doforme` (Claude Code documents that a
+plugin skill's bare name works unless another command uses it), browser playback
+of the animations on GitHub, and the one-line GitHub install. Any plugin file
+change alters the policy digest, so saved runs from 0.31.1 need a fresh run.

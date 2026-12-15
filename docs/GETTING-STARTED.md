@@ -1,89 +1,100 @@
-# Installing and using doforme
+# Getting started with /doforme
 
-This guide helps you install the plugin, prepare a repository, and handle your
-first issue. See [guided usage](GUIDED-USAGE.md) for conversation details and stop conditions.
+Three steps take you from nothing to your first reviewable PR draft. Each step
+shows exactly what to type. See [guided usage](GUIDED-USAGE.md) for what doforme
+asks along the way and when it stops.
 
-## 1. Install once for all projects
+![How /doforme works: Issue, Analyze, Plan, You approve, Fix, Test, Review, PR draft](media/doforme-flow.svg)
 
-You need Git, Python 3.9+, and Claude Code with active model access. The runner
-uses a POSIX environment. To read GitHub issues, install GitHub CLI (`gh`) with
-access to the project repository. Model calls use your account and run limits.
+## Before you start
 
-```bash
-git clone https://github.com/erikgunawan/doforme.git "$HOME/doforme"
-claude plugin marketplace add "$HOME/doforme"
-claude plugin install doforme@doforme-marketplace --scope user
+- Claude Code with active model access (2.1.275 or later for the one-line install).
+- Git and Python 3.9+. doforme needs no other packages.
+- For GitHub issues: GitHub CLI (`gh`), signed in with access to your project.
+- A POSIX shell (Linux or macOS). Windows was not tested.
+
+Model calls use your own Claude account and its limits.
+
+## 1. Install once
+
+In any Claude Code session, type:
+
+```text
+/plugin install doforme --marketplace erikgunawan/doforme
 ```
 
-Use a GitHub account with repository access. Open a new session from your project:
+Or, from your terminal:
+
+```bash
+claude plugin install doforme --marketplace erikgunawan/doforme
+```
+
+This installs doforme for your user, so it is available in every project. On an
+older Claude Code, or to install from a local checkout, follow
+[installation](INSTALLATION.md).
+
+## 2. Open your project and get it ready
 
 ```bash
 cd /absolute/path/to/project
 claude
 ```
 
-The plugin is available at user scope; you do not need plugin flags every time
-you open a session. Adjust the path if your plugin checkout is not ~/doforme.
-See [installation](INSTALLATION.md) for prerequisites and troubleshooting.
-
-## 2. Prepare the repository
+The first time in a repository, type:
 
 ```text
-/doforme:doctor
-/doforme:init
+/doforme init
 ```
 
-Doctor checks repository readiness without asking for a ticket. Init reads
-candidate requirement sources and test code, asks you to confirm relevant AC,
-and previews configuration changes before requesting permission to save them.
+doforme finds your requirement sources and test code, asks you to confirm which
+acceptance criteria apply, and shows the two setup files before saving them. It
+never pulls, commits, pushes or runs tests during setup, and finding a script is
+not permission to run it. Review and commit the setup files yourself before a
+run that needs a clean working tree.
 
-Review and commit approved configuration before starting a run that requires a
-clean baseline. Setup does not automatically pull, commit, push, or run tests.
-Discovering a script does not authorize executing it.
+Not sure the repository is ready? `/doforme doctor` checks it without choosing an
+issue.
 
-## 3. Choose an issue and workflow
-
-To select an available GitHub issue:
+## 3. Hand over a bug
 
 ```text
-/doforme:analyze
+/doforme #3
 ```
 
-GitHub issues from the repository origin are offered first, with clear source
-labels. You can enter a number/URL directly or choose a local ticket.
+Replace `#3` with your GitHub issue number. An issue URL works too, and so does a
+local ticket ID such as `BUG-301` (one file under `docs/bugs/`). Local IDs are
+not mapped to GitHub numbers.
 
-The following examples use GitHub issue #3. Replace it with the actual number:
+doforme analyzes and plans first, then shows the exact files it wants to change,
+the test commands and any temporary artifacts. **Nothing is edited before you
+approve that scope.** After your yes it fixes, tests, reviews and writes a local
+PR draft. Unclear requirements or missing evidence stop the run with one clear
+question. Reports are saved automatically outside your checkout.
+
+Just type `/doforme` if you'd rather pick from a short menu.
+
+### Prefer one step at a time?
 
 ```text
-/doforme:analyze #3
-/doforme:plan #3
-/doforme:fix #3
-/doforme:test #3
-/doforme:review #3
-/doforme:pr #3
+/doforme analyze #3
+/doforme plan #3
+/doforme fix #3
+/doforme test #3
+/doforme review #3
+/doforme pr #3
 ```
 
-Keep the same issue identity between stages. For a local ticket, an ID such as
-BUG-301 finds one file under docs/bugs. Local IDs are not automatically mapped to
-GitHub numbers. Guided reports are saved automatically outside the checkout.
-
-To run end-to-end:
-
-```text
-/doforme:endtoend #3
-```
-
-Doforme may run through planning first, then show the proposed edit files, test
-commands, and artifacts. Your confirmation is required before changes or execution
-within that scope. Unclear requirements or missing evidence can stop the run and
-prompt a follow-up question.
+Keep the same issue between stages. Every short form also has a classic name:
+`/doforme #3` is `/doforme:endtoend #3`, and `/doforme analyze #3` is
+`/doforme:analyze #3`. If another plugin already uses the short `/doforme`, type
+`/doforme:doforme` instead.
 
 ## 4. Inspect progress or start a new run
 
 ```text
-/doforme:status
-/doforme:status #3
-/doforme:analyze #3 --new
+/doforme status
+/doforme status #3
+/doforme analyze #3 --new
 ```
 
 Status without an ID lists saved runs for this checkout. Status with an issue
@@ -109,12 +120,12 @@ or repair source code.
 
 ## Updating the plugin
 
-From a clean plugin checkout:
-
 ```bash
-git -C "$HOME/doforme" pull --ff-only
 claude plugin update doforme@doforme-marketplace --scope user
 ```
+
+If you installed from a local checkout, update that checkout first with
+`git -C "$HOME/doforme" pull --ff-only`.
 
 Restart Claude after updating. Read [CHANGELOG](../CHANGELOG.md) for change history.
 See [operations](OPERATIONS.md) for execution and isolation limits. The plugin

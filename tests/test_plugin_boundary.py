@@ -169,5 +169,40 @@ class BoundaryTests(unittest.TestCase):
             path.write_text(original)
 
 
+    def test_front_door_cannot_preapprove_shell_or_add_capabilities(self):
+        path = "skills/doforme/SKILL.md"
+        original = (self.root / path).read_text()
+        for before, after in (("AskUserQuestion\n", "AskUserQuestion, Bash\n"),
+                              ("disable-model-invocation: true", "disable-model-invocation: false"),
+                              ("disable-model-invocation: true", "disable-model-invocation: true\ncontext: fork")):
+            (self.root / path).write_text(original.replace(before, after, 1))
+            with self.subTest(after=after), self.assertRaisesRegex(ValueError, "(?i)front door"):
+                CHECKER.check(self.root)
+        (self.root / path).write_text(original)
+
+    def test_front_door_must_route_through_reviewed_commands(self):
+        path = "skills/doforme/SKILL.md"
+        original = (self.root / path).read_text()
+        for text in (original.replace("${CLAUDE_PLUGIN_ROOT}/commands/<command>.md", "<any file>"),
+                     original.replace("${CLAUDE_PLUGIN_ROOT}/scripts/guided_workflow.py", "<guessed-helper>"),
+                     original.replace("`review`", "review"),
+                     original + "\nAlso forward $ARGUMENTS to a shell.\n"):
+            (self.root / path).write_text(text)
+            with self.assertRaisesRegex(ValueError, "(?i)front door"):
+                CHECKER.check(self.root)
+        (self.root / path).write_text(original)
+
+    def test_antigravity_front_door_is_not_an_action(self):
+        path = "integrations/antigravity/skills/doforme/SKILL.md"
+        original = (self.root / path).read_text()
+        for text in (original + "\nRequested action `doforme` runs directly.\n",
+                     original.replace("skills/<command>/SKILL.md", "skills/fix/SKILL.md"),
+                     original.replace("Do not use shell discovery", "Use shell discovery")):
+            (self.root / path).write_text(text)
+            with self.assertRaisesRegex(ValueError, "(?i)front door"):
+                CHECKER.check(self.root)
+        (self.root / path).write_text(original)
+
+
 if __name__ == "__main__":
     unittest.main()

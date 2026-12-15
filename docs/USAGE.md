@@ -1,12 +1,17 @@
 # Using doforme
 
-[Antigravity CLI](ANTIGRAVITY.md) supports the same ten public command names and
+[Antigravity CLI](ANTIGRAVITY.md) supports the same front door and ten public command names and
 gated workflow through its native package. Guided usage is shared; runtime-specific
 installation, command receipts and unenforced cost/turn limits are in that guide.
 The advanced manual-report examples below describe Claude Code; native advanced
 execution uses the shared host with `--runtime antigravity`.
 
-For everyday use, follow [guided short commands](GUIDED-USAGE.md): `/doforme:init`,
+For everyday use, type `/doforme` with an issue, for example `/doforme #3` or
+`/doforme BUG-301`. It picks the matching guided command: an issue alone runs
+`/doforme:endtoend`, and a first word such as `init`, `analyze`, `fix` or `status`
+runs that command (`/doforme analyze BUG-301` is `/doforme:analyze BUG-301`).
+Without input it offers a short menu. The front door adds no permission of its own.
+See [guided short commands](GUIDED-USAGE.md): `/doforme:init`,
 `/doforme:analyze BUG-301`, then `/doforme:fix BUG-301` after planning. That mode
 saves reports automatically and guides scope approval. Doctor without input is
 repository-level; status without an ID lists saved runs. Ticket selection

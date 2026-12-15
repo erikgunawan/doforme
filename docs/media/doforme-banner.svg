@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-labelledby="title desc">
+<title id="title">/doforme — bug report in, reviewable PR out</title>
+<desc id="desc">The /doforme wordmark. A terminal types /doforme #42 and doforme analyzes, plans, waits for your approval, fixes, tests, reviews and prepares a PR draft. A track below lights up each stage.</desc>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="#141b34"/></linearGradient>
+<linearGradient id="brand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff8a4c"/><stop offset=".55" stop-color="#ff4f8b"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff4f8b" stop-opacity=".55"/><stop offset="1" stop-color="#ff4f8b" stop-opacity="0"/></radialGradient>
+<radialGradient id="haze" cx=".85" cy=".1" r=".7"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".28"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>
+<radialGradient id="haze2" cx=".05" cy=".95" r=".6"><stop offset="0" stop-color="#ff8a4c" stop-opacity=".18"/><stop offset="1" stop-color="#ff8a4c" stop-opacity="0"/></radialGradient>
+<pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#eef2fb" fill-opacity=".06"/></pattern>
+<clipPath id="clip6"><rect x="814" y="108" width="141.92000000000002" height="25.2"/></clipPath>
+<clipPath id="trackclip"><rect x="112" y="357" width="1056" height="6"/></clipPath>
+</defs>
+<style>
+@keyframes ka0{0.000%{transform:translateX(-137.9px)}6.000%{transform:translateX(-137.9px)}7.090%{transform:translateX(-137.9px)}7.100%{transform:translateX(-126.8px)}8.190%{transform:translateX(-126.8px)}8.200%{transform:translateX(-115.6px)}9.290%{transform:translateX(-115.6px)}9.300%{transform:translateX(-104.4px)}10.390%{transform:translateX(-104.4px)}10.400%{transform:translateX(-93.3px)}11.490%{transform:translateX(-93.3px)}11.500%{transform:translateX(-82.1px)}12.590%{transform:translateX(-82.1px)}12.600%{transform:translateX(-71.0px)}13.690%{transform:translateX(-71.0px)}13.700%{transform:translateX(-59.8px)}14.790%{transform:translateX(-59.8px)}14.800%{transform:translateX(-48.6px)}15.890%{transform:translateX(-48.6px)}15.900%{transform:translateX(-37.5px)}16.990%{transform:translateX(-37.5px)}17.000%{transform:translateX(-26.3px)}18.090%{transform:translateX(-26.3px)}18.100%{transform:translateX(-15.2px)}19.190%{transform:translateX(-15.2px)}19.200%{transform:translateX(-4.0px)}20.000%{transform:translateX(0.0px)}100.000%{transform:translateX(0.0px)}}
+.a0{animation:ka0 10.0s linear infinite}
+@keyframes ka1{0.000%{transform:translateX(-133.9px)}6.000%{transform:translateX(-133.9px)}7.090%{transform:translateX(-133.9px)}7.100%{transform:translateX(-122.8px)}8.190%{transform:translateX(-122.8px)}8.200%{transform:translateX(-111.6px)}9.290%{transform:translateX(-111.6px)}9.300%{transform:translateX(-100.4px)}10.390%{transform:translateX(-100.4px)}10.400%{transform:translateX(-89.3px)}11.490%{transform:translateX(-89.3px)}11.500%{transform:translateX(-78.1px)}12.590%{transform:translateX(-78.1px)}12.600%{transform:translateX(-67.0px)}13.690%{transform:translateX(-67.0px)}13.700%{transform:translateX(-55.8px)}14.790%{transform:translateX(-55.8px)}14.800%{transform:translateX(-44.6px)}15.890%{transform:translateX(-44.6px)}15.900%{transform:translateX(-33.5px)}16.990%{transform:translateX(-33.5px)}17.000%{transform:translateX(-22.3px)}18.090%{transform:translateX(-22.3px)}18.100%{transform:translateX(-11.2px)}19.190%{transform:translateX(-11.2px)}19.200%{transform:translateX(0.0px)}100.000%{transform:translateX(0.0px)}}
+.a1{animation:ka1 10.0s linear infinite}
+@keyframes ka2{0.000%{opacity:1.000}20.000%{opacity:1.000}20.100%{opacity:0.000}99.900%{opacity:0.000}100.000%{opacity:1.000}}
+.a2{animation:ka2 10.0s linear infinite}
+@keyframes ka3{0.000%{opacity:0.000}19.000%{opacity:0.000}22.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a3{animation:ka3 10.0s linear infinite}
+@keyframes ka4{0.000%{opacity:0.000}30.000%{opacity:0.000}33.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a4{animation:ka4 10.0s linear infinite}
+@keyframes ka5{0.000%{opacity:0.000}41.000%{opacity:0.000}44.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a5{animation:ka5 10.0s linear infinite}
+@keyframes ka6{0.000%{opacity:0.000}54.000%{opacity:0.000}57.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a6{animation:ka6 10.0s linear infinite}
+@keyframes ka7{0.000%{opacity:0.000}67.000%{opacity:0.000}70.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a7{animation:ka7 10.0s linear infinite}
+@keyframes ka8{0.000%{transform:translateX(-1056.0px)}20.000%{transform:translateX(-1056.0px)}20.000%{transform:translateX(-1056.0px)}24.000%{transform:translateX(-905.1px)}33.000%{transform:translateX(-754.3px)}44.000%{transform:translateX(-603.4px)}52.000%{transform:translateX(-452.6px)}55.000%{transform:translateX(-301.7px)}58.000%{transform:translateX(-150.9px)}70.000%{transform:translateX(0.0px)}94.000%{transform:translateX(0.0px)}100.000%{transform:translateX(0.0px)}}
+.a8{animation:ka8 10.0s linear infinite}
+@keyframes ka9{0.000%{opacity:0.000}17.000%{opacity:0.000}20.000%{opacity:1.000}94.000%{opacity:1.000}100.000%{opacity:0.000}}
+.a9{animation:ka9 10.0s linear infinite}
+@keyframes ka10{0.000%{opacity:0.000}17.000%{opacity:0.000}20.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a10{animation:ka10 10.0s linear infinite}
+@keyframes ka11{0.000%{opacity:0.000}21.000%{opacity:0.000}24.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a11{animation:ka11 10.0s linear infinite}
+@keyframes ka12{0.000%{opacity:0.000}30.000%{opacity:0.000}33.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a12{animation:ka12 10.0s linear infinite}
+@keyframes ka13{0.000%{opacity:0.000}41.000%{opacity:0.000}44.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a13{animation:ka13 10.0s linear infinite}
+@keyframes ka14{0.000%{opacity:0.000}49.000%{opacity:0.000}52.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a14{animation:ka14 10.0s linear infinite}
+@keyframes ka15{0.000%{opacity:0.000}52.000%{opacity:0.000}55.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a15{animation:ka15 10.0s linear infinite}
+@keyframes ka16{0.000%{opacity:0.000}55.000%{opacity:0.000}58.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a16{animation:ka16 10.0s linear infinite}
+@keyframes ka17{0.000%{opacity:0.000}67.000%{opacity:0.000}70.000%{opacity:1.000}94.000%{opacity:1.000}97.000%{opacity:0.000}100.000%{opacity:0.000}}
+.a17{animation:ka17 10.0s linear infinite}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+<rect width="1280" height="440" rx="28" fill="url(#bg)"/>
+<rect width="1280" height="440" rx="28" fill="url(#haze)"/>
+<rect width="1280" height="440" rx="28" fill="url(#haze2)"/>
+<rect x="1" y="1" width="1278" height="438" rx="27" fill="none" stroke="#2a3558" stroke-width="2"/>
+<rect width="1280" height="440" rx="28" fill="url(#dots)"/>
+<rect x="72" y="58" width="388" height="34" rx="17" fill="#111831" stroke="#2a3558"/>
+<circle cx="94" cy="75" r="5" fill="#34d399"/>
+<text x="108" y="81" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#93a0bf" text-anchor="start" letter-spacing="1.2">FOR CLAUDE CODE  ·  ANTIGRAVITY CLI</text>
+<text x="66" y="196" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="104" font-weight="700" fill="#eef2fb" letter-spacing="-3"><tspan fill="url(#brand)">/</tspan>doforme</text>
+<text x="72" y="254" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="36" font-weight="700" fill="#eef2fb" text-anchor="start">Bug report in. Reviewable PR out.</text>
+<text x="72" y="294" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#93a0bf" text-anchor="start">Evidence first, your approval before any edit, tests before the draft.</text>
+<rect x="772" y="52" width="440" height="262" rx="16" fill="#111831" stroke="#2a3558" stroke-width="1.5"/>
+<circle cx="794" cy="72" r="5.5" fill="#ff5f57"/>
+<circle cx="812" cy="72" r="5.5" fill="#febc2e"/>
+<circle cx="830" cy="72" r="5.5" fill="#28c840"/>
+<text x="992.0" y="77" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#93a0bf" text-anchor="middle">your-project — claude</text>
+<line x1="772" y1="92" x2="1212" y2="92" stroke="#2a3558"/>
+<text x="794" y="126" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="18" font-weight="700" fill="#ff4f8b" text-anchor="start">&gt;</text>
+<text x="816" y="126" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="18" font-weight="500" fill="#eef2fb" text-anchor="start">/doforme #42</text>
+<g clip-path="url(#clip6)"><rect class="a0" x="953.9200000000001" y="108" width="141.92000000000002" height="25.2" fill="#111831"/></g>
+<g class="a2"><rect class="a1" x="951.9" y="111" width="9.9" height="19" rx="2" fill="#ff4f8b"/></g>
+<g class="a3"><text x="794" y="164" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="17" font-weight="700" fill="#fbbf24" text-anchor="start">●</text><text x="818" y="164" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="500" fill="#93a0bf" text-anchor="start">Analyzing issue #42 …</text></g>
+<g class="a4"><text x="794" y="196" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="17" font-weight="700" fill="#34d399" text-anchor="start">✓</text><text x="818" y="196" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="500" fill="#eef2fb" text-anchor="start">Root cause found, plan ready</text></g>
+<g class="a5"><text x="794" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="17" font-weight="700" fill="#ff4f8b" text-anchor="start">?</text><text x="818" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="500" fill="#eef2fb" text-anchor="start">Approve 2 files + 1 test?  Yes</text></g>
+<g class="a6"><text x="794" y="260" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="17" font-weight="700" fill="#34d399" text-anchor="start">✓</text><text x="818" y="260" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="500" fill="#eef2fb" text-anchor="start">Fixed · tested · reviewed</text></g>
+<g class="a7"><text x="794" y="292" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="17" font-weight="700" fill="#34d399" text-anchor="start">✓</text><text x="818" y="292" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="500" fill="#eef2fb" text-anchor="start">PR draft ready for your review</text></g>
+<line x1="112" y1="360" x2="1168" y2="360" stroke="#2a3558" stroke-width="3" stroke-linecap="round"/>
+<g clip-path="url(#trackclip)"><rect class="a8" x="112" y="358" width="1056" height="4" rx="2" fill="url(#brand)"/></g>
+<g class="a9"><circle class="a8" cx="1168" cy="360" r="22" fill="url(#glow)"/><circle class="a8" cx="1168" cy="360" r="7" fill="#fff"/></g>
+<circle cx="112.0" cy="360" r="10" fill="#0b1020" stroke="#2a3558" stroke-width="3"/>
+<g class="a10"><circle cx="112.0" cy="360" r="10" fill="#ff8a4c" stroke="#0b1020" stroke-width="3"/></g>
+<text x="112.0" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#93a0bf" text-anchor="middle">Issue</text>
+<g class="a10"><text x="112.0" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#eef2fb" text-anchor="middle">Issue</text></g>
+<circle cx="262.8571428571429" cy="360" r="10" fill="#0b1020" stroke="#2a3558" stroke-width="3"/>
+<g class="a11"><circle cx="262.8571428571429" cy="360" r="10" fill="#ff8a4c" stroke="#0b1020" stroke-width="3"/></g>
+<text x="262.8571428571429" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#93a0bf" text-anchor="middle">Analyze</text>
+<g class="a11"><text x="262.8571428571429" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#eef2fb" text-anchor="middle">Analyze</text></g>
+<circle cx="413.7142857142857" cy="360" r="10" fill="#0b1020" stroke="#2a3558" stroke-width="3"/>
+<g class="a12"><circle cx="413.7142857142857" cy="360" r="10" fill="#ff8a4c" stroke="#0b1020" stroke-width="3"/></g>
+<text x="413.7142857142857" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#93a0bf" text-anchor="middle">Plan</text>
+<g class="a12"><text x="413.7142857142857" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#eef2fb" text-anchor="middle">Plan</text></g>
+<rect x="555.5714285714286" y="351" width="18" height="18" rx="3" transform="rotate(45 564.5714285714286 360)" fill="#0b1020" stroke="#2a3558" stroke-width="3"/>
+<g class="a13"><rect x="555.5714285714286" y="351" width="18" height="18" rx="3" transform="rotate(45 564.5714285714286 360)" fill="#ff4f8b" stroke="#0b1020" stroke-width="3"/></g>
+<text x="564.5714285714286" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#93a0bf" text-anchor="middle">You approve</text>
+<g class="a13"><text x="564.5714285714286" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#eef2fb" text-anchor="middle">You approve</text></g>
+<circle cx="715.4285714285714" cy="360" r="10" fill="#0b1020" stroke="#2a3558" stroke-width="3"/>
+<g class="a14"><circle cx="715.4285714285714" cy="360" r="10" fill="#ff8a4c" stroke="#0b1020" stroke-width="3"/></g>
+<text x="715.4285714285714" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#93a0bf" text-anchor="middle">Fix</text>
+<g class="a14"><text x="715.4285714285714" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#eef2fb" text-anchor="middle">Fix</text></g>
+<circle cx="866.2857142857143" cy="360" r="10" fill="#0b1020" stroke="#2a3558" stroke-width="3"/>
+<g class="a15"><circle cx="866.2857142857143" cy="360" r="10" fill="#ff8a4c" stroke="#0b1020" stroke-width="3"/></g>
+<text x="866.2857142857143" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#93a0bf" text-anchor="middle">Test</text>
+<g class="a15"><text x="866.2857142857143" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#eef2fb" text-anchor="middle">Test</text></g>
+<circle cx="1017.1428571428571" cy="360" r="10" fill="#0b1020" stroke="#2a3558" stroke-width="3"/>
+<g class="a16"><circle cx="1017.1428571428571" cy="360" r="10" fill="#ff8a4c" stroke="#0b1020" stroke-width="3"/></g>
+<text x="1017.1428571428571" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#93a0bf" text-anchor="middle">Review</text>
+<g class="a16"><text x="1017.1428571428571" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#eef2fb" text-anchor="middle">Review</text></g>
+<circle cx="1168.0" cy="360" r="10" fill="#0b1020" stroke="#2a3558" stroke-width="3"/>
+<g class="a17"><circle cx="1168.0" cy="360" r="10" fill="#34d399" stroke="#0b1020" stroke-width="3"/></g>
+<text x="1168.0" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#93a0bf" text-anchor="middle">PR draft</text>
+<g class="a17"><text x="1168.0" y="402" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#eef2fb" text-anchor="middle">PR draft</text></g>
+</svg>

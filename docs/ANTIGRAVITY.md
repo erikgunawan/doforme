@@ -1,6 +1,6 @@
 # doforme on Antigravity CLI
 
-Antigravity supports the same ten public commands and six-stage workflow as
+Antigravity supports the same `doforme` front door, ten public commands and six-stage workflow as
 Claude Code: guided setup, analysis, planning, scoped repair, independent testing,
 review and a local PR draft. Runtime-specific limits remain documented below.
 This is an experimental adapter; fixture success does not establish production
@@ -21,8 +21,8 @@ agy plugin validate --strict /tmp/doforme-antigravity
 agy plugin install /tmp/doforme-antigravity
 ```
 
-Start a fresh `agy` session in your project. `/skills` should list the ten
-`doforme:` commands. Skill names are short (`analyze`, `fix`, etc.); the plugin
+Start a fresh `agy` session in your project. `/skills` should list the
+`doforme:doforme` front door and the ten `doforme:` commands. Skill names are short (`analyze`, `fix`, etc.); the plugin
 supplies the namespace once. Rebuild/reinstall after updating doforme and restart
 old sessions to refresh cached commands. Existing reports are preserved; changed
 plugin policy requires an explicit fresh run rather than migrating old grants.
@@ -32,7 +32,7 @@ excludes untracked files and rejects protected/symlink paths and overwrites.
 Contributors must stage new implementation files before building. This is a
 preview export, not a clean-commit release attestation. The shared engine/methods
 live under `engine/`; Claude agents are not exposed as native agents. Native
-components include ten entry skills, four stage workers, a guard and one local
+components include a front-door skill, ten entry skills, four stage workers, a guard and one local
 command-broker MCP server. The broker executes nothing in an ordinary session;
 execution requires a host-created, scoped worker context.
 
@@ -44,6 +44,7 @@ Marketplace publication and one-step native GitHub distribution are not implemen
 
 | Command | Behavior |
 | --- | --- |
+| `/doforme:doforme #3` | Front door: an issue runs endtoend, a first word such as `analyze #3` or `status` runs that command, nothing offers a menu. |
 | `/doforme:init` | Discover actual sources/tests, confirm applicable requirements and preview two setup files. |
 | `/doforme:doctor` | Diagnose repository/configuration readiness without choosing a ticket or running a model. |
 | `/doforme:status` | List saved runs; with an issue, show reports, freshness and the next step. |

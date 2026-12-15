@@ -236,12 +236,12 @@ class AntigravityTests(unittest.TestCase):
     def test_package_hides_claude_components_and_preserves_engine(self):
         output = self.base / 'bundle'
         B.build(output)
-        self.assertEqual(len(list((output / 'skills').glob('*/SKILL.md'))), 10)
+        self.assertEqual(len(list((output / 'skills').glob('*/SKILL.md'))), 11)
         manifest = json.loads((output / 'plugin.json').read_text())
         from check_plugin import frontmatter
         names = {frontmatter(p)['name'] for p in (output / 'skills').glob('*/SKILL.md')}
         self.assertEqual({manifest['name'] + ':' + name for name in names},
-                         {'doforme:' + name for name in ('init', 'doctor', 'status', 'analyze', 'plan', 'fix', 'test', 'review', 'pr', 'endtoend')})
+                         {'doforme:' + name for name in ('doforme', 'init', 'doctor', 'status', 'analyze', 'plan', 'fix', 'test', 'review', 'pr', 'endtoend')})
         self.assertEqual({p.stem for p in (output / 'agents').glob('*.md')}, set(A.STAGE_AGENTS.values()))
         self.assertFalse((output / 'commands').exists())
         self.assertEqual((output / 'engine/scripts/run_workflow.py').read_bytes(), (ROOT / 'scripts/run_workflow.py').read_bytes())
