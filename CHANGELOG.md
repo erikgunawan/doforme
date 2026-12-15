@@ -11,6 +11,14 @@ English summary translations affect presentation only; original history records 
 
 ## 2026-12-16 — v0.32.0
 
+Update staged files: .github/workflows/tests.yml
+
+Change ID: `b454dd3de2a6`.
+
+Files: `.github/workflows/tests.yml`.
+
+## 2026-12-16 — v0.32.0
+
 Per-repository test runner allowlist (test_runners) with the denylist as a second layer, refusal of package-manager launchers, containers, PATH/PYTHONPATH and paths outside the repository, a case-insensitive credential-path hook for Claude workers, and CI on Ubuntu, macOS and Windows with Python 3.9 and 3.13
 
 Change ID: `894e73093e48`.
