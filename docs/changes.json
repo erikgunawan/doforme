@@ -2761,6 +2761,35 @@
           "blob": "f0c945d531dc5a915570a1b35ba5a1bb8d280763"
         }
       }
+    },
+    {
+      "id": "dd9a3e3988cc0fdc6a39195760aefb09ee1694b56a66fd492b38b1768845e740",
+      "base_commit": "5f9175dc8df681b73d93ca6830d82a2ca05e8f6e",
+      "date": "2026-12-16",
+      "version": "0.32.0",
+      "summary": "Keep Claude worker file tools inside the repository and plugin, and name the cause when a worker stops",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "4a9847eb8625d69583ccb831de4b13b15ef5fcef"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "bee0151c1300e63c6873b3151a5b267100e7b796"
+        },
+        "scripts/claude_path_guard.py": {
+          "mode": "100644",
+          "blob": "4d6b19d99190d229f869eaca9dd47b485c1e0fd7"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "32bb50d4727e19b2c5464868ae8819fe4ffd2fda"
+        },
+        "tests/test_repo_policy.py": {
+          "mode": "100644",
+          "blob": "e6ba2121290b58aa9e64cff129f6d8479fef7546"
+        }
+      }
     }
   ]
 }

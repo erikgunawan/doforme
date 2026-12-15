@@ -1,12 +1,22 @@
-"""PreToolUse hook for Claude workers: refuse credential paths whatever their case.
+"""PreToolUse hook for Claude workers: keep file tools inside the run's folders.
 
 Claude Code matches its own `Read(**/.env*)` deny rules, and doforme cannot prove
 those globs ignore case on a case-insensitive filesystem (default macOS and
 Windows), where `.ENV` opens `.env`. This hook applies the same folded-name check
-as `repo_policy.safe_path` to every path a file tool names. It reads one JSON
-object from standard input and exits 2 with a reason to block; 0 to continue.
+as `repo_policy.safe_path` to every path a file tool names.
+
+Called with one or more `--root DIR` arguments (the target repository and the
+plugin), it also refuses any path that resolves outside those folders, after
+following symlinks, so a worker cannot read `~/.claude/.credentials.json`,
+`~/.config/gh/hosts.yml` or another credential that no name list covers. The one
+exception is Claude Code's own tool-results folder under its configuration
+folder, where it saves tool output too large to show inline.
+
+It reads one JSON object from standard input and exits 2 with a reason to
+block; 0 to continue.
 """
 import json
+import os
 from pathlib import Path, PureWindowsPath
 import sys
 
@@ -16,35 +26,94 @@ from repo_policy import secret_part  # noqa: E402
 PATH_FIELDS = {'Read': ('file_path',), 'Edit': ('file_path',), 'MultiEdit': ('file_path',),
                'Write': ('file_path',), 'NotebookEdit': ('notebook_path',), 'NotebookRead': ('notebook_path',),
                'Glob': ('path', 'pattern'), 'Grep': ('path', 'glob')}
+# Fields holding a glob filter rather than a location: only an absolute one is placed.
+PATTERN_FIELDS = {('Glob', 'pattern'), ('Grep', 'glob')}
+GLOB_CHARACTERS = '*?[{'
 
 
-def refused(tool, tool_input):
-    """Return the first credential path a file tool would touch, or None."""
+def secret_named(value):
+    # Windows separators too, so `C:\\repo\\.ENV` is split like `/repo/.ENV`.
+    return any(secret_part(part.strip('\\/')) for part in PureWindowsPath(value).parts)
+
+
+def inside(path, folder):
+    try:
+        return os.path.commonpath([path, folder]) == folder
+    except ValueError:  # Different drives on Windows.
+        return False
+
+
+def tool_results(path):
+    config = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.join(os.path.expanduser('~'), '.claude')
+    config = os.path.realpath(config)
+    return inside(path, config) and 'tool-results' in Path(os.path.relpath(path, config)).parts
+
+
+def placed(tool, field, value, roots, base):
+    """Why a value resolving outside the roots, or through a link to a credential, is refused."""
+    if not roots:
+        return None
+    if (tool, field) in PATTERN_FIELDS:
+        if not (os.path.isabs(value) or value.startswith('~')):
+            return None  # A relative filter stays under the searched path.
+        cut = min((value.index(c) for c in GLOB_CHARACTERS if c in value), default=len(value))
+        value = value[:cut] or os.sep
+    path = os.path.realpath(os.path.join(base, os.path.expanduser(value)))
+    for root in roots:
+        if inside(path, root):
+            # A symlink such as notes.md -> .env resolves to a credential name.
+            return 'credential path refused: ' + value if secret_named(os.path.relpath(path, root)) else None
+    return None if tool_results(path) else 'path outside the repository and plugin refused: ' + value
+
+
+def refused(tool, tool_input, roots=(), base=None):
+    """Return why a path the file tool would touch is refused, or None."""
     if not isinstance(tool_input, dict):
-        return '<invalid input>'
+        return 'unreadable tool input'
+    base = base or (roots[0] if roots else os.getcwd())
     for field in PATH_FIELDS.get(tool, ()):
         value = tool_input.get(field)
         if value is None:
             continue
         if not isinstance(value, str):
-            return '<invalid ' + field + '>'
-        # Windows separators too, so `C:\\repo\\.ENV` is split like `/repo/.ENV`.
-        for part in PureWindowsPath(value).parts:
-            if secret_part(part.strip('\\/')):
-                return value
+            return 'unreadable ' + field
+        if secret_named(value):
+            return 'credential path refused: ' + value
+        reason = placed(tool, field, value, roots, base)
+        if reason is not None:
+            return reason
     return None
 
 
-def main(stream=sys.stdin):
+def roots_from(argv):
+    roots = []
+    arguments = list(argv)
+    while arguments:
+        flag = arguments.pop(0)
+        if flag != '--root' or not arguments:
+            raise ValueError('usage: claude_path_guard.py [--root DIR]...')
+        roots.append(os.path.realpath(arguments.pop(0)))
+    return roots
+
+
+def main(argv=None, stream=sys.stdin):
+    try:
+        roots = roots_from(sys.argv[1:] if argv is None else argv)
+    except ValueError as error:
+        print('doforme path guard: ' + str(error), file=sys.stderr)
+        return 2
     try:
         event = json.load(stream)
         tool, tool_input = event['tool_name'], event.get('tool_input', {})
+        base = event.get('cwd')
+        if base is not None and not isinstance(base, str):
+            raise TypeError('cwd')
     except (ValueError, KeyError, TypeError):
         print('doforme path guard: unreadable hook input', file=sys.stderr)
         return 2
-    path = refused(tool, tool_input)
-    if path is not None:
-        print('doforme path guard: credential path refused: ' + path, file=sys.stderr)
+    reason = refused(tool, tool_input, roots, base)
+    if reason is not None:
+        print('doforme path guard: ' + reason, file=sys.stderr)
         return 2
     return 0
 

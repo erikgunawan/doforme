@@ -87,7 +87,11 @@ may name an absolute path, a home path (`~`), a parent directory (`..`) or a URL
 
 Claude Code workers also run a PreToolUse hook (`scripts/claude_path_guard.py`)
 that refuses Read, Glob, Grep, Edit and Write calls naming a credential file in
-any case or Unicode form, in addition to Claude Code's own deny rules. Scope and requirement paths are
+any case or Unicode form, in addition to Claude Code's own deny rules. The hook
+also keeps these tools inside the target repository and the doforme plugin
+folder, after following symlinks, so a worker cannot open a credential that no
+name list covers, such as `~/.claude/.credentials.json` or `~/.config/gh/hosts.yml`.
+Claude Code's own folder for oversized tool output stays readable. Scope and requirement paths are
 compared case- and Unicode-insensitively, so `.ENV` or `.Ssh` count as the
 protected names; private SSH keys, `.netrc`, `.kube`, `.docker`, `.gnupg`,
 `.git-credentials`, `.pgpass` and key stores are refused like `.env`.
