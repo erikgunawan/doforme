@@ -274,7 +274,8 @@ class AntigravityExecutor:
                 safe_path(repo, str(relative))
             except ValueError:
                 deny.append('read_file(' + str(path) + ')')
-        for name in ('.ssh', '.aws', '.config', '.gemini/oauth_creds.json', '.claude', '.codex'):
+        for name in ('.ssh', '.aws', '.azure', '.gnupg', '.kube', '.docker', '.netrc', '.git-credentials', '.pgpass',
+                     '.config', '.gemini/oauth_creds.json', '.claude', '.codex'):
             deny.append('read_file(' + str(Path.home() / name) + ')')
         cli_state = Path.home() / '.gemini/antigravity-cli'
         if cli_state.is_dir():

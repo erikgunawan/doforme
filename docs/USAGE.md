@@ -51,6 +51,16 @@ artifacts, and timeout/turn/cost caps. Add direct commands after reading the inv
 test/code/configuration. A profile grants no fix/test permission. Review and commit
 setup before a workflow requiring a clean baseline.
 
+Test commands must start the runner directly. Shells and command wrappers (`env`,
+`timeout`, `nice`, `xargs`, `find`, `busybox` and similar), inline code such as
+`python3 -c`, `node -e`, `perl -e` or `python3 -m timeit`, variables that preload
+code (`LD_PRELOAD`, `NODE_OPTIONS`, `BASH_ENV`), and network/install tools are
+rejected, whatever their case or version suffix. Leading assignments such as
+`PYTHONDONTWRITEBYTECODE=1` remain allowed. Scope and requirement paths are
+compared case- and Unicode-insensitively, so `.ENV` or `.Ssh` count as the
+protected names; private SSH keys, `.netrc`, `.kube`, `.docker`, `.gnupg`,
+`.git-credentials`, `.pgpass` and key stores are refused like `.env`.
+
 ## Prepare per-issue input
 
 Source text exports can be bundled with hashes/provenance using [source snapshots](SOURCES.md).

@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-15 — v0.31.1
+
+Harden path and test-command policy: case- and Unicode-insensitive secret path checks, rejection of shell wrappers and inline interpreter code in test commands, and more credential file names
+
+Change ID: `3e551ce044e0`.
+
+Files: `docs/PHASES.md`, `docs/USAGE.md`, `scripts/antigravity_runtime.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `tests/test_repo_policy.py`.
+
 ## 2026-11-29 — v0.31.1
 
 Fix native public-command helper discovery and verify ordinary CLI dispatch and prerequisites
