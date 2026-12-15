@@ -2591,6 +2591,31 @@
           "blob": "118a008d46c05474c15d58ec88586ce3223d5617"
         }
       }
+    },
+    {
+      "id": "81092776b77133a0d8cd03426defd7022778e56cf77b478124b675451da9350d",
+      "base_commit": "dfa18c0907ff48d83c316b7dd8e269ab2a7d6510",
+      "date": "2026-12-15",
+      "version": "0.31.1",
+      "summary": "Use a solid /doforme wordmark for the plugin icon",
+      "changes": {
+        ".claude-plugin/icon.png": {
+          "mode": "100644",
+          "blob": "8ada542a4778eb6cc760d91ba17f90a3cdcd7222"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "95626a7102dde7279aec539f54ca9204081d19d0"
+        },
+        "docs/media/build_brand.py": {
+          "mode": "100644",
+          "blob": "8ecf8df62ca52bf23e80ca0bfb025fa048d48724"
+        },
+        "docs/media/doforme-icon.svg": {
+          "mode": "100644",
+          "blob": "097bea4ee164c7262c2f60a1bc8c79fe5106111d"
+        }
+      }
     }
   ]
 }
