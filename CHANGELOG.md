@@ -11,6 +11,14 @@ English summary translations affect presentation only; original history records 
 
 ## 2026-12-15 — v0.31.1
 
+Use a solid /doforme wordmark for the plugin icon
+
+Change ID: `81092776b771`.
+
+Files: `.claude-plugin/icon.png`, `docs/PHASES.md`, `docs/media/build_brand.py`, `docs/media/doforme-icon.svg`.
+
+## 2026-12-15 — v0.31.1
+
 Add the /doforme front door command for Claude Code and Antigravity, rewrite the README with a three-step quick start, and add an animated banner, animated workflow and plugin icon
 
 Change ID: `e08393a6be1d`.
