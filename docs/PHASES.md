@@ -891,7 +891,8 @@ are refused, which on macOS and Windows exercises a case-insensitive filesystem.
 The first macOS run found that process cleanup reported `cleanup_failed` after a
 timeout or cancellation: macOS answers `killpg` with EPERM rather than ESRCH while
 the only group members left are zombies, such as the unreaped leader.
-`execution_runtime` now reaps the leader and asks again for up to half a second;
+`execution_runtime` now reaps the leader and asks again for up to half a second,
+also while the leader is still exiting;
 a live member that cannot be signalled still fails closed. macOS's default
 temporary folder sits behind the `/var` symlink that doforme refuses, so the macOS
 jobs use the runner's real temporary folder. The workflow runtime needs POSIX

@@ -11,6 +11,14 @@ English summary translations affect presentation only; original history records 
 
 ## 2026-12-16 — v0.32.0
 
+Update staged files: docs/PHASES.md, scripts/execution_runtime.py
+
+Change ID: `3d6a9040808b`.
+
+Files: `docs/PHASES.md`, `scripts/execution_runtime.py`.
+
+## 2026-12-16 — v0.32.0
+
 Treat macOS EPERM from killpg on a zombie-only process group as a group still being reaped, and record the OS matrix scope
 
 Change ID: `106852111eb4`.

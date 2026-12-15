@@ -58,17 +58,10 @@ def model_environment(source=None, *, preserve_names=()):
 
 def _signal_group(process, sig):
     """Signal the session's process group; False once the group is gone."""
-    try:
-        os.killpg(process.pid, sig)
-        return True
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        # macOS answers EPERM instead of ESRCH while the only members left are
-        # zombies, such as the leader before it is reaped. Reap it and ask again
-        # for a short while; a live member that cannot be signalled still fails.
-        if process.poll() is None:
-            raise
+    # macOS answers EPERM instead of ESRCH while the only members left are
+    # exiting or zombie processes, such as the leader before it is reaped. Reap
+    # it and ask again for a short while; a member that still cannot be
+    # signalled after that fails closed.
     end = time.monotonic() + .5
     while True:
         try:
@@ -79,7 +72,8 @@ def _signal_group(process, sig):
         except PermissionError:
             if time.monotonic() >= end:
                 raise
-            time.sleep(.02)
+            process.poll()
+            time.sleep(.01)
 
 
 def _group_exists(process):
