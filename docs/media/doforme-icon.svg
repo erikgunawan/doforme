@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">doforme icon</title>
+<desc id="desc">The /doforme wordmark in solid colors: an orange slash and white text on ink.</desc>
+<defs>
+</defs>
+<style>
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+<rect width="512" height="512" rx="112" fill="#0b1020"/>
+<text x="256" y="288" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="92" font-weight="700" fill="#eef2fb" letter-spacing="-3"><tspan fill="#ff8a4c">/</tspan>doforme</text>
+</svg>

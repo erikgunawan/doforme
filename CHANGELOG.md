@@ -11,6 +11,14 @@ English summary translations affect presentation only; original history records 
 
 ## 2026-12-15 — v0.31.1
 
+Add the /doforme front door command for Claude Code and Antigravity, rewrite the README with a three-step quick start, and add an animated banner, animated workflow and plugin icon
+
+Change ID: `e08393a6be1d`.
+
+Files: `.claude-plugin/icon.png`, `README.md`, `docs/ANTIGRAVITY.md`, `docs/GETTING-STARTED.md`, `docs/GUIDED-USAGE.md`, `docs/INSTALLATION.md`, `docs/PHASES.md`, `docs/USAGE.md`, `docs/media/build_brand.py`, `docs/media/doforme-banner.svg`, `docs/media/doforme-flow.svg`, `docs/media/doforme-icon.svg`, `integrations/antigravity/skills/doforme/SKILL.md`, `scripts/check_plugin.py`, `scripts/update_docs.py`, `skills/doforme/SKILL.md`, `tests/test_antigravity.py`, `tests/test_plugin_boundary.py`.
+
+## 2026-12-15 — v0.31.1
+
 Harden path and test-command policy: case- and Unicode-insensitive secret path checks, rejection of shell wrappers and inline interpreter code in test commands, and more credential file names
 
 Change ID: `3e551ce044e0`.

@@ -6,6 +6,11 @@ You select the issue and approve relevant decisions. The plugin handles ticket
 lookup, setup, internal inputs, report storage, and stage handoffs. Open a new
 Claude Code session after updating the plugin.
 
+Every command below also has a short form through the `/doforme` front door:
+`/doforme init` is `/doforme:init`, `/doforme analyze #3` is `/doforme:analyze #3`,
+and an issue alone, such as `/doforme #3`, is `/doforme:endtoend #3`. The front
+door only picks the command; that command's questions and approvals apply unchanged.
+
 ## 1. Set up the repository
 
 ```text

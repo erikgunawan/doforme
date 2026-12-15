@@ -1,12 +1,29 @@
 # Installing doforme
 
 For the experimental Antigravity CLI package, follow [Antigravity installation](ANTIGRAVITY.md).
-It supports the same ten public commands, including guided setup, scoped fixes,
+It supports the same `doforme:doforme` front door and ten public commands, including guided setup, scoped fixes,
 independent testing and end-to-end execution. Rebuild/reinstall the native package
 after upgrading, then start a fresh Antigravity session. Provider-specific limits
 are documented in the native guide.
 
-doforme provides packages for Claude Code and Antigravity CLI. For Claude Code,
+doforme provides packages for Claude Code and Antigravity CLI.
+
+## Quick install for Claude Code
+
+On Claude Code 2.1.275 or later, one line installs doforme for your user straight
+from GitHub. In a Claude Code session:
+
+```text
+/plugin install doforme --marketplace erikgunawan/doforme
+```
+
+From a terminal, the same install is
+`claude plugin install doforme --marketplace erikgunawan/doforme`. It adds the
+`doforme-marketplace` marketplace to your user settings if needed. Then open a
+session in your project and type `/doforme`. Update later with
+`claude plugin update doforme@doforme-marketplace --scope user`.
+
+The rest of this guide covers a local checkout instead. For Claude Code,
 a local marketplace supports persistent user-scope installation from a GitHub checkout.
 Local use does not require GitHub Actions,
 Jira, Figma, or Telegram.
@@ -63,7 +80,10 @@ cd /absolute/path/example-repo
 claude
 ```
 
-Use `/doforme:init` or `/doforme:analyze`; `/doforme` alone is not a command.
+Type `/doforme` to start: with an issue (`/doforme #3`) it runs the gated workflow,
+and without one it offers a short menu. `/doforme init`, `/doforme analyze #3` and
+the classic `/doforme:init` or `/doforme:analyze` names also work. If another
+plugin already uses the short name, type `/doforme:doforme`.
 If an older session does not show commands, close and reopen it. Tool permissions
 still follow Claude Code and the project; confirm requested plugin-resource access.
 

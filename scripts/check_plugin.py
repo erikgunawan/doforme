@@ -16,6 +16,9 @@ STAGES = {
 }
 
 
+FRONT_DOOR = "doforme"
+
+
 UTILITIES = {"endtoend": ("workflow-runner", "workflow-orchestration", "Read, Bash"),
              "status": ("status-reader", "workflow-status", "Read, Bash"),
              "init": ("repo-onboarder", "repo-onboarding", "Read, Bash"),
@@ -103,9 +106,9 @@ def check_antigravity(root):
     if hooks != {'doforme-worker-read-boundary': {'PreToolUse': [{'matcher': '*', 'hooks': [
             {'type': 'command', 'command': 'python3 -B ./scripts/antigravity_guard.py', 'timeout': 10}]}]}}:
         raise ValueError('Antigravity pre-execution guard must cover every tool')
-    expected = {'init', 'doctor', 'status', 'analyze', 'plan', 'fix', 'test', 'review', 'pr', 'endtoend'}
+    commands = {*STAGES, *UTILITIES}
     entries = list((native / 'skills').glob('*/SKILL.md'))
-    if {p.parent.name for p in entries} != expected:
+    if {p.parent.name for p in entries} != {*commands, FRONT_DOOR}:
         raise ValueError('Antigravity preview must expose exactly the reviewed entry skills')
     for path in entries:
         fields = frontmatter(path)
@@ -115,13 +118,39 @@ def check_antigravity(root):
         for resource in ('references/coordinator.md', 'scripts/antigravity_workflow.py'):
             if '~/.gemini/config/plugins/doforme/' + resource not in body:
                 raise ValueError('Native entry must supply its known default installation paths')
-        if 'Do not use shell discovery' not in body or 'action `' + path.parent.name + '`' not in body:
+        if path.parent.name == FRONT_DOOR:
+            # The front door only selects one reviewed entry skill; it is never an action itself.
+            routes = '~/.gemini/config/plugins/doforme/skills/<command>/SKILL.md'
+            if ('Do not use shell discovery' not in body or routes not in body or 'action `' in body
+                    or any('`' + name + '`' not in body for name in commands)):
+                raise ValueError('Native front door must route only to reviewed entries without shell discovery')
+        elif 'Do not use shell discovery' not in body or 'action `' + path.parent.name + '`' not in body:
             raise ValueError('Native entry must bind its action without shell discovery')
+
+
+def check_front_door(root):
+    """The /doforme front door may only route to a reviewed command with that command's tools."""
+    path = root / f"skills/{FRONT_DOOR}/SKILL.md"
+    fields = frontmatter(path)
+    if set(fields) != {"name", "description", "argument-hint", "disable-model-invocation", "allowed-tools"}:
+        raise ValueError("Review new front door capabilities")
+    if (fields["name"] != FRONT_DOOR or fields["disable-model-invocation"] != "true"
+            or fields["allowed-tools"] != "Read, Glob, Grep, AskUserQuestion"):
+        raise ValueError("Front door must stay an explicit guided coordinator without Bash preapproval")
+    body = path.read_text(encoding="utf-8")
+    required = ("${CLAUDE_PLUGIN_ROOT}/commands/<command>.md",
+                "${CLAUDE_PLUGIN_ROOT}/skills/guided-workflow/SKILL.md",
+                "${CLAUDE_PLUGIN_ROOT}/scripts/guided_workflow.py")
+    if any(value not in body for value in required) or body.count("$ARGUMENTS") != 1:
+        raise ValueError("Front door must forward input once and route through the guided commands")
+    if any("`" + name + "`" not in body for name in (*STAGES, *UTILITIES)):
+        raise ValueError("Front door must name every reviewed command it may route to")
 
 
 def check(root):
     root = Path(root).resolve()
     check_antigravity(root)
+    check_front_door(root)
     guide = frontmatter(root / 'skills/guided-workflow/SKILL.md')
     if guide != {'name': 'guided-workflow',
                  'description': 'Conversational setup, issue selection, saved reports, and concrete scope approvals',
