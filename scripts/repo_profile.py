@@ -7,7 +7,7 @@ from repo_policy import config_checked, safe_path
 PROFILE_PATH = '.doforme/repository.json'
 REQUIREMENTS_PATH = '.doforme/requirements.md'
 LIMITS = {'timeout_seconds': 180, 'max_turns': 45, 'max_budget_usd': 1.0}
-PROFILE_KEYS = {'profile_version', 'requirements', 'test_commands', 'artifact_paths', *LIMITS}
+PROFILE_KEYS = {'profile_version', 'requirements', 'test_commands', 'test_runners', 'artifact_paths', *LIMITS}
 ISSUE_KEYS = {'issue_ref', 'issue_text', 'requirements', 'edit_paths', 'test_commands', 'artifact_paths', *LIMITS}
 
 
@@ -36,7 +36,7 @@ def profile_checked(repo, data, *, allow_existing_artifacts=False):
     defaults = {key: value for key, value in data.items() if key != 'profile_version'}
     validated = config_checked(repo, {'issue_ref': 'profile-validation-only', 'issue_text': 'Validate structure only', **defaults},
                                allow_existing_artifacts=allow_existing_artifacts)
-    return {key: validated[key] for key in ('requirements', 'test_commands', 'artifact_paths', *LIMITS)}
+    return {key: validated[key] for key in ('requirements', 'test_commands', 'test_runners', 'artifact_paths', *LIMITS)}
 
 
 def compose(repo, profile, issue, *, allow_existing_artifacts=False):
@@ -44,7 +44,9 @@ def compose(repo, profile, issue, *, allow_existing_artifacts=False):
         raise ValueError('Unknown issue field or authorization flag in input')
     defaults = profile_checked(repo, profile, allow_existing_artifacts=allow_existing_artifacts)
     # Validate the issue independently so limits cannot be bypassed with coercion.
-    requested = config_checked(repo, issue, allow_existing_artifacts=allow_existing_artifacts)
+    # Its test commands answer to the repository's runner allowlist, which it cannot change.
+    requested = config_checked(repo, {**issue, 'test_runners': defaults['test_runners']},
+                               allow_existing_artifacts=allow_existing_artifacts)
     effective = {**defaults, 'issue_ref': requested['issue_ref'], 'issue_text': requested['issue_text'],
                  'edit_paths': requested['edit_paths']}
     for key in ('test_commands', 'artifact_paths'):
@@ -62,6 +64,8 @@ def compose(repo, profile, issue, *, allow_existing_artifacts=False):
 def load(repo, issue_path, profile_path=None, *, allow_existing_artifacts=False):
     issue = read_json(issue_path)
     if profile_path is None:
+        if 'test_runners' in issue:
+            raise ValueError('test_runners belong in the repository profile (.doforme/repository.json)')
         return issue  # Legacy complete run-config input remains supported.
     repo = Path(repo).resolve()
     relative = Path(profile_path)

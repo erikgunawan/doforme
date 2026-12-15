@@ -44,7 +44,7 @@ def prepare(base, case):
             (repo / REQUIREMENTS_PATH).write_text('Synthetic supplied business excerpt. Authority is not evaluated by doctor.\n')
         issue = base / 'issue.json'
         issue_data = {'issue_ref': 'SMOKE-1', 'issue_text': 'Synthetic preflight input',
-                      'edit_paths': ['source.py'], 'test_commands': ['python3 test_probe.py']}
+                      'edit_paths': ['source.py'], 'test_commands': ['python3 -m unittest test_probe']}
         private_text(issue, json.dumps(issue_data))
         arguments = ['python3', str(ROOT / 'scripts/doctor.py'), '--repo', str(repo),
                      '--input', str(issue), '--profile', PROFILE_PATH, '--output', str(base / 'new-output')]

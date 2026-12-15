@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-16 — v0.32.0
+
+Per-repository test runner allowlist (test_runners) with the denylist as a second layer, refusal of package-manager launchers, containers, PATH/PYTHONPATH and paths outside the repository, a case-insensitive credential-path hook for Claude workers, and CI on Ubuntu, macOS and Windows with Python 3.9 and 3.13
+
+Change ID: `894e73093e48`.
+
+Files: `.claude-plugin/plugin.json`, `.github/workflows/tests.yml`, `docs/INSTALLATION.md`, `docs/ONBOARDING.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `scripts/claude_path_guard.py`, `scripts/guided_workflow.py`, `scripts/init_repo.py`, `scripts/repo_policy.py`, `scripts/repo_profile.py`, `scripts/run_workflow.py`, `skills/guided-workflow/SKILL.md`, `tests/runtime_utilities.py`, `tests/test_doctor.py`, `tests/test_pilot_recovery.py`, `tests/test_repo_policy.py`.
+
 ## 2026-12-15 — v0.31.1
 
 Use a solid /doforme wordmark for the plugin icon

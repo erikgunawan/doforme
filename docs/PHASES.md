@@ -850,3 +850,45 @@ Antigravity session typing the short `/doforme` (Claude Code documents that a
 plugin skill's bare name works unless another command uses it), browser playback
 of the animations on GitHub, and the one-line GitHub install. Any plugin file
 change alters the policy digest, so saved runs from 0.31.1 need a fresh run.
+
+## Phase 36 — Runner allowlist, path hook and OS matrix (2026-12-15)
+
+Test commands now answer to an allowlist of runners per repository. The optional
+`test_runners` field in `.doforme/repository.json` lists them; without it the
+defaults are `python3 -m unittest`, `python -m unittest`, `python3 -m pytest`,
+`python -m pytest`, `pytest`, `node --test`, `go test` and `cargo test`. `init`
+writes the defaults into a new profile. Issue input cannot add runners, and a
+complete legacy run config without a profile may not carry them. A command must
+start with a listed runner's words (Python interpreter flags may precede `-m`); a
+runner with a slash must match exactly and a bare runner may not be replaced by a
+path. Launcher entries (`uv run`, `poetry run`, `pnpm exec`, `bundle exec` and
+similar) must name the started program, which is checked again.
+
+The 0.31.1 denylist stays as a second layer and now also refuses `docker`,
+`podman`, `nerdctl`, `nix`/`nix-shell`, `ipython`, `jupyter`, download or install
+subcommands (`pnpm dlx`, `yarn dlx`, `bun x`, `cargo install`, `go install`,
+`uv tool`/`pip`) and pytest `-p` plugins other than `-p no:name`. Leading
+assignments must come from a fixed list; `PATH`, `PYTHONPATH`, `NODE_PATH`,
+`RUBYLIB`, `PERL5LIB` and loaders are refused. No argument or assignment value may
+name an absolute, home, parent-directory, drive or URL path, which closes
+`make -f /tmp/x` and `pytest --rootdir=/`. Every bypass listed in the v0.32 plan
+(`uv run sh -c`, `pnpm exec sh -c`, `docker run`, `PATH=/tmp pytest` and the rest)
+has a test.
+
+Claude Code's own `Read(**/.env*)` style deny rules are matched by Claude Code,
+and whether they ignore case on macOS could not be checked here. Claude workers
+therefore also get a PreToolUse hook, `scripts/claude_path_guard.py`, passed with
+the deny rules in `--settings`. It applies the same folded-name check as
+`safe_path` (`secret_part`) to every component of the path a Read, Glob, Grep,
+Edit, Write or NotebookEdit call names, and blocks with exit code 2. Plugin files
+under `.claude` stay readable. Unreadable hook input is blocked.
+
+A new `Tests` workflow runs `check_plugin.py` and the offline suite on
+ubuntu-latest, macos-latest and windows-latest with Python 3.9 and 3.13. A new
+policy test writes a real `.ENV` file and checks that `.ENV`, `.env` and `.Env`
+are refused, which on macOS and Windows exercises a case-insensitive filesystem.
+
+Saved runs from 0.31.1 need a fresh run: the effective configuration now carries
+`test_runners` and the policy digest changed. A command such as `python3
+test_probe.py`, `make test` or `bundle exec rspec` that 0.31.1 accepted now needs
+its runner in the profile.

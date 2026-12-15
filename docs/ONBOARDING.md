@@ -22,6 +22,8 @@ The first command is read-only. The second authorizes only these fixed files:
 
 The helper detects tooling markers and package script names without running them.
 It leaves test_commands empty rather than approving an inferred npm/pytest command.
+It writes the default `test_runners` allowlist so you can see and edit it; a
+runner outside that list needs your review before it goes into the profile.
 It never grants write/execution scope, installs dependencies, initializes/commits
 Git, changes .gitignore or application files, activates CI, or configures secrets.
 Repeated setup preserves owner files, even if they need manual review. A partial

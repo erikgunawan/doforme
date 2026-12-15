@@ -96,7 +96,9 @@ Resolve the command before applying any issue-picker rule below.
    to rewrite the prompt. Acceptance of applicability is not acceptance of a fix.
    If they cannot confirm, keep the material AC unconfirmed; read-only analysis
    can explain that gap. Never mark requirements confirmed just to unblock a run.
-5. Build JSON internally with exactly `requirements_text` and `test_commands`.
+5. Build JSON internally with exactly `requirements_text` and `test_commands`. Add
+   `test_runners` only when a reviewed command needs a runner outside the defaults,
+   and name that runner to the owner in the preview.
    The text must include source excerpts, exact paths/locators, known versions,
    per-issue scope, unique S/R/AC IDs (AC1, AC2, ...), and the actual confirmation reference
    from this conversation (or explicit pending confirmation). Separate multiple

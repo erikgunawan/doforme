@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-from repo_policy import SAFE_GIT_PREFIX, git_environment, safe_path
+from repo_policy import DEFAULT_TEST_RUNNERS, SAFE_GIT_PREFIX, git_environment, safe_path
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, profile_checked, read_json
 
 REQUIREMENTS_DRAFT = '''# Requirement sources and acceptance criteria — UNCONFIRMED DRAFT
@@ -119,7 +119,7 @@ def initialize(repo, write=False):
     if any(present):
         raise ValueError('Existing onboarding files left unchanged; partial setup requires manual review')
     profile = {'profile_version': 1, 'requirements': [REQUIREMENTS_PATH],
-               'test_commands': [], 'artifact_paths': [], **LIMITS}
+               'test_commands': [], 'test_runners': list(DEFAULT_TEST_RUNNERS), 'artifact_paths': [], **LIMITS}
     contents = [json.dumps(profile, indent=2) + '\n', REQUIREMENTS_DRAFT]
     paths[0].parent.mkdir(mode=0o700, exist_ok=True)
     # Exclusive creation protects existing user files; disclose partial creation on a race/failure.

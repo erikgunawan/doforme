@@ -121,7 +121,8 @@ and permission to save configuration. To create empty templates only:
 ```
 
 This only creates `.doforme/repository.json` and `.doforme/requirements.md` when
-absent. Requirements remain an unconfirmed draft and test_commands is empty.
+absent. Requirements remain an unconfirmed draft, test_commands is empty and
+test_runners holds the default runner allowlist.
 Review sources/AC and test commands yourself; the helper does not approve them.
 Existing files are not overwritten. See [onboarding](ONBOARDING.md) for full configuration.
 

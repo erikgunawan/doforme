@@ -18,6 +18,7 @@ class PilotRecoveryTests(unittest.TestCase):
     def setUp(self):
         F.WorkflowTests.setUp(self)
         self.config = W.config_checked(self.repo, self.config)
+        self.issue = {k: v for k, v in self.config.items() if k != 'test_runners'}
 
     def test_aborted_worker_retains_receipts_after_temporary_folder_cleanup(self):
         for reason in ('timeout', 'cancelled', 'output_limit'):
@@ -70,7 +71,7 @@ class PilotRecoveryTests(unittest.TestCase):
                 G.setup(self.repo, {**data, 'timeout_seconds': timeout})
         from repo_profile import compose
         with self.assertRaisesRegex(ValueError, 'cannot increase repository limit'):
-            compose(self.repo, {**saved, 'timeout_seconds': 180}, {**self.config, 'timeout_seconds': 600})
+            compose(self.repo, {**saved, 'timeout_seconds': 180}, {**self.issue, 'timeout_seconds': 600})
 
     def rows(self, output, *, error=True, code=1):
         command = self.config['test_commands'][0]
