@@ -150,7 +150,7 @@ class BuildOutputProfileTests(Fixture):
         workspace.mkdir(parents=True)
         (workspace / 'contents.xcworkspacedata').write_text('<Workspace/>\n')
         subprocess.run(['git', 'add', '.'], cwd=self.repo, check=True, capture_output=True)
-        subprocess.run(['git', 'commit', '-qm', 'package'], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'package'], cwd=self.repo, check=True, capture_output=True)
         hints = {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}
         self.assertEqual(hints['swift']['build_output_dirs'], ['.build'])
         self.assertEqual(hints['swift']['tracked_dirs_left_out'], ['.swiftpm'])

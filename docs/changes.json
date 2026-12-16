@@ -3023,6 +3023,19 @@
           "blob": "029cee3ad3c1639e4f735d668e7ac443abcf8faf"
         }
       }
+    },
+    {
+      "id": "2c2250d618f1e08db758d662dc5a42acccf4da489b6468b19d2f9a94c60ff265",
+      "base_commit": "758aed22bdc83ed602a06de1becc3a40d518ce29",
+      "date": "2026-12-16",
+      "version": "0.34.0",
+      "summary": "Let Android and iOS repositories run Fix and Test: the optional build_output_dirs profile list names reviewed build folders (Gradle build and .gradle, SwiftPM .build, Xcode DerivedData) that the change check skips, read only from the committed profile. Init detects Gradle, Maven, SwiftPM, Xcode and Cargo and suggests runners, folders and a test command, leaving out folders that hold tracked files. Version 0.34.0.",
+      "changes": {
+        "tests/test_build_outputs.py": {
+          "mode": "100644",
+          "blob": "9a2f3bc424659cc6516b4748e3075b0632bcb3d8"
+        }
+      }
     }
   ]
 }
