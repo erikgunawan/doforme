@@ -2803,6 +2803,31 @@
           "blob": "00ac41029155850ed21e1ce7b1bcb7970552f1c9"
         }
       }
+    },
+    {
+      "id": "45605a1a53b162b05bdc88ffa22a01be710bfbff397eea1a95b6bd713a07226e",
+      "base_commit": "35f6dba181a3b9f0b877eb3d8eb3b848d79b3774",
+      "date": "2026-12-16",
+      "version": "0.32.1",
+      "summary": "Raise the plugin version to 0.32.1 so installed copies of 0.32.0 receive the worker read boundary fix, and document that every release must change the version",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "04b7d638e69119833e4a819306c85d117e708668"
+        },
+        "CONTRIBUTING.md": {
+          "mode": "100644",
+          "blob": "e6e785deb1820e91521ca901f08e0e551740bda6"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "850880de45daaec485d736ccba2ba81cebfea921"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "cfadd4c6957a2ce822012540df0067b8a3491312"
+        }
+      }
     }
   ]
 }

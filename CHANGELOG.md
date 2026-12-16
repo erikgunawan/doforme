@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-16 — v0.32.1
+
+Raise the plugin version to 0.32.1 so installed copies of 0.32.0 receive the worker read boundary fix, and document that every release must change the version
+
+Change ID: `45605a1a53b1`.
+
+Files: `.claude-plugin/plugin.json`, `CONTRIBUTING.md`, `docs/PHASES.md`, `docs/ROADMAP.md`.
+
 ## 2026-12-16 — v0.32.0
 
 Treat a process reaped while its /proc status is read as stopped in the runtime tests
