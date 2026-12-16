@@ -2937,6 +2937,63 @@
           "blob": "be0bc8aef4a60b9fe0444508a8e9b88d11869233"
         }
       }
+    },
+    {
+      "id": "00d83dd5fcce2681cf0f7db2ecdde3b9f8a68acb42852c61ff53c6995eac42d3",
+      "base_commit": "ea4451b11f1c735e84097632d694f9cbb756af2c",
+      "date": "2026-12-16",
+      "version": "0.34.0",
+      "summary": "Let Android and iOS repositories run Fix and Test: the optional build_output_dirs profile list names reviewed build folders (Gradle build and .gradle, SwiftPM .build, Xcode DerivedData) that the change check skips, read only from the committed profile. Init detects Gradle, Maven, SwiftPM, Xcode and Cargo and suggests runners, folders and a test command. Version 0.34.0.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "b28a4b2236d53787b49036893ff5cddfe70b3687"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "65d7a46e375fb778ac65cf96eb96afff0085b743"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "b8f611587d44ad8f891728958f69c3c6cdb9dcad"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "b1033cd4ec5f120ab55ccce90da5f8c87777d486"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "17c9d68f9e28ffda282b5ba61a6c5e17a40aad62"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "4777facc7027f0e443de91816603af82b53f585b"
+        },
+        "scripts/init_repo.py": {
+          "mode": "100644",
+          "blob": "4383f503e56e531cd9a6109cabe65eaea1a84739"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "5ec820442b295c6d81324fcdb9418f0739fb7f21"
+        },
+        "scripts/repo_profile.py": {
+          "mode": "100644",
+          "blob": "51586302998771a66bb5b8e279cc67d7d5f36432"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "1e6786284df7a5660e3e0ce28c968a93bdfec1bc"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "385759a016f51d3f7235736211aad2e7deb4ad8e"
+        },
+        "tests/test_build_outputs.py": {
+          "mode": "100644",
+          "blob": "6a62acce1df4b4191970604f54522e668c5cc4ff"
+        }
+      }
     }
   ]
 }

@@ -10,7 +10,7 @@ import sys
 
 from init_repo import inspection, repository_root
 import plugin_version
-from repo_policy import config_checked, git, safe_path
+from repo_policy import build_outputs_checked, config_checked, git, safe_path
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
 from run_workflow import (PLUGIN, ORDER, compact, pipeline, policy_digest, snapshot,
                           status_checkpoint, checkpoint_results_checked, advance_reason)
@@ -255,9 +255,9 @@ def fingerprints(repo, requirements):
 
 def setup(repo, data, confirm=None):
     if (not isinstance(data, dict) or not {'requirements_text', 'test_commands'} <= set(data)
-            or set(data) - {'requirements_text', 'test_commands', 'test_runners', 'timeout_seconds'}):
+            or set(data) - {'requirements_text', 'test_commands', 'test_runners', 'build_output_dirs', 'timeout_seconds'}):
         raise ValueError('Setup needs requirements_text, reviewed test_commands and optional reviewed '
-                         'test_runners and timeout_seconds')
+                         'test_runners, build_output_dirs and timeout_seconds')
     text = data['requirements_text']
     if not isinstance(text, str) or not text.strip() or len(text) > 100_000:
         raise ValueError('Supply bounded actual requirement excerpts; do not invent confirmation')
@@ -269,14 +269,18 @@ def setup(repo, data, confirm=None):
     profile['test_commands'] = data['test_commands']
     if 'test_runners' in data:
         profile['test_runners'] = data['test_runners']
+    if 'build_output_dirs' in data:
+        profile['build_output_dirs'] = build_outputs_checked(data['build_output_dirs'])
     if 'timeout_seconds' in data:
         profile['timeout_seconds'] = data['timeout_seconds']
     profile['requirements'] = list(dict.fromkeys([*profile.get('requirements', []), REQUIREMENTS_PATH]))
     # Validate exact commands without requiring the not-yet-created requirement file.
-    if set(profile) - {'profile_version', 'requirements', 'test_commands', 'test_runners', 'artifact_paths', *LIMITS}:
+    if set(profile) - {'profile_version', 'requirements', 'test_commands', 'test_runners', 'artifact_paths',
+                       'build_output_dirs', *LIMITS}:
         raise ValueError('Existing profile needs manual review; unknown fields preserved on disk')
+    build_outputs_checked(profile.get('build_output_dirs', []))
     config_checked(repo, {'issue_ref': 'setup', 'issue_text': 'Structural validation only',
-                         **{k: v for k, v in profile.items() if k not in ('profile_version', 'requirements')},
+                         **{k: v for k, v in profile.items() if k not in ('profile_version', 'requirements', 'build_output_dirs')},
                          'requirements': []})
     if type(profile.get('profile_version')) is not int or profile.get('profile_version') != 1:
         raise ValueError('Unsupported existing profile version')

@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-16 — v0.34.0
+
+Let Android and iOS repositories run Fix and Test: the optional build_output_dirs profile list names reviewed build folders (Gradle build and .gradle, SwiftPM .build, Xcode DerivedData) that the change check skips, read only from the committed profile. Init detects Gradle, Maven, SwiftPM, Xcode and Cargo and suggests runners, folders and a test command. Version 0.34.0.
+
+Change ID: `00d83dd5fcce`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `scripts/guided_workflow.py`, `scripts/init_repo.py`, `scripts/repo_policy.py`, `scripts/repo_profile.py`, `scripts/run_workflow.py`, `skills/guided-workflow/SKILL.md`, `tests/test_build_outputs.py`.
+
 ## 2026-12-16 — v0.33.0
 
 Add /doforme:version and /doforme:update (also --version and --update): show the installed version, how it was installed and whether GitHub has a newer release, and list update steps for the user to run. Doctor shows the installed version locally; Antigravity packages record their source commit. Version 0.33.0.

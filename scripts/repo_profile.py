@@ -1,13 +1,15 @@
 """Compose reusable repository defaults with explicit per-issue input."""
 import json
 from pathlib import Path
+import subprocess
 
-from repo_policy import config_checked, safe_path
+from repo_policy import SAFE_GIT_PREFIX, build_outputs_checked, config_checked, git_environment, safe_path
 
 PROFILE_PATH = '.doforme/repository.json'
 REQUIREMENTS_PATH = '.doforme/requirements.md'
 LIMITS = {'timeout_seconds': 180, 'max_turns': 45, 'max_budget_usd': 1.0}
-PROFILE_KEYS = {'profile_version', 'requirements', 'test_commands', 'test_runners', 'artifact_paths', *LIMITS}
+PROFILE_KEYS = {'profile_version', 'requirements', 'test_commands', 'test_runners', 'artifact_paths',
+                'build_output_dirs', *LIMITS}
 ISSUE_KEYS = {'issue_ref', 'issue_text', 'requirements', 'edit_paths', 'test_commands', 'artifact_paths', *LIMITS}
 
 
@@ -15,6 +17,10 @@ def read_json(path):
     path = Path(path)
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 1_000_000:
         raise ValueError('JSON input must be a regular, non-symlink file under 1 MB')
+    return json_object(path.read_text())
+
+
+def json_object(text):
     def unique(pairs):
         result = {}
         for key, value in pairs:
@@ -22,7 +28,7 @@ def read_json(path):
                 raise ValueError('Duplicate JSON field: ' + key)
             result[key] = value
         return result
-    result = json.loads(path.read_text(), object_pairs_hook=unique)
+    result = json.loads(text, object_pairs_hook=unique)
     if not isinstance(result, dict):
         raise ValueError('JSON input must be an object')
     return result
@@ -33,7 +39,8 @@ def profile_checked(repo, data, *, allow_existing_artifacts=False):
         raise ValueError('Unknown profile field; issue data, edit scope and authorization do not belong in a repository profile')
     if type(data.get('profile_version')) is not int or data.get('profile_version') != 1:
         raise ValueError('Unsupported repository profile version')
-    defaults = {key: value for key, value in data.items() if key != 'profile_version'}
+    build_outputs_checked(data.get('build_output_dirs', []))
+    defaults = {key: value for key, value in data.items() if key not in ('profile_version', 'build_output_dirs')}
     validated = config_checked(repo, {'issue_ref': 'profile-validation-only', 'issue_text': 'Validate structure only', **defaults},
                                allow_existing_artifacts=allow_existing_artifacts)
     return {key: validated[key] for key in ('requirements', 'test_commands', 'test_runners', 'artifact_paths', *LIMITS)}
@@ -83,3 +90,16 @@ def load(repo, issue_path, profile_path=None, *, allow_existing_artifacts=False)
     if protected & set(effective['edit_paths'] + effective['artifact_paths']):
         raise ValueError('Active profile and issue input must remain read-only')
     return effective
+
+
+def committed_build_outputs(repo):
+    """Build output folders named by the profile committed at HEAD, never by the working tree."""
+    result = subprocess.run([*SAFE_GIT_PREFIX, 'show', 'HEAD:' + PROFILE_PATH], cwd=repo, env=git_environment(),
+                            capture_output=True, text=True)
+    if result.returncode or len(result.stdout) > 1_000_000:
+        return []
+    try:
+        data = json_object(result.stdout)
+    except ValueError:
+        return []  # An unreadable profile skips nothing; profile checks report it elsewhere.
+    return build_outputs_checked(data.get('build_output_dirs', []))

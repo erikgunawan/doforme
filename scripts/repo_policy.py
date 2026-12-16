@@ -63,6 +63,31 @@ def protected_part(part):
             or bool(SSH_PRIVATE_KEY.match(name) and not name.endswith('.pub')))
 
 
+# A build output folder: one name such as `build`, or a repository-relative path
+# such as `app/build`. Plain names and dots only; no globs, parents or protected names.
+OUTPUT_PART = re.compile(r'[A-Za-z0-9_.-]{1,100}')
+
+
+def build_outputs_checked(value):
+    """Validate reviewed folders a build or test run writes into (Gradle `build/`, SwiftPM `.build/`)."""
+    if not isinstance(value, list) or len(value) > 20 or len(set(value)) != len(value):
+        raise ValueError('build_output_dirs must list at most 20 distinct folders')
+    for entry in value:
+        parts = entry.split('/') if isinstance(entry, str) and len(entry) <= 200 else ['']
+        if (any(not OUTPUT_PART.fullmatch(part) or part in ('.', '..') or re.search(r'~[0-9]', part)
+                or protected_part(part) or secret_part(part) or folded_name(part) == '.doforme'
+                for part in parts)):
+            raise ValueError('Invalid build output folder: ' + repr(entry) +
+                             '; use a folder name such as build or a relative path such as app/build')
+    return list(value)
+
+
+def build_output_match(relative, entries):
+    """A name matches that folder at any depth; a path matches only that folder."""
+    name = relative.rsplit('/', 1)[-1]
+    return any(relative == entry if '/' in entry else name == entry for entry in entries)
+
+
 def safe_path(repo, name):
     if not isinstance(name, str) or not name or name.startswith('-'):
         raise ValueError('Invalid relative path')

@@ -1,5 +1,13 @@
 # doforme roadmap status
 
+## Android and iOS build output — v0.34.0
+
+`.doforme/repository.json` takes an optional `build_output_dirs` list so Gradle,
+Maven, SwiftPM and Xcode output (`build/`, `.gradle/`, `.build/`, `DerivedData/`)
+no longer stops Fix and Test. Init suggests the runner, folders and a test command
+for each detected build tool. A real Android and iOS repository test is still
+pending. Phase 40 records the change.
+
 ## Version and update commands — v0.33.0
 
 `/doforme:version` reports the installed version, how it was installed and whether

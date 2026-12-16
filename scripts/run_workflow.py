@@ -31,7 +31,8 @@ SCHEMA = {'type': 'object', 'additionalProperties': False, 'properties': {
     'report': {'type': 'string', 'minLength': 1},
 }}
 SCHEMA['required'] = list(SCHEMA['properties'])
-from repo_policy import SAFE_GIT_PREFIX, config_checked, git, git_environment, safe_path
+from repo_policy import SAFE_GIT_PREFIX, build_output_match, config_checked, git, git_environment, safe_path
+from repo_profile import committed_build_outputs
 
 GIT_INSPECTIONS = ('rev-parse --show-toplevel', 'rev-parse HEAD', 'status --porcelain',
                    'diff --no-ext-diff --no-textconv', 'diff --no-ext-diff --no-textconv --check')
@@ -45,14 +46,26 @@ def permitted_bash_calls(stage, config):
 
 
 def snapshot(repo):
-    """Bounded full file scan, excluding Git metadata; fail on symlinks."""
+    """Bounded full file scan, excluding Git metadata and committed build output folders; fail on symlinks."""
     result = {}
     total = 0
+    repo = Path(repo)
+    outputs = committed_build_outputs(repo)
+    tracked = git(repo, 'ls-files', '-z').split('\0') if outputs else []
     for directory, folders, files in os.walk(repo, followlinks=False):
         folders[:] = sorted(x for x in folders if x != '.git')
         for name in [*folders, *files]:
             if (Path(directory) / name).is_symlink():
                 raise ValueError('Symlink in target; use an isolated regular-file checkout')
+        kept = []
+        for name in folders:
+            relative = (Path(directory) / name).relative_to(repo).as_posix()
+            if not build_output_match(relative, outputs):
+                kept.append(name)
+            elif any(path.startswith(relative + '/') for path in tracked):
+                raise ValueError('Build output folder holds tracked files: ' + relative +
+                                 '; remove it from build_output_dirs or move those files')
+        folders[:] = kept
         for name in sorted(files):
             path = Path(directory) / name
             relative = str(path.relative_to(repo))

@@ -1,0 +1,155 @@
+"""Build output folders (Gradle, SwiftPM, Xcode) are skipped only when the committed profile names them."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+import guided_workflow as G
+import init_repo
+import repo_policy as P
+import repo_profile as RP
+import test_workflow as fixtures
+
+WF = fixtures.WF
+
+
+class BuildOutputPolicyTests(unittest.TestCase):
+    def test_names_and_relative_paths_are_accepted(self):
+        entries = ['build', '.gradle', '.kotlin', '.build', '.swiftpm', 'DerivedData', 'app/build', 'target']
+        self.assertEqual(P.build_outputs_checked(entries), entries)
+
+    def test_escaping_glob_protected_and_secret_entries_are_refused(self):
+        for entry in ('', '.', '..', '../build', '/tmp/build', 'build/', 'a//b', '**/build', 'bu*ld',
+                      '.git', 'app/.git', '.doforme', '.DOFORME', '.env', '.ssh', 'BUILD~1', 'out put', 3):
+            with self.subTest(entry=entry), self.assertRaisesRegex(ValueError, 'Invalid build output folder'):
+                P.build_outputs_checked([entry])
+        for value in ('build', ['build', 'build'], ['f%d' % n for n in range(21)]):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'at most 20 distinct'):
+                P.build_outputs_checked(value)
+
+    def test_a_name_matches_at_any_depth_and_a_path_matches_only_itself(self):
+        self.assertTrue(P.build_output_match('build', ['build']))
+        self.assertTrue(P.build_output_match('library/build', ['build']))
+        self.assertFalse(P.build_output_match('buildSrc', ['build']))
+        self.assertTrue(P.build_output_match('app/build', ['app/build']))
+        self.assertFalse(P.build_output_match('lib/build', ['app/build']))
+        self.assertFalse(P.build_output_match('build', ['app/build']))
+
+
+class Fixture(unittest.TestCase):
+    executor = fixtures.WorkflowTests.executor
+    run_pipeline = fixtures.WorkflowTests.run_pipeline
+
+    def setUp(self):
+        fixtures.WorkflowTests.setUp(self)
+
+
+class BuildOutputWorkflowTests(Fixture):
+    def commit_profile(self, entries):
+        folder = self.repo / '.doforme'
+        folder.mkdir(exist_ok=True)
+        (folder / 'repository.json').write_text(json.dumps({'profile_version': 1, 'build_output_dirs': entries}))
+        subprocess.run(['git', 'add', '.'], cwd=self.repo, check=True)
+        subprocess.run(['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                        'commit', '-qm', 'profile'], cwd=self.repo, check=True)
+
+    def building_executor(self, *paths):
+        def executor(stage, repo, prompt, config):
+            if stage in ('fix', 'test'):
+                for name in paths:
+                    path = Path(repo) / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(stage + ' output\n')
+            return self.executor(stage, repo, prompt, config)
+        return executor
+
+    def run_build(self, *paths):
+        return self.run_pipeline(self.building_executor(*paths), allow_fix=True, allow_execution=True)
+
+    def test_build_files_stop_fix_without_a_committed_profile(self):
+        result = self.run_build('library/build/test-results/report.xml')
+        self.assertEqual((result['status'], result['stopped_stage']), ('failed', 'fix'))
+
+    def test_gradle_and_swiftpm_outputs_pass_when_the_committed_profile_names_them(self):
+        self.commit_profile(['build', '.gradle', '.build'])
+        result = self.run_build('library/build/test-results/report.xml', 'build/tmp/x.bin',
+                                '.gradle/8.10/checksums.lock', '.build/debug/Tests.swiftmodule')
+        self.assertEqual(result['status'], 'complete')
+
+    def test_source_changes_are_still_caught_beside_build_outputs(self):
+        self.commit_profile(['build'])
+        result = self.run_build('build/out.txt', 'other.py')
+        self.assertEqual((result['status'], result['stopped_stage']), ('failed', 'fix'))
+
+    def test_a_profile_only_in_the_working_tree_skips_nothing(self):
+        self.commit_profile([])
+        (self.repo / '.doforme/repository.json').write_text(json.dumps({'profile_version': 1, 'build_output_dirs': ['build']}))
+        self.assertIn('.doforme/repository.json', WF.snapshot(self.repo))
+        (self.repo / 'build').mkdir()
+        (self.repo / 'build/out.txt').write_text('x')
+        self.assertIn('build/out.txt', WF.snapshot(self.repo))
+
+    def test_a_named_folder_with_tracked_files_is_refused(self):
+        (self.repo / 'src/build').mkdir(parents=True)
+        (self.repo / 'src/build/Builder.kt').write_text('class Builder\n')
+        self.commit_profile(['build'])
+        with self.assertRaisesRegex(ValueError, 'tracked files: src/build'):
+            WF.snapshot(self.repo)
+
+    def test_a_symlinked_build_folder_is_still_refused(self):
+        self.commit_profile(['build'])
+        try:
+            os.symlink(self.base, self.repo / 'build')
+        except (OSError, NotImplementedError):
+            self.skipTest('symlinks unavailable')
+        with self.assertRaisesRegex(ValueError, 'Symlink in target'):
+            WF.snapshot(self.repo)
+
+    def test_an_invalid_committed_entry_stops_with_a_clear_reason(self):
+        self.commit_profile(['../outside'])
+        with self.assertRaisesRegex(ValueError, 'Invalid build output folder'):
+            WF.snapshot(self.repo)
+
+
+class BuildOutputProfileTests(Fixture):
+    def test_profile_accepts_reviewed_folders_and_refuses_bad_ones(self):
+        profile = {'profile_version': 1, 'requirements': ['requirements.md'], 'build_output_dirs': ['build']}
+        self.assertNotIn('build_output_dirs', RP.profile_checked(self.repo, profile))
+        with self.assertRaisesRegex(ValueError, 'Invalid build output folder'):
+            RP.profile_checked(self.repo, {**profile, 'build_output_dirs': ['.git']})
+
+    def test_setup_preview_carries_build_output_folders(self):
+        data = {'requirements_text': 'R1 synthetic', 'test_commands': ['./gradlew test --offline --no-daemon'],
+                'test_runners': ['./gradlew'], 'build_output_dirs': ['build', '.gradle', '.kotlin']}
+        proposal = G.setup(self.repo, data)
+        self.assertEqual(proposal['profile']['build_output_dirs'], ['build', '.gradle', '.kotlin'])
+        with self.assertRaisesRegex(ValueError, 'Invalid build output folder'):
+            G.setup(self.repo, {**data, 'build_output_dirs': ['src/../..']})
+
+    def test_inspection_suggests_runners_and_folders_for_mobile_builds(self):
+        (self.repo / 'settings.gradle.kts').write_text('rootProject.name = "lib"\n')
+        (self.repo / 'gradlew').write_text('#!/bin/sh\n')
+        (self.repo / 'Package.swift').write_text('// swift-tools-version:5.9\n')
+        (self.repo / 'Demo.xcodeproj').mkdir()
+        hints = {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}
+        self.assertEqual(hints['gradle']['runners'], ['./gradlew'])
+        self.assertIn('.gradle', hints['gradle']['build_output_dirs'])
+        self.assertEqual(hints['swift']['build_output_dirs'], ['.build', '.swiftpm'])
+        self.assertIn('-derivedDataPath DerivedData', hints['xcode']['example'])
+        for hint in hints.values():
+            P.build_outputs_checked(hint['build_output_dirs'])
+            for runner in hint['runners']:
+                P.runner_checked(runner)
+
+    def test_suggested_example_commands_pass_their_own_runner_allowlist(self):
+        for hint in init_repo.BUILD_HINTS.values():
+            command = hint['example'].replace('<Scheme>', 'Lib').replace('<device>', 'iPhone 16')
+            with self.subTest(command=command):
+                P.test_command_checked(command, hint['runners'])
+
+
+if __name__ == '__main__':
+    unittest.main()
