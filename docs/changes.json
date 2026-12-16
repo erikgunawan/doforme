@@ -2616,6 +2616,151 @@
           "blob": "097bea4ee164c7262c2f60a1bc8c79fe5106111d"
         }
       }
+    },
+    {
+      "id": "894e73093e486bc88f6af3f36606d8817f6619ccb3e1ef314415677b8e716e8c",
+      "base_commit": "9f6c04e6623cfbc3b9b342878a83cbff193fc1f3",
+      "date": "2026-12-16",
+      "version": "0.32.0",
+      "summary": "Per-repository test runner allowlist (test_runners) with the denylist as a second layer, refusal of package-manager launchers, containers, PATH/PYTHONPATH and paths outside the repository, a case-insensitive credential-path hook for Claude workers, and CI on Ubuntu, macOS and Windows with Python 3.9 and 3.13",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "f889374cdf157a240410223ad02bff916260abaa"
+        },
+        ".github/workflows/tests.yml": {
+          "mode": "100644",
+          "blob": "99669bea9947aea99f9c75f04c78c294c8b476ec"
+        },
+        "docs/INSTALLATION.md": {
+          "mode": "100644",
+          "blob": "aed1d6c19424060955999f58d2ee05a3c1f0379e"
+        },
+        "docs/ONBOARDING.md": {
+          "mode": "100644",
+          "blob": "6aeadb99805e7f6b9f60e447f8d5025face13614"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "e6d8e1183f133feb8536f93c30d30117d601c69f"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "3b3f7cd93a22a83cc6bd1301e9fd80279308ceca"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "c5a43ade4aedca35dd4fd0cdae609ea343aa287b"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "cddcdd542e5f8aa4b01af0b2f2169c1ab396ffcc"
+        },
+        "scripts/claude_path_guard.py": {
+          "mode": "100644",
+          "blob": "24172a2c4f35e0d8939a3d081ec4e15af2763e3c"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "b8e06c5a93b5b0665f550af61c6a01fd21782b93"
+        },
+        "scripts/init_repo.py": {
+          "mode": "100644",
+          "blob": "efe4a629dc130900906e2fa584a51232c90aca75"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "82c923b792ea456099e271c5b603973354bd409a"
+        },
+        "scripts/repo_profile.py": {
+          "mode": "100644",
+          "blob": "366a986fdbeb6e1ea4b76480511988ed090e7c79"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "06f5099aaad388b8f56768595a4523e36cc70c0d"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "40a6ba1fef867aec4b4e1b7d497d7f44c76d4adc"
+        },
+        "tests/runtime_utilities.py": {
+          "mode": "100644",
+          "blob": "c8b527eec11b4516f23d0c604c4b83bc806388e6"
+        },
+        "tests/test_doctor.py": {
+          "mode": "100644",
+          "blob": "3a6c415665ecc3e753d95db0068f593961619aca"
+        },
+        "tests/test_pilot_recovery.py": {
+          "mode": "100644",
+          "blob": "7ff605e6f5bcf358e5c08493539897075d423a07"
+        },
+        "tests/test_repo_policy.py": {
+          "mode": "100644",
+          "blob": "ade1604b60768e0e27c84aec79503f16ff5b3fd9"
+        }
+      }
+    },
+    {
+      "id": "b454dd3de2a6d54e4db0823224eac6c779f0702543a064c42f3c16391b4c4bff",
+      "base_commit": "5cd5f80452adc922440c76ed7b3a220ca0c2d507",
+      "date": "2026-12-16",
+      "version": "0.32.0",
+      "summary": "Update staged files: .github/workflows/tests.yml",
+      "changes": {
+        ".github/workflows/tests.yml": {
+          "mode": "100644",
+          "blob": "07f784db84dcb8557c39134125a579f8f148fbfc"
+        }
+      }
+    },
+    {
+      "id": "106852111eb423c803c00d9e95787291e925ca75dae7644486f97b25e955e870",
+      "base_commit": "77bd47bb38a2ca696e2c39a556d26bb3112512a7",
+      "date": "2026-12-16",
+      "version": "0.32.0",
+      "summary": "Treat macOS EPERM from killpg on a zombie-only process group as a group still being reaped, and record the OS matrix scope",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "16e15316c1ad47a557d63ca33a1fd0371f71b535"
+        },
+        "scripts/execution_runtime.py": {
+          "mode": "100644",
+          "blob": "0025609345e29c386b45f9a57c6fe9711f14226d"
+        }
+      }
+    },
+    {
+      "id": "3d6a9040808b51b2efdaac766ae0580d5ce4e7a3eccd21e6e515556a492b996b",
+      "base_commit": "ba043ec337d1b30a933bd0dd803928776a6dfa65",
+      "date": "2026-12-16",
+      "version": "0.32.0",
+      "summary": "Update staged files: docs/PHASES.md, scripts/execution_runtime.py",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "d76d587d1284c212544a9548009e410167fe7a8e"
+        },
+        "scripts/execution_runtime.py": {
+          "mode": "100644",
+          "blob": "87300d95f77d3623aa49a3e63f6dac0a2e9c5a5a"
+        }
+      }
+    },
+    {
+      "id": "54a824d090241b50a01f173ded704e09deb895796955830545f70039ff3e6c53",
+      "base_commit": "727f277dd4e316cf7242ecdd439e52809131bf26",
+      "date": "2026-12-16",
+      "version": "0.32.0",
+      "summary": "Update staged files: docs/PHASES.md",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "f0c945d531dc5a915570a1b35ba5a1bb8d280763"
+        }
+      }
     }
   ]
 }

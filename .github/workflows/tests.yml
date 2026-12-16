@@ -1,0 +1,54 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }} / ${{ matrix.suite }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Python 3.9 is the documented minimum; setup-python no longer ships it for
+          # the newest Ubuntu image, so 3.9 runs on 24.04.
+          - {os: ubuntu-24.04, python: '3.9', suite: full}
+          - {os: ubuntu-latest, python: '3.13', suite: full}
+          - {os: macos-latest, python: '3.9', suite: full}
+          - {os: macos-latest, python: '3.13', suite: full}
+          # The workflow runtime needs POSIX process groups, FIFOs and mode 700
+          # folders, so Windows runs the path/command policy and plugin checks,
+          # which is where its case-insensitive filesystem matters.
+          - {os: windows-latest, python: '3.9', suite: policy}
+          - {os: windows-latest, python: '3.13', suite: policy}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Validate plugin
+        shell: bash
+        run: python -B scripts/check_plugin.py
+      - name: Run offline tests
+        shell: bash
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          # macOS's default temporary folder sits behind the /var symlink, which
+          # doforme refuses on purpose; use the runner's real temporary folder.
+          export TMPDIR="$RUNNER_TEMP"
+          if [ "$SUITE" = policy ]; then
+            python -B -m unittest discover -s tests -p 'test_repo_policy.py' -v
+          else
+            python -B -m unittest discover -s tests -q
+          fi

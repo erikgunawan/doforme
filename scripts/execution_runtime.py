@@ -56,32 +56,42 @@ def model_environment(source=None, *, preserve_names=()):
     return git_environment(environment)
 
 
-def _group_exists(pid):
-    try:
-        os.killpg(pid, 0)
-        return True
-    except ProcessLookupError:
-        return False
+def _signal_group(process, sig):
+    """Signal the session's process group; False once the group is gone."""
+    # macOS answers EPERM instead of ESRCH while the only members left are
+    # exiting or zombie processes, such as the leader before it is reaped. Reap
+    # it and ask again for a short while; a member that still cannot be
+    # signalled after that fails closed.
+    end = time.monotonic() + .5
+    while True:
+        try:
+            os.killpg(process.pid, sig)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            if time.monotonic() >= end:
+                raise
+            process.poll()
+            time.sleep(.01)
+
+
+def _group_exists(process):
+    return _signal_group(process, 0)
 
 
 def _terminate_group(process, grace):
     """Kill same-session descendants even if the original leader already exited."""
-    existed = _group_exists(process.pid)
+    existed = _group_exists(process)
     if existed:
-        try:
-            os.killpg(process.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
+        _signal_group(process, signal.SIGTERM)
         end = time.monotonic() + grace
         while time.monotonic() < end:
             process.poll()  # Reap the leader; descendant reaping belongs to its parent/init.
-            if not _group_exists(process.pid):
+            if not _group_exists(process):
                 break
             time.sleep(min(.02, max(0, end - time.monotonic())))
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
+        _signal_group(process, signal.SIGKILL)
     process.wait(timeout=max(1, grace))
     return existed
 

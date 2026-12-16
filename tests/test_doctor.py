@@ -28,7 +28,7 @@ class DoctorTests(unittest.TestCase):
         self.commit()
         self.config = {'issue_ref': 'FIXTURE-1', 'issue_text': 'Synthetic bug',
                        'requirements': ['requirements.md'], 'edit_paths': ['source.py'],
-                       'test_commands': ['python3 test_probe.py']}
+                       'test_commands': ['python3 -m unittest test_probe']}
         self.issue = self.base / 'issue.json'
         self.issue.write_text(json.dumps(self.config))
         cli = patch.object(DOCTOR.shutil, 'which', return_value='/not-executed/claude')

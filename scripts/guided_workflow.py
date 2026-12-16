@@ -244,8 +244,9 @@ def fingerprints(repo, requirements):
 
 def setup(repo, data, confirm=None):
     if (not isinstance(data, dict) or not {'requirements_text', 'test_commands'} <= set(data)
-            or set(data) - {'requirements_text', 'test_commands', 'timeout_seconds'}):
-        raise ValueError('Setup needs requirements_text, reviewed test_commands and optional reviewed timeout_seconds')
+            or set(data) - {'requirements_text', 'test_commands', 'test_runners', 'timeout_seconds'}):
+        raise ValueError('Setup needs requirements_text, reviewed test_commands and optional reviewed '
+                         'test_runners and timeout_seconds')
     text = data['requirements_text']
     if not isinstance(text, str) or not text.strip() or len(text) > 100_000:
         raise ValueError('Supply bounded actual requirement excerpts; do not invent confirmation')
@@ -255,11 +256,13 @@ def setup(repo, data, confirm=None):
     profile = read_json(profile_path) if profile_path.exists() else {
         'profile_version': 1, 'requirements': [REQUIREMENTS_PATH], 'artifact_paths': [], **LIMITS}
     profile['test_commands'] = data['test_commands']
+    if 'test_runners' in data:
+        profile['test_runners'] = data['test_runners']
     if 'timeout_seconds' in data:
         profile['timeout_seconds'] = data['timeout_seconds']
     profile['requirements'] = list(dict.fromkeys([*profile.get('requirements', []), REQUIREMENTS_PATH]))
     # Validate exact commands without requiring the not-yet-created requirement file.
-    if set(profile) - {'profile_version', 'requirements', 'test_commands', 'artifact_paths', *LIMITS}:
+    if set(profile) - {'profile_version', 'requirements', 'test_commands', 'test_runners', 'artifact_paths', *LIMITS}:
         raise ValueError('Existing profile needs manual review; unknown fields preserved on disk')
     config_checked(repo, {'issue_ref': 'setup', 'issue_text': 'Structural validation only',
                          **{k: v for k, v in profile.items() if k not in ('profile_version', 'requirements')},

@@ -30,10 +30,10 @@ def git_environment(source=None):
 # Names compared after Unicode NFKC, case folding and removal of characters some
 # filesystems ignore, so `.ENV`, `.SSH` or `.Git` cannot open the real secret on a
 # case-insensitive filesystem (default macOS and Windows).
-PROTECTED_NAMES = frozenset((
-    '..', '.git', '.github', '.agents', '.claude', '.codex', '.aws', '.ssh', '.azure',
-    '.gnupg', '.kube', '.docker', '.npmrc', '.pypirc', '.netrc', '_netrc',
+SECRET_NAMES = frozenset((
+    '.aws', '.ssh', '.azure', '.gnupg', '.kube', '.docker', '.npmrc', '.pypirc', '.netrc', '_netrc',
     '.git-credentials', '.pgpass', 'credentials.json', '.credentials', 'kubeconfig'))
+PROTECTED_NAMES = SECRET_NAMES | {'..', '.git', '.github', '.agents', '.claude', '.codex'}
 PROTECTED_PREFIXES = ('.env',)
 SECRET_SUFFIXES = frozenset(('.pem', '.key', '.p12', '.pfx', '.ppk', '.jks', '.keystore'))
 # Private SSH keys and their backups; the matching `.pub` public key stays readable.
@@ -47,6 +47,14 @@ def folded_name(part):
     folded = unicodedata.normalize('NFKC', part).translate(IGNORABLE).casefold()
     # Windows drops trailing dots and spaces: `.env.` and `.ssh ` open `.env`/`.ssh`.
     return folded if folded in ('.', '..') else folded.rstrip(' .')
+
+
+def secret_part(part):
+    """Credential-bearing name, wherever it appears (inside or outside the repository)."""
+    name = folded_name(part)
+    return (name in SECRET_NAMES or name.startswith(PROTECTED_PREFIXES)
+            or bool(SSH_PRIVATE_KEY.match(name) and not name.endswith('.pub'))
+            or Path(name).suffix in SECRET_SUFFIXES)
 
 
 def protected_part(part):
@@ -89,7 +97,8 @@ BLOCKED_EXECUTABLES = frozenset((
     'script', 'watch', 'unbuffer', 'strace', 'ltrace', 'gdb', 'lldb', 'firejail', 'systemd-run',
     'runuser', 'su', 'sudo', 'doas', 'pkexec', 'awk', 'gawk', 'mawk', 'nawk', 'sed', 'gsed',
     'curl', 'wget', 'ssh', 'scp', 'sftp', 'rsync', 'nc', 'ncat', 'netcat', 'socat', 'telnet', 'ftp',
-    'git', 'gh', 'pip', 'npm', 'npx', 'pnpx', 'bunx', 'pipx', 'uvx'))
+    'git', 'gh', 'pip', 'npm', 'npx', 'pnpx', 'bunx', 'pipx', 'uvx',
+    'docker', 'podman', 'nerdctl', 'nix-shell', 'nix', 'ipython', 'jupyter'))
 # Inline-code options per interpreter: short letters (also inside a cluster such
 # as `-Bc`) and long options, then the short options whose value is the rest of
 # the cluster or the next argument (so `-Ilib` or `-W ignore` is not misread).
@@ -175,7 +184,158 @@ def inline_option(program, arguments):
     return None
 
 
-def test_command_checked(command):
+# Runners a repository may start when its profile names none. A profile's
+# `test_runners` replaces this list for that repository; issue input cannot widen it.
+DEFAULT_TEST_RUNNERS = ('python3 -m unittest', 'python -m unittest', 'python3 -m pytest', 'python -m pytest',
+                        'pytest', 'node --test', 'go test', 'cargo test')
+# The only leading assignments a test command may carry. Anything that changes
+# which program or module runs (`PATH`, `PYTHONPATH`, `NODE_PATH`, loaders) is not here.
+SAFE_ENVIRONMENT = frozenset((
+    'CI', 'ENVIRONMENT', 'APP_ENV', 'NODE_ENV', 'RAILS_ENV', 'RACK_ENV', 'TZ', 'LANG', 'LC_ALL',
+    'NO_COLOR', 'FORCE_COLOR', 'PYTHONDONTWRITEBYTECODE', 'PYTHONHASHSEED', 'PYTHONUTF8', 'PYTHONIOENCODING'))
+# Programs that start another program named in their arguments. A runner entry
+# must name that program too (`uv run pytest`, never `uv run`), and the started
+# program is checked again.
+LAUNCHERS = {'uv': {'run'}, 'poetry': {'run'}, 'pipenv': {'run'}, 'pdm': {'run'}, 'hatch': {'run'},
+             'conda': {'run'}, 'pnpm': {'exec'}, 'yarn': {'exec'}, 'bun': {'run'}, 'bundle': {'exec'}}
+# Subcommands that download, install or open a shell; refused whatever the allowlist says.
+BLOCKED_SUBCOMMANDS = {'uv': {'tool', 'pip', 'add', 'sync'}, 'poetry': {'add', 'install', 'shell'},
+                       'pipenv': {'install', 'shell'}, 'pdm': {'add', 'install'}, 'hatch': {'shell'},
+                       'conda': {'install', 'create'}, 'pnpm': {'dlx', 'add', 'install'},
+                       'yarn': {'dlx', 'add', 'install'}, 'bun': {'x', 'add', 'install'},
+                       'bundle': {'install', 'add'}, 'cargo': {'install'}, 'go': {'install', 'get'},
+                       'gem': {'install'}, 'deno': {'eval', 'repl', 'install'}}
+PYTHON_FLAGS = set('BbEIOPqRsSuv')
+PYTHON_VALUE_FLAGS = set('WX')
+OUTSIDE_PATH = re.compile(r'([/\\~]|[A-Za-z]:(?!:))')
+
+
+def outside_reference(argument):
+    """True when an argument, its `=` value or a short option's value names a path outside the repository."""
+    candidates = [argument, argument.partition('=')[2]]
+    if re.match(r'-[A-Za-z]', argument):
+        candidates.append(argument[2:])
+    for value in candidates:
+        if not value:
+            continue
+        if OUTSIDE_PATH.match(value) or REMOTE_CODE.match(value):
+            return True
+        if '..' in re.split(r'[/\\]', value):
+            return True
+    return False
+
+
+def runner_checked(runner):
+    """Validate one allowlist entry and return its words."""
+    if not isinstance(runner, str) or not runner.strip() or re.search(r'[;&|`$<>\n\r\x00=]', runner):
+        raise ValueError('Invalid test runner entry')
+    try:
+        words = shlex.split(runner)
+    except ValueError:
+        raise ValueError('Invalid test runner entry') from None
+    denied_words(words, 0)
+    if any(outside_reference(word) for word in words):
+        raise ValueError('Runner entry may only refer to files inside the repository: ' + runner)
+    position = 0
+    while position < len(words):
+        program = executable_name(words[position])
+        if program in LAUNCHERS and position + 1 < len(words) and words[position + 1] in LAUNCHERS[program]:
+            if position + 2 >= len(words):
+                raise ValueError('Runner entry must name the program after ' + ' '.join(words[position:]))
+            position += 2
+            continue
+        if program in LAUNCHERS and len(words) == position + 1:
+            raise ValueError('Runner entry must name a subcommand or program: ' + runner)
+        break
+    return words
+
+
+def python_match(words, argv):
+    """Match `python -m module ...` allowing reviewed interpreter flags before `-m`."""
+    position = 1
+    while position < len(argv):
+        argument = argv[position]
+        if argument == '-m' or argument.startswith('-m') and len(argument) > 2 and argument[1] == 'm':
+            module = argv[position + 1] if argument == '-m' and position + 1 < len(argv) else argument[2:]
+            following = position + (2 if argument == '-m' else 1)
+            if module != words[2]:
+                return None
+            if argv[following:following + len(words) - 3] != words[3:]:
+                return None
+            return following + len(words) - 3
+        if not argument.startswith('-') or argument.startswith('--'):
+            return None
+        letters = argument[1:]
+        for index, letter in enumerate(letters):
+            if letter in PYTHON_VALUE_FLAGS:
+                if index + 1 == len(letters):
+                    position += 1
+                break
+            if letter not in PYTHON_FLAGS:
+                return None
+        position += 1
+    return None
+
+
+def same_program(expected, actual):
+    if '/' in expected or '\\' in expected:
+        return expected == actual
+    return not re.search(r'[/\\]', actual) and executable_name(expected) == executable_name(actual)
+
+
+def runner_matched(runners, argv):
+    """Return the number of words a permitted runner covers, or None."""
+    for runner in runners:
+        words = shlex.split(runner)
+        if not same_program(words[0], argv[0]):
+            continue
+        if executable_name(words[0]) in ('python', 'pypy') and len(words) >= 3 and words[1] == '-m':
+            covered = python_match(words, argv)
+            if covered is not None:
+                return covered
+            continue
+        if argv[1:len(words)] == words[1:]:
+            return len(words)
+    return None
+
+
+def denied_words(argv, index):
+    """Second layer: shells, wrappers, downloads and inline code, at every started program."""
+    while index < len(argv):
+        program = executable_name(argv[index])
+        if program in BLOCKED_EXECUTABLES:
+            raise ValueError('Use a reviewed direct local runner, not shell/network/install wrappers')
+        following = argv[index + 1] if index + 1 < len(argv) else None
+        if following is not None and following in BLOCKED_SUBCOMMANDS.get(program, ()):
+            raise ValueError('Test commands may not download, install or open a shell: ' + program + ' ' + following)
+        if program == 'deno' and any(REMOTE_CODE.match(part) for part in argv[index + 1:]):
+            raise ValueError('Test commands may not evaluate inline or remote code')
+        if program in INLINE_CODE:
+            found = inline_option('python' if program == 'pypy' else program, argv[index + 1:])
+            if found:
+                raise ValueError('Test commands may not evaluate inline or remote code: ' + found)
+        if program == 'pytest' or (program in ('python', 'pypy') and pytest_module(argv[index + 1:])):
+            for position, argument in enumerate(argv[index + 1:], index + 1):
+                value = argument[2:] if argument.startswith('-p') and argument != '-p' else (
+                    argv[position + 1] if argument == '-p' and position + 1 < len(argv) else None)
+                if value is not None and not value.startswith('no:'):
+                    raise ValueError('Test commands may not load pytest plugins by name: ' + argument)
+        if program in LAUNCHERS and following in LAUNCHERS[program]:
+            index += 2
+            continue
+        return
+
+
+def pytest_module(arguments):
+    for position, argument in enumerate(arguments):
+        if argument == '-m':
+            return position + 1 < len(arguments) and arguments[position + 1] == 'pytest'
+        if argument == '-mpytest':
+            return True
+    return False
+
+
+def test_command_checked(command, runners=DEFAULT_TEST_RUNNERS):
     if not isinstance(command, str) or not command.strip() or re.search(r'[;&|`$<>\n\r\x00]', command):
         raise ValueError('Unsafe compound test command')
     try:
@@ -184,25 +344,27 @@ def test_command_checked(command):
         raise ValueError('Unsafe compound test command') from None
     index = 0
     while index < len(argv) and ASSIGNMENT.match(argv[index]):
-        if BLOCKED_ENVIRONMENT.fullmatch(argv[index].split('=', 1)[0]):
-            raise ValueError('Test command environment may not preload code: ' + argv[index].split('=', 1)[0])
+        name, _, value = argv[index].partition('=')
+        if name not in SAFE_ENVIRONMENT:
+            raise ValueError('Test command environment variable not permitted: ' + name)
+        if outside_reference(value):
+            raise ValueError('Test command environment may not point outside the repository: ' + name)
         index += 1
     if index == len(argv):
         raise ValueError('Use a reviewed direct local runner, not shell/network/install wrappers')
-    program = executable_name(argv[index])
-    if program in BLOCKED_EXECUTABLES:
-        raise ValueError('Use a reviewed direct local runner, not shell/network/install wrappers')
-    if program == 'deno' and any(part in ('eval', 'repl') or REMOTE_CODE.match(part) for part in argv[index + 1:]):
-        raise ValueError('Test commands may not evaluate inline or remote code')
-    if program in INLINE_CODE:
-        found = inline_option('python' if program == 'pypy' else program, argv[index + 1:])
-        if found:
-            raise ValueError('Test commands may not evaluate inline or remote code: ' + found)
+    denied_words(argv, index)
+    for argument in argv[index:]:
+        if outside_reference(argument):
+            raise ValueError('Test commands may only refer to files inside the repository: ' + argument)
+    if runner_matched(runners, argv[index:]) is None:
+        raise ValueError('Test runner not in this repository\'s allowlist: ' + argv[index] +
+                         '. Add the runner to "test_runners" in .doforme/repository.json after review')
     return argv
 
 
 def config_checked(repo, config, *, allow_existing_artifacts=False):
-    expected = {'issue_ref', 'issue_text', 'requirements', 'edit_paths', 'test_commands', 'artifact_paths', 'timeout_seconds', 'max_turns', 'max_budget_usd'}
+    expected = {'issue_ref', 'issue_text', 'requirements', 'edit_paths', 'test_commands', 'test_runners',
+                'artifact_paths', 'timeout_seconds', 'max_turns', 'max_budget_usd'}
     if set(config) - expected or not isinstance(config.get('issue_text'), str) or not config['issue_text'].strip():
         raise ValueError('Config requires issue_text and only documented keys')
     if not isinstance(config.get('issue_ref'), str) or not config['issue_ref'].strip():
@@ -230,8 +392,14 @@ def config_checked(repo, config, *, allow_existing_artifacts=False):
         raise ValueError('Requirement sources must remain read-only')
     if set(config['edit_paths']) & set(config['artifact_paths']):
         raise ValueError('Edit scope and temporary artifacts must be distinct')
+    runners = config.setdefault('test_runners', list(DEFAULT_TEST_RUNNERS))
+    if (not isinstance(runners, list) or not runners or any(not isinstance(x, str) for x in runners)
+            or len(set(runners)) != len(runners)):
+        raise ValueError('Invalid config list: test_runners')
+    for runner in runners:
+        runner_checked(runner)
     for command in config['test_commands']:
-        test_command_checked(command)
+        test_command_checked(command, runners)
     for key, default, low, high in [('timeout_seconds', 180, 10, 600), ('max_turns', 45, 1, 100), ('max_budget_usd', 1.0, .01, 10)]:
         config.setdefault(key, default)
         value = config[key]

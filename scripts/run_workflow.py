@@ -235,6 +235,17 @@ READ_DENIALS = tuple('Read(**/' + pattern + ')' for pattern in (
     '.git-credentials', '.pgpass', 'credentials.json'))
 
 
+PATH_GUARD_TOOLS = 'Read|Glob|Grep|Edit|MultiEdit|Write|NotebookEdit|NotebookRead'
+
+
+def worker_settings(denials):
+    """Deny rules plus a case-insensitive credential-path hook (Claude globs may be case-sensitive)."""
+    guard = ' '.join(shlex.quote(part) for part in (sys.executable, '-B', str(PLUGIN / 'scripts/claude_path_guard.py')))
+    return {'permissions': {'deny': denials},
+            'hooks': {'PreToolUse': [{'matcher': PATH_GUARD_TOOLS,
+                                      'hooks': [{'type': 'command', 'command': guard, 'timeout': 10}]}]}}
+
+
 def model_environment(source=None):
     return execution_environment(source)
 
@@ -246,7 +257,7 @@ class ClaudeExecutor:
         if stage == 'fix':
             tools += ['Edit(/' + path + ')' for path in config['edit_paths']]
         denials = list(READ_DENIALS)
-        command = ['claude', '-p', prompt, '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps({'permissions': {'deny': denials}}), '--allowedTools', *tools]
+        command = ['claude', '-p', prompt, '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials)), '--allowedTools', *tools]
         environment = model_environment()
         try:
             executed = run_process(command, cwd=repo, env=environment,

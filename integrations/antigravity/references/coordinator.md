@@ -22,7 +22,8 @@ and candidate test files using read tools. Ask whether the actual requirement
 sources and exact scoped AC apply; distinguish source facts from owner decisions.
 Review direct test runners before proposing commands; discovery is not consent.
 Build `setup --repo <target> --data-json <proposal>` with requirements_text
-and test_commands, plus optional timeout_seconds (integer 10..600) only when the
+and test_commands, plus optional test_runners only when a reviewed command needs
+a runner outside the default allowlist, and optional timeout_seconds (integer 10..600) only when the
 owner explicitly reviews that repository limit. Existing limits are preserved
 when omitted. For a substantial native Fix, propose up to 600 seconds before
 starting, explain the longer possible wait, and show it in the setup preview.

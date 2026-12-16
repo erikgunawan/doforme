@@ -56,12 +56,38 @@ artifacts, and timeout/turn/cost caps. Add direct commands after reading the inv
 test/code/configuration. A profile grants no fix/test permission. Review and commit
 setup before a workflow requiring a clean baseline.
 
-Test commands must start the runner directly. Shells and command wrappers (`env`,
-`timeout`, `nice`, `xargs`, `find`, `busybox` and similar), inline code such as
-`python3 -c`, `node -e`, `perl -e` or `python3 -m timeit`, variables that preload
-code (`LD_PRELOAD`, `NODE_OPTIONS`, `BASH_ENV`), and network/install tools are
-rejected, whatever their case or version suffix. Leading assignments such as
-`PYTHONDONTWRITEBYTECODE=1` remain allowed. Scope and requirement paths are
+Test commands must start a runner on the repository's allowlist. The optional
+`test_runners` list in `.doforme/repository.json` names those runners for that
+repository; issue input cannot add to it. Without the field, the defaults are
+`python3 -m unittest`, `python -m unittest`, `python3 -m pytest`, `python -m pytest`,
+`pytest`, `node --test`, `go test` and `cargo test`. A command matches when it
+starts with a listed runner's words; Python interpreter flags such as `-B`, `-W`
+or `-X` may come before `-m`. To use another runner, add it after review, for
+example:
+
+```json
+"test_runners": ["make test", "./run_tests", "uv run pytest", "python3 test_probe.py"]
+```
+
+An entry that starts another program (`uv run`, `poetry run`, `pnpm exec`,
+`bundle exec` and similar) must name that program, so `uv run pytest` is accepted
+and `uv run` alone is not. A path in an entry must stay inside the repository.
+
+The earlier denylist still applies to every command and every program a runner
+starts: shells and command wrappers (`env`, `timeout`, `nice`, `xargs`, `find`,
+`busybox` and similar), inline code such as `python3 -c`, `node -e`, `perl -e` or
+`python3 -m timeit`, network/install tools, `docker`, `podman`, `nix-shell`,
+`ipython`, download subcommands (`pnpm dlx`, `yarn dlx`, `bun x`, `cargo install`)
+and pytest plugins loaded by name with `-p` (`-p no:name` stays allowed) are
+rejected, whatever their case or version suffix. Leading assignments are limited
+to a fixed list (`CI`, `ENVIRONMENT`, `NODE_ENV`, `TZ`, `LANG`,
+`PYTHONDONTWRITEBYTECODE`, `PYTHONHASHSEED` and a few others); `PATH`,
+`PYTHONPATH`, `NODE_PATH` and loader variables are refused. No argument or value
+may name an absolute path, a home path (`~`), a parent directory (`..`) or a URL.
+
+Claude Code workers also run a PreToolUse hook (`scripts/claude_path_guard.py`)
+that refuses Read, Glob, Grep, Edit and Write calls naming a credential file in
+any case or Unicode form, in addition to Claude Code's own deny rules. Scope and requirement paths are
 compared case- and Unicode-insensitively, so `.ENV` or `.Ssh` count as the
 protected names; private SSH keys, `.netrc`, `.kube`, `.docker`, `.gnupg`,
 `.git-credentials`, `.pgpass` and key stores are refused like `.env`.

@@ -1,5 +1,15 @@
 # doforme roadmap status
 
+## Security baseline — v0.32.0
+
+Test commands now answer to a per-repository runner allowlist (`test_runners`),
+with the earlier denylist kept as a second layer. Package-manager launchers,
+containers, `PATH`/`PYTHONPATH` assignments and arguments outside the repository
+are refused. Claude Code workers run a case-insensitive credential-path hook. CI
+runs the offline suite on Ubuntu, macOS and Windows with Python 3.9 and 3.13.
+Phase 36 records the evidence and limits. The interactive approval round trip,
+owner UAT, PR publication and the Antigravity guard default remain open.
+
 ## Current validation — v0.31.0
 
 The isolated KlikDown BUG-301 pilot completed Analyze, Plan, Fix, independent
