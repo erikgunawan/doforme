@@ -31,7 +31,8 @@ SCHEMA = {'type': 'object', 'additionalProperties': False, 'properties': {
     'report': {'type': 'string', 'minLength': 1},
 }}
 SCHEMA['required'] = list(SCHEMA['properties'])
-from repo_policy import SAFE_GIT_PREFIX, build_output_match, config_checked, git, git_environment, safe_path
+from repo_policy import (SAFE_GIT_PREFIX, build_output_match, changed_names, config_checked, git, git_environment,
+                         git_metadata_read, safe_path)
 from repo_profile import committed_build_outputs
 
 GIT_INSPECTIONS = ('rev-parse --show-toplevel', 'rev-parse HEAD', 'status --porcelain',
@@ -149,16 +150,16 @@ def audit_calls(repo, rows, stage, config, runtime='claude'):
                 path = data.get('file_path') or data.get('path')
                 if path:
                     resolved = (repo / path).resolve()
+                    git_metadata = git_metadata_read(repo, resolved)
                     native_metadata = False
                     if runtime == 'antigravity' and name == 'Read' and stage in ('fix', 'test', 'review', 'pr'):
                         from antigravity_runtime import broker_schema_path
                         native_metadata = resolved == broker_schema_path()
-                    if not (resolved.is_relative_to(repo) or resolved.is_relative_to(PLUGIN / 'skills') or native_metadata):
+                    if not (resolved.is_relative_to(repo) or resolved.is_relative_to(PLUGIN / 'skills') or native_metadata or git_metadata):
                         raise ValueError('Read/search outside target or plugin skills')
-                    if resolved.is_relative_to(repo):
+                    if resolved.is_relative_to(repo) and not git_metadata:
                         relative = str(resolved.relative_to(repo))
-                        metadata = relative == '.git/HEAD' or relative.startswith('.git/refs/')
-                        if relative != '.' and not metadata:
+                        if relative != '.':
                             safe_path(repo, relative)
             else:
                 raise ValueError('Unexpected tool call: ' + str(name))
@@ -457,8 +458,10 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                 raise ValueError('Runtime or runtime policy changed; start a new run')
             if state.get('config_digest') != digest(config) or state.get('policy_digest') != policy_digest() or state.get('grants') != grants:
                 raise ValueError('Config, plugin policy, or direct authorization changed; start a new run')
-            if state.get('workspace') != snapshot(repo):
-                raise ValueError('Target content changed since checkpoint; no automatic resume')
+            current = snapshot(repo)
+            if state.get('workspace') != current:
+                raise ValueError('Target content changed since checkpoint; no automatic resume. Changed: ' +
+                                 changed_names(state.get('workspace') or {}, current))
             if state.get('requires_manual_recovery'):
                 raise ValueError('Partial edits require manual recovery/review before a new run')
             checkpoint_results_checked(store, state, revision)
@@ -485,7 +488,9 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                 continue
             before = snapshot(repo)
             if before != state['workspace'] or git(repo, 'rev-parse', 'HEAD') != revision or state['policy_digest'] != policy_digest():
-                state.update(status='failed', stopped_stage=stage, reason='Target or plugin policy changed outside the run')
+                outside = changed_names(state['workspace'], before)
+                state.update(status='failed', stopped_stage=stage,
+                             reason='Target or plugin policy changed outside the run' + ('; changed: ' + outside if outside else ''))
                 break
             if stage in ('fix', 'test') and (not allow_execution or not config['test_commands'] or (stage == 'fix' and (not allow_fix or not config['edit_paths']))):
                 state.update(status='blocked', stopped_stage=stage, reason='Explicit execution/edit authorization missing')
@@ -521,8 +526,12 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                 after = snapshot(repo)
                 allowed = set(config['artifact_paths']) | (set(config['edit_paths']) if stage == 'fix' else set()) if stage in ('fix', 'test') else set()
                 edits = changed(before, after)
-                if edits - allowed or git(repo, 'rev-parse', 'HEAD') != revision:
+                if git(repo, 'rev-parse', 'HEAD') != revision:
                     raise ValueError('Unexpected source/input change or HEAD mutation')
+                if edits - allowed:
+                    unexpected = sorted(edits - allowed)
+                    raise ValueError('Unexpected source/input change or HEAD mutation; changed: ' +
+                                     changed_names({p: 0 for p in unexpected}, {}))
                 if stage == 'test' and result['status'] == 'complete':
                     manifest = '\n## Host-verified validated snapshot\n\nalgorithm: git_blob_sha1\n\n| Path | Before | After |\n| --- | --- | --- |\n'
                     for path, record in after.items():

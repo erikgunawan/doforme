@@ -1,5 +1,12 @@
 # doforme roadmap status
 
+## Git worktrees and named changes — v0.35.0
+
+Workers may read a linked worktree's `.git` pointer, its `HEAD` and the shared
+refs, so analyze and plan no longer stop with "Protected or escaping path: .git"
+in a worktree. A changed checkout now names the changed files and suggests
+`build_output_dirs` or a worktree. Phase 41 records the change.
+
 ## Android and iOS build output — v0.34.0
 
 `.doforme/repository.json` takes an optional `build_output_dirs` list so Gradle,

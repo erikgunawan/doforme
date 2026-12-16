@@ -120,6 +120,26 @@ or list it in `artifact_paths`. Without `-derivedDataPath`, xcodebuild writes to
 projects need `pod install` run by you beforehand; `Pods/` must then be either
 committed or ignored, and test commands must not run `pod install`.
 
+### Git worktrees and files other tools write
+
+doforme compares every file in the checkout, ignored files included, before and
+after each stage, so a change to `local.properties` or `.env` is never missed.
+A tool that writes into the checkout during a run, such as another Claude Code
+plugin keeping logs in `.remember/`, therefore stops the run. The error names the
+changed files. Either list that folder in `build_output_dirs` and commit the
+profile, or run doforme in a separate git worktree that the other tool does not
+use:
+
+```
+git worktree add ../my-repo-123 -b fix/123 fix/123-base
+cp local.properties ../my-repo-123/   # ignored files are not copied
+```
+
+In a worktree `.git` is a small pointer file. Workers may read it, the
+worktree's own `HEAD` and the shared refs, as they may read `.git/HEAD` and
+`.git/refs/` in a normal checkout; every other Git file stays refused. The
+worktree has the same `origin`, so a GitHub issue still resolves.
+
 The earlier denylist still applies to every command and every program a runner
 starts: shells and command wrappers (`env`, `timeout`, `nice`, `xargs`, `find`,
 `busybox` and similar), inline code such as `python3 -c`, `node -e`, `perl -e` or

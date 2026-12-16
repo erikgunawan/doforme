@@ -88,6 +88,40 @@ def build_output_match(relative, entries):
     return any(relative == entry if '/' in entry else name == entry for entry in entries)
 
 
+def git_metadata_read(repo, resolved):
+    """Reads of HEAD and refs, also in a linked worktree.
+
+    In a worktree `.git` is a small file (`gitdir: ...`) and HEAD lives in that
+    worktree's folder under the main repository's `.git/worktrees/`. Reading the
+    pointer, that HEAD or the shared refs reveals branch names only.
+    """
+    repo, resolved = Path(repo), Path(resolved)
+    pointer = repo / '.git'
+    if resolved.is_relative_to(repo):
+        relative = resolved.relative_to(repo).as_posix()
+        if relative == '.git/HEAD' or relative.startswith('.git/refs/'):
+            return True
+        if relative == '.git':
+            return pointer.is_file() and not pointer.is_symlink()
+    if not pointer.is_file() or pointer.is_symlink():
+        return False
+    try:
+        own = Path(git(repo, 'rev-parse', '--absolute-git-dir')).resolve()
+        common = (repo / git(repo, 'rev-parse', '--git-common-dir')).resolve()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return resolved == own / 'HEAD' or resolved.is_relative_to(common / 'refs')
+
+
+def changed_names(before, after, limit=5):
+    """Name the files that differ between two snapshots, for an error message."""
+    names = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
+    if not names:
+        return ''
+    shown = ', '.join(names[:limit])
+    return shown + (' and ' + str(len(names) - limit) + ' more' if len(names) > limit else '')
+
+
 def safe_path(repo, name):
     if not isinstance(name, str) or not name or name.startswith('-'):
         raise ValueError('Invalid relative path')

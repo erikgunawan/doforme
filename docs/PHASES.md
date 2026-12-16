@@ -1011,3 +1011,26 @@ Validation: the offline suite (396 tests, 15 new in `tests/test_build_outputs.py
 `check_plugin.py` and `update_docs.py --check` passed locally. No real Android or
 iOS repository has been run through the workflow yet; that test is the next step
 and needs Gradle, and a Mac with Xcode for iOS.
+
+## Phase 41 — Git worktrees and named changes (2026-12-16)
+
+The first real Android run (compose-rich-editor #885) stopped twice. In the
+user's checkout another Claude Code plugin wrote logs into `.remember/` while the
+run was prepared, so `run` refused with "Checkout changed since preparation" and
+did not say which file changed. In a git worktree the plan stage then failed the
+audit with "Protected or escaping path: .git": there `.git` is a pointer file,
+and the worker read it, while only `.git/HEAD` and `.git/refs/` were allowed.
+
+`repo_policy.git_metadata_read` now also allows, only when `.git` is a regular
+file, reading that pointer, the worktree's own `HEAD` and the common `refs/`
+folder. `.git/config`, the index and every other Git file stay refused, and a
+`.git` folder is still refused as before. `changed_names` lists up to five
+changed paths. Guided preparation keeps the file hashes beside the session, so a
+changed checkout names the files and suggests `build_output_dirs` or a separate
+worktree; the stage audit, the pre-stage check and resume also name the files.
+Ignored files still count, so a worker cannot change `local.properties` or
+`.env` unnoticed.
+
+Validation: the offline suite (403 tests, 7 new in `tests/test_worktree.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally.
+

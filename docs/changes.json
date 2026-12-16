@@ -3036,6 +3036,47 @@
           "blob": "9a2f3bc424659cc6516b4748e3075b0632bcb3d8"
         }
       }
+    },
+    {
+      "id": "eda85d2a2133f91f38de00bdf5e2c9bc6bbe56a4cec19327387c2de7bfe6dd61",
+      "base_commit": "2132e06eeb3924a77ca51c79dbe1742a43b813a0",
+      "date": "2026-12-16",
+      "version": "0.35.0",
+      "summary": "Workers may read a git worktree's .git pointer, its HEAD and shared refs, so doforme runs in a worktree; a changed checkout now names the changed files and suggests build_output_dirs or a worktree.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "d5b643fbc57923a9e92181a01412f5f0902ee096"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "d6839a3c50d61016124c0c2d3630c80fef88a357"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "c4e41fac5f5a9588c5f62e8b019db986948a6ee4"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "254de9065f6e2367289f341a6a8d8ed6e63c4d65"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "5faf7fc989f280ae54c0197a1881b33d8c2ee91f"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "bc1640bbdeec85a46c2f25baf042df9ebeafe0ca"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "93f6938e135c994dcf639814fd43c5be11bbcbc1"
+        },
+        "tests/test_worktree.py": {
+          "mode": "100644",
+          "blob": "0769e1b90b8872cff09668779edb87e371c41b0d"
+        }
+      }
     }
   ]
 }
