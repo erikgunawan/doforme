@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-16 — v0.35.0
+
+Workers may read a git worktree's .git pointer, its HEAD and shared refs, so doforme runs in a worktree; a changed checkout now names the changed files and suggests build_output_dirs or a worktree.
+
+Change ID: `eda85d2a2133`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/guided_workflow.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `tests/test_worktree.py`.
+
 ## 2026-12-16 — v0.34.0
 
 Let Android and iOS repositories run Fix and Test: the optional build_output_dirs profile list names reviewed build folders (Gradle build and .gradle, SwiftPM .build, Xcode DerivedData) that the change check skips, read only from the committed profile. Init detects Gradle, Maven, SwiftPM, Xcode and Cargo and suggests runners, folders and a test command, leaving out folders that hold tracked files. Version 0.34.0.

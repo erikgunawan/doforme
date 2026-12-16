@@ -10,7 +10,7 @@ import sys
 
 from init_repo import inspection, repository_root
 import plugin_version
-from repo_policy import build_outputs_checked, config_checked, git, safe_path
+from repo_policy import build_outputs_checked, changed_names, config_checked, git, safe_path
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
 from run_workflow import (PLUGIN, ORDER, compact, pipeline, policy_digest, snapshot,
                           status_checkpoint, checkpoint_results_checked, advance_reason)
@@ -332,8 +332,9 @@ def prepare(repo, issue, data, confirm=None, root=None, new=False):
     for name in config['edit_paths'] + config['artifact_paths']:
         if name in protected or any(part.startswith('.') for part in Path(name).parts):
             raise ValueError('Issue inputs and hidden configuration cannot be edit/artifact scope')
+    files = snapshot(repo)
     proposal = {'action': 'prepare', 'repository': str(repo), 'revision': git(repo, 'rev-parse', 'HEAD'),
-                'workspace_digest': digest(snapshot(repo)), 'policy_digest': policy_digest(), 'config': config,
+                'workspace_digest': digest(files), 'policy_digest': policy_digest(), 'config': config,
                 'source_hashes': fingerprints(repo, config['requirements']),
                 'profile_digest': digest(profile) if profile else None,
                 'folder': str(folder), 'previous_active': previous, 'execution': 'not_run'}
@@ -350,12 +351,37 @@ def prepare(repo, issue, data, confirm=None, root=None, new=False):
             raise ValueError('Active run changed; preview preparation again')
         store = Checkpoints(folder)
         write_json(store.root / 'session.json', proposal)
+        # Only used to name changed files when a later run finds the checkout changed.
+        write_json(store.root / WORKSPACE_FILES, {path: record['sha256'] for path, record in files.items()})
         write_json(active_path, {'session': folder.name})
     return {'status': 'prepared', 'folder': str(folder), 'config': config,
             'next_action': 'Run analyze; reports will be saved automatically'}
 
 
+WORKSPACE_FILES = 'workspace-files.json'
+
+
+def changed_since_preparation(repo, folder):
+    """Name what changed, and how to keep another tool's folder out of the check."""
+    path = folder / WORKSPACE_FILES
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 5_000_000:
+            return ''
+        saved = json.loads(path.read_text())
+        if not isinstance(saved, dict):
+            return ''
+        current = {name: record['sha256'] for name, record in snapshot(repo).items()}
+    except (OSError, ValueError):
+        return ''
+    names = changed_names(saved, current)
+    if not names:
+        return ''
+    return ('. Changed: ' + names + '. If another tool writes these files during a run, list its folder in '
+            'build_output_dirs in .doforme/repository.json and commit it, or run doforme in a separate git worktree')
+
+
 def session(repo, issue, root=None):
+
     source, base_folder = locator(repo, issue, root)
     no_symlinks(base_folder)
     active = read_json(base_folder / 'active.json')
@@ -476,8 +502,10 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
                     'next_action': 'Read the stop reason; explicit retry is required', 'execution': 'not_run'}
     elif stage not in ('analyze', 'endtoend'):
         return {'status': 'needs_step', 'next_action': '/doforme:analyze ' + issue, 'execution': 'not_run'}
-    elif saved['revision'] != git(repo, 'rev-parse', 'HEAD') or saved['workspace_digest'] != digest(snapshot(repo)):
-        raise ValueError('Checkout changed since preparation; review a fresh run')
+    elif saved['revision'] != git(repo, 'rev-parse', 'HEAD'):
+        raise ValueError('Checkout changed since preparation (HEAD moved); review a fresh run')
+    elif saved['workspace_digest'] != digest(snapshot(repo)):
+        raise ValueError('Checkout changed since preparation; review a fresh run' + changed_since_preparation(repo, folder))
     read_only_first = (stage == 'endtoend' and (not state or 'plan' not in state['results'])
                        and (not config['edit_paths'] or not config['test_commands']))
     needs_mutation = stage in ('fix', 'test', 'endtoend') and not read_only_first
