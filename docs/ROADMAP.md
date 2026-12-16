@@ -1,5 +1,12 @@
 # doforme roadmap status
 
+## Patch release — v0.32.1
+
+Version 0.32.1 carries the worker read boundary and clearer stop reasons from
+Phase 37 to installs of 0.32.0. Those changes reached master after 0.32.0 was
+merged without a version change, so `claude plugin update` kept 0.32.0 users on
+their cached copy. Phase 38 records the release.
+
 ## Security baseline — v0.32.0
 
 Test commands now answer to a per-repository runner allowlist (`test_runners`),

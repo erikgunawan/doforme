@@ -108,3 +108,14 @@ repeat it. The updater does not automatically bump versions or create GitHub tag
 
 Upstream references: [Git hooks](https://git-scm.com/docs/githooks) and
 [workflow permissions/events](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
+
+## Raise the version for every release
+
+Claude Code updates an installed plugin only when the `version` in
+`.claude-plugin/plugin.json` changes. `claude plugin update` and marketplace
+auto-update compare that string and keep the cached copy while it stays the same,
+however many commits land on master. Raise the version in every change that users
+should receive: the patch number for fixes, the minor number for new commands or
+behavior. After the merge, tag the merge commit as `vX.Y.Z` so a release can be
+found later. A marketplace added from a local folder loads that folder in place,
+so its users get your files at the next session start whatever the version says.

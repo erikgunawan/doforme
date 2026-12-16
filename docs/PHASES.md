@@ -946,3 +946,19 @@ Validation: the offline suite (363 tests, 6 new), `check_plugin.py` and
 Claude Code session showing the hook refuse an outside path, whether Claude
 Code's Grep over the repository reads a gitignored `.env`, and whether the
 `tool-results` exception matches every CLI version.
+
+## Phase 38 — Patch release 0.32.1 (2026-12-16)
+
+The worker read boundary and stop-reason changes of Phase 37 reached master in
+PR #11 after PR #9 had already merged 0.32.0, and the version stayed 0.32.0.
+Claude Code updates an installed plugin only when the computed version changes:
+in an isolated configuration, `claude plugin update` answered "already at the
+latest version" after a commit without a version change and updated after the
+manifest version was raised. Users who installed 0.32.0 before PR #11 therefore
+kept the old hook. Version 0.32.1 changes no code; it raises the version so that
+update and auto-update deliver Phase 37. CONTRIBUTING.md now asks for a version
+change in every release and a `vX.Y.Z` tag on the merge commit.
+
+Validation: the offline suite (363 tests), `check_plugin.py` and `update_docs.py --check`
+passed locally on Python 3.13. No live update from 0.32.0 to 0.32.1 was run
+against GitHub, because the release is not merged yet.
