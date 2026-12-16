@@ -1,7 +1,7 @@
 ---
 name: doforme
 description: One command from bug report to a reviewable PR draft; routes to the guided doforme workflow
-argument-hint: [#issue, issue URL or ID; or a step such as analyze #3, status, init, doctor, help]
+argument-hint: [#issue, issue URL or ID; or a step such as analyze #3, status, init, doctor, version, update, help]
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, AskUserQuestion
 ---
@@ -19,7 +19,10 @@ $ARGUMENTS
 Look only at the first word of the invocation above, ignoring case.
 
 - One of `init`, `doctor`, `status`, `analyze`, `plan`, `fix`, `test`, `review`,
-  `pr`, `endtoend`: that is the command. The rest of the text is its input.
+  `pr`, `endtoend`, `version`, `update`: that is the command. The rest of the
+  text is its input.
+- `--version` or `-v` means `version`, and `--update` means `update`. The rest of
+  the text is its input.
 - `help` or `?`: briefly explain the forms in this list and stop. Run nothing.
 - An issue selector (`#3`, a GitHub issue URL, a local ID such as `BUG-301`, or
   a file under `docs/bugs/`), with or without `--new`/`--retry`: the command is
@@ -34,7 +37,7 @@ Look only at the first word of the invocation above, ignoring case.
 ## 2. Act as that command
 
 Read `${CLAUDE_PLUGIN_ROOT}/commands/<command>.md` with the Read tool, where
-`<command>` is exactly one of the ten names above, and follow it as if the user
+`<command>` is exactly one of the twelve names above, and follow it as if the user
 had typed `/doforme:<command> <input>`:
 
 - That file uses two placeholders. Its plugin-root placeholder (`CLAUDE_PLUGIN_ROOT`

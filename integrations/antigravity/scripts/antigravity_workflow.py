@@ -8,14 +8,16 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'engine/scripts'))
 import guided_workflow as G
+import plugin_version
 from init_repo import initialize
 from antigravity_runtime import runtime_identity
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action', choices=('init', 'setup', 'doctor', 'status', 'issues', 'prepare', 'scope', *G.ORDER, 'endtoend'))
-    p.add_argument('--repo', required=True)
+    p.add_argument('action', choices=('init', 'setup', 'doctor', 'status', 'issues', 'prepare', 'scope', *G.ORDER, 'endtoend',
+                                      'version', 'update'))
+    p.add_argument('--repo')
     p.add_argument('--issue')
     p.add_argument('--data-json')
     p.add_argument('--confirm')
@@ -26,8 +28,19 @@ def main():
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--write', action='store_true')
     mode.add_argument('--inspect', action='store_true')
+    p.add_argument('--offline', action='store_true')
     a = p.parse_args()
     try:
+        if a.action in ('version', 'update'):
+            if a.issue or a.data_json or a.confirm or a.storage or a.retry or a.new or a.write or a.inspect:
+                raise ValueError('version and update take no issue, proposal or confirmation')
+            check = plugin_version.report if a.action == 'version' else plugin_version.update_plan
+            print(json.dumps(check(check_remote=not a.offline), indent=2))
+            return 0
+        if a.offline:
+            raise ValueError('--offline only applies to version and update')
+        if not a.repo:
+            raise ValueError('Choose the repository with --repo')
         repo = G.repository_root(a.repo)
         if a.data_json and len(a.data_json) > 150000:
             raise ValueError('Proposal JSON exceeds size limit')

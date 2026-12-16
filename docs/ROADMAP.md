@@ -1,5 +1,14 @@
 # doforme roadmap status
 
+## Version and update commands — v0.33.0
+
+`/doforme:version` reports the installed version, how it was installed and whether
+GitHub has a newer release, with one request that `--offline` or
+`DOFORME_NO_UPDATE_CHECK=1` turns off. `/doforme:update` shows the update steps for
+that installation and never runs them. Doctor shows the installed version locally,
+and Antigravity packages record their source commit in `build-info.json`. Phase 39
+records the change.
+
 ## Patch release — v0.32.1
 
 Version 0.32.1 carries the worker read boundary and clearer stop reasons from
@@ -44,7 +53,7 @@ live business-source connectors remain separate work.
 
 ## Runtime command parity — v0.30.0
 
-Antigravity now exposes the same ten public commands and six-stage graph as
+Antigravity now exposes the same twelve public commands and six-stage graph as
 Claude Code, including guided init, scoped fix/test, review, local PR preparation
 and end-to-end with a plan/scope pause. A local broker records actual exit codes
 and the guard enforces per-stage file/tool boundaries. A real synthetic six-stage

@@ -53,7 +53,8 @@ not permission to run it. Review and commit the setup files yourself before a
 run that needs a clean working tree.
 
 Not sure the repository is ready? `/doforme doctor` checks it without choosing an
-issue.
+issue. `/doforme version` says which doforme you have and whether a newer one
+exists, and `/doforme update` shows how to update it.
 
 ## 3. Hand over a bug
 

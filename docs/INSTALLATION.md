@@ -1,7 +1,7 @@
 # Installing doforme
 
 For the experimental Antigravity CLI package, follow [Antigravity installation](ANTIGRAVITY.md).
-It supports the same `doforme:doforme` front door and ten public commands, including guided setup, scoped fixes,
+It supports the same `doforme:doforme` front door and twelve public commands, including guided setup, scoped fixes,
 independent testing and end-to-end execution. Rebuild/reinstall the native package
 after upgrading, then start a fresh Antigravity session. Provider-specific limits
 are documented in the native guide.
@@ -193,6 +193,11 @@ a supplied manifest; they are not owner signatures or proof of stable readiness.
 git -C "$HOME/doforme" status --short
 git -C "$HOME/doforme" pull --ff-only
 ```
+
+`/doforme version` shows which version is installed, how it was installed, and
+whether GitHub has a newer one (one request to GitHub; `--offline` or
+`DOFORME_NO_UPDATE_CHECK=1` skips it). `/doforme update` shows the exact steps
+below for your kind of installation. It never runs them: you do.
 
 For persistent installation, ask Claude to update the installation after pulling:
 

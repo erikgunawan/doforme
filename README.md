@@ -99,6 +99,7 @@ Every stage saves its report outside your checkout, so you can stop and pick up 
 | `/doforme analyze #42` | One step only. Also `plan`, `fix`, `test`, `review` and `pr`. |
 | `/doforme status` | Saved runs, or where one issue stands and what comes next. |
 | `/doforme init` · `/doforme doctor` | Set up this repository · check that it is ready. |
+| `/doforme version` · `/doforme update` | Which doforme you have and whether a newer one exists · the exact steps to update it. `--version` and `--update` work too. |
 | `/doforme help` | A short reminder of these forms. |
 
 The classic commands still work exactly as before, for example `/doforme:analyze #42` and

@@ -64,6 +64,9 @@ source/edit/execution scope before mutation even if the saved grants are true.
 
 Resolve the command before applying any issue-picker rule below.
 
+- `/doforme:version` and `/doforme:update` follow "Plugin maintenance: version
+  and update" below; they never need a repository or an issue.
+
 - `/doforme:doctor` without advanced --input arguments ALWAYS invokes helper
   `doctor --repo <root>` first. No issue is required. Show actual repository,
   worktree/config state, candidate tests, and concrete setup gaps. It is a local
@@ -76,6 +79,26 @@ Resolve the command before applying any issue-picker rule below.
   With an explicit issue, use show and explain missing/stale state accurately.
 - Init starts repository discovery. It may ask which issue's AC to prepare only
   after explaining setup findings; source selection follows the rules below.
+
+## Plugin maintenance: version and update
+
+`/doforme:version` and `/doforme:update` are about this plugin, not a repository.
+Invoke helper `version` or `update` with no `--repo`, issue, proposal or
+confirmation; add `--offline` only when the user passed it. Never show an issue
+menu or ask for a repository first.
+
+- version: say which version is installed and how it was installed (GitHub
+  marketplace copy, local folder, local marketplace, or Antigravity package).
+  Then say whether a newer release exists, using `state`: up to date, update
+  available (name the newer version), local ahead (the copy is newer than the
+  published release), or unknown (say the check was skipped or failed and that
+  nothing else is wrong). The helper makes at most one GitHub request, and none
+  with `--offline` or `DOFORME_NO_UPDATE_CHECK=1`.
+- update: show the returned `steps` as one command per line in a code block, in
+  order, with the `notes` in plain words. These steps are for the user to run.
+  Never run them yourself, through Bash or any other tool, even when asked:
+  updating changes the user's installation and is theirs to do. After they say
+  they ran them, offer `/doforme:version` to confirm.
 
 ## Guided setup: /doforme:init
 

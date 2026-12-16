@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-16 — v0.33.0
+
+Add /doforme:version and /doforme:update (also --version and --update): show the installed version, how it was installed and whether GitHub has a newer release, and list update steps for the user to run. Doctor shows the installed version locally; Antigravity packages record their source commit. Version 0.33.0.
+
+Change ID: `af024670fa0e`.
+
+Files: `.claude-plugin/plugin.json`, `README.md`, `commands/update.md`, `commands/version.md`, `docs/ANTIGRAVITY.md`, `docs/GETTING-STARTED.md`, `docs/GUIDED-USAGE.md`, `docs/INSTALLATION.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `integrations/antigravity/scripts/antigravity_workflow.py`, `integrations/antigravity/skills/doforme/SKILL.md`, `integrations/antigravity/skills/update/SKILL.md`, `integrations/antigravity/skills/version/SKILL.md`, `scripts/build_antigravity.py`, `scripts/check_plugin.py`, `scripts/guided_workflow.py`, `scripts/plugin_version.py`, `skills/doforme/SKILL.md`, `skills/guided-workflow/SKILL.md`, `tests/test_antigravity.py`, `tests/test_plugin_boundary.py`, `tests/test_plugin_version.py`.
+
 ## 2026-12-16 — v0.32.1
 
 Raise the plugin version to 0.32.1 so installed copies of 0.32.0 receive the worker read boundary fix, and document that every release must change the version

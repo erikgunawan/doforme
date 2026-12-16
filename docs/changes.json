@@ -2828,6 +2828,115 @@
           "blob": "cfadd4c6957a2ce822012540df0067b8a3491312"
         }
       }
+    },
+    {
+      "id": "af024670fa0ebc5e518de638fe31dab445a115ede0dd0f6eac49fc7053f4c6d9",
+      "base_commit": "51cb92c15235f2703580b4a47d3c1f16cc97d34d",
+      "date": "2026-12-16",
+      "version": "0.33.0",
+      "summary": "Add /doforme:version and /doforme:update (also --version and --update): show the installed version, how it was installed and whether GitHub has a newer release, and list update steps for the user to run. Doctor shows the installed version locally; Antigravity packages record their source commit. Version 0.33.0.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "5812439c7c4a5509b6c7cd6b05682b5d12ce7f2a"
+        },
+        "README.md": {
+          "mode": "100644",
+          "blob": "678cd7608e4e6581ed7bf44361e186bfd102fd44"
+        },
+        "commands/update.md": {
+          "mode": "100644",
+          "blob": "214e5aa16889b768f1f78e38641996b1384f4289"
+        },
+        "commands/version.md": {
+          "mode": "100644",
+          "blob": "b6b5a4861dcb0fcb739f5b92e393986a76e04184"
+        },
+        "docs/ANTIGRAVITY.md": {
+          "mode": "100644",
+          "blob": "231a3256dddeb755267148ed59d89b85c98d1d14"
+        },
+        "docs/GETTING-STARTED.md": {
+          "mode": "100644",
+          "blob": "0013105b04a71c06c99f4b7d8a62b49b2f6016d5"
+        },
+        "docs/GUIDED-USAGE.md": {
+          "mode": "100644",
+          "blob": "893836d3122b7690c436c5288c9ffae640431a1e"
+        },
+        "docs/INSTALLATION.md": {
+          "mode": "100644",
+          "blob": "cd0b1aa2e6e3cfb751f17bdbf0c168a3807357df"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "73b7038c1e0f2a022e282aecb3fda0722634d6b5"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "82688cf361e04c6c59b970d90332387838af6d8f"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "f6d74dedc4ad1c08264c4844b4fd4c2f5be4248e"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "93e20953d7fefc0745b10fa9e6ad4bf6438b3d78"
+        },
+        "integrations/antigravity/scripts/antigravity_workflow.py": {
+          "mode": "100644",
+          "blob": "d79f85779fca5054bdbfbb9d04365c9c57823ce0"
+        },
+        "integrations/antigravity/skills/doforme/SKILL.md": {
+          "mode": "100644",
+          "blob": "e5d9d928c160293cc3aad4de1e66d0456c78eb30"
+        },
+        "integrations/antigravity/skills/update/SKILL.md": {
+          "mode": "100644",
+          "blob": "0db0bd7e7cbce08a2b6d82a6457845acf79f663c"
+        },
+        "integrations/antigravity/skills/version/SKILL.md": {
+          "mode": "100644",
+          "blob": "367ba3c3f8a7c0bd96baa6464e140d4ad33fcb64"
+        },
+        "scripts/build_antigravity.py": {
+          "mode": "100644",
+          "blob": "c7a964d2bbb4ce881d76bc365304436d2ce7411f"
+        },
+        "scripts/check_plugin.py": {
+          "mode": "100644",
+          "blob": "57487b2044a3ce1ed692ba57f3ff920512307f73"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "935608c01107e1951bfd3653807099c2a5b4a946"
+        },
+        "scripts/plugin_version.py": {
+          "mode": "100644",
+          "blob": "088035d5a241f181c5b1c462a0c14e732c2e87d5"
+        },
+        "skills/doforme/SKILL.md": {
+          "mode": "100644",
+          "blob": "a51ed5c694caf16a1966f9b9cee9bea3882a16c3"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "87d7f00183437721426380cda3b65e45c6a9f6ca"
+        },
+        "tests/test_antigravity.py": {
+          "mode": "100644",
+          "blob": "aa2b5385c5136224b8d042b99786e32087130ff4"
+        },
+        "tests/test_plugin_boundary.py": {
+          "mode": "100644",
+          "blob": "479a6eafff1870f0beb5bcb9b29dd806fc343dd6"
+        },
+        "tests/test_plugin_version.py": {
+          "mode": "100644",
+          "blob": "be0bc8aef4a60b9fe0444508a8e9b88d11869233"
+        }
+      }
     }
   ]
 }
