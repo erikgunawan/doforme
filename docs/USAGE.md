@@ -75,6 +75,51 @@ An entry that starts another program (`uv run`, `poetry run`, `pnpm exec`,
 `bundle exec` and similar) must name that program, so `uv run pytest` is accepted
 and `uv run` alone is not. A path in an entry must stay inside the repository.
 
+## Android, iOS and other build tools
+
+Gradle, Maven, SwiftPM and xcodebuild write build output inside the repository
+(`build/`, `.gradle/`, `.build/`, `DerivedData/` and similar). Fix and Test stop
+when any file outside the reviewed scope changes, so name those folders in the
+optional `build_output_dirs` list of `.doforme/repository.json`:
+
+```json
+"test_runners": ["./gradlew"],
+"build_output_dirs": ["build", ".gradle", ".kotlin"]
+```
+
+A plain name such as `build` matches a folder with that name at any depth, so
+`app/build` and `library/build` are covered. An entry with a slash, such as
+`app/build`, matches only that folder. doforme skips these folders when it
+compares the repository before and after a stage, and reads the list only from
+the profile in the last commit, so a worker cannot add a folder during a run.
+It refuses a listed folder that holds tracked files, a symlinked folder, `.git`,
+`.doforme` and protected names such as `.env`. At most 20 folders may be listed.
+`/doforme:init` suggests runners, folders and a command when it finds these tools,
+and leaves out a suggested folder name that already holds tracked files (some
+packages commit `.swiftpm/`), reporting it in `tracked_dirs_left_out`:
+
+| Build tool | Runner | build_output_dirs | Example test command |
+| --- | --- | --- | --- |
+| Gradle (Android, Kotlin, Java) | `./gradlew` | `build`, `.gradle`, `.kotlin` | `./gradlew test --offline --no-daemon` |
+| Maven | `./mvnw` | `target` | `./mvnw -o test` |
+| Swift Package Manager | `swift test` | `.build`, `.swiftpm` | `swift test` |
+| Xcode project | `xcodebuild test` | `DerivedData`, `build` | `xcodebuild test -scheme <Scheme> -destination "platform=iOS Simulator,name=<Device>" -derivedDataPath DerivedData` |
+| Cargo | `cargo test` | `target` | `cargo test` |
+
+Run the build once yourself before a workflow, so dependencies are already
+downloaded: `--offline` keeps Gradle from fetching during a stage, and
+`--no-daemon` avoids a background process outliving the stage. Android
+instrumented tests (`connectedAndroidTest`) need a device or emulator; prefer
+JVM unit tests such as `./gradlew :library:testDebugUnitTest --offline --no-daemon`.
+
+iOS and macOS builds need a Mac with Xcode; `swift test` also runs on Linux for
+packages that do not import Apple-only frameworks. `swift test` creates
+`Package.resolved` when it is missing, which counts as a change: commit it first
+or list it in `artifact_paths`. Without `-derivedDataPath`, xcodebuild writes to
+`~/Library/Developer/Xcode/DerivedData`, outside the repository. CocoaPods
+projects need `pod install` run by you beforehand; `Pods/` must then be either
+committed or ignored, and test commands must not run `pod install`.
+
 The earlier denylist still applies to every command and every program a runner
 starts: shells and command wrappers (`env`, `timeout`, `nice`, `xargs`, `find`,
 `busybox` and similar), inline code such as `python3 -c`, `node -e`, `perl -e` or

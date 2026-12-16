@@ -39,8 +39,55 @@ Business acceptance: not_evaluated. Resolution: not_established.
 MARKERS = {
     'python': ('pyproject.toml', 'requirements.txt', 'pytest.ini', 'setup.cfg', 'tox.ini'),
     'node': ('package.json',), 'go': ('go.mod',), 'rust': ('Cargo.toml',),
-    'jvm': ('pom.xml', 'build.gradle', 'build.gradle.kts'),
+    'jvm': ('pom.xml', 'build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts'),
+    'swift': ('Package.swift',),
 }
+# Suggestions only: a runner or folder named here still needs the owner's review in setup.
+# Build tools that write inside the repository need those folders in build_output_dirs,
+# otherwise Fix and Test stop on an unexpected change.
+BUILD_HINTS = {
+    'gradle': {'runners': ['./gradlew'], 'build_output_dirs': ['build', '.gradle', '.kotlin'],
+               'example': './gradlew test --offline --no-daemon'},
+    'maven': {'runners': ['./mvnw'], 'build_output_dirs': ['target'], 'example': './mvnw -o test'},
+    'swift': {'runners': ['swift test'], 'build_output_dirs': ['.build', '.swiftpm'], 'example': 'swift test'},
+    'xcode': {'runners': ['xcodebuild test'], 'build_output_dirs': ['DerivedData', 'build'],
+              'example': 'xcodebuild test -scheme <Scheme> -destination "platform=iOS Simulator,name=<device>" '
+                         '-derivedDataPath DerivedData'},
+    'rust': {'runners': ['cargo test'], 'build_output_dirs': ['target'], 'example': 'cargo test'},
+}
+
+
+def build_hints(repo, markers, tracked=()):
+    """Suggest runners and output folders; drop a folder name that holds tracked files."""
+    names = {item['path'] for item in markers}
+    tracked_dirs = {part for path in tracked for part in path.split('/')[:-1]}
+    found = []
+    if names & {'build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts'}:
+        found.append('gradle')
+    if 'pom.xml' in names:
+        found.append('maven')
+    if 'Package.swift' in names:
+        found.append('swift')
+    if any(path.suffix in ('.xcodeproj', '.xcworkspace') and path.is_dir() and not path.is_symlink()
+           for path in sorted(repo.iterdir())[:500]):
+        found.append('xcode')
+    if 'Cargo.toml' in names:
+        found.append('rust')
+    hints = []
+    for kind in found:
+        hint = {'tool': kind, **BUILD_HINTS[kind]}
+        if kind == 'gradle' and not (repo / 'gradlew').is_file():
+            hint['runners'] = ['gradle']
+            hint['example'] = 'gradle test --offline --no-daemon'
+        if kind == 'maven' and not (repo / 'mvnw').is_file():
+            hint['runners'] = ['mvn']
+            hint['example'] = 'mvn -o test'
+        kept = [name for name in hint['build_output_dirs'] if name not in tracked_dirs]
+        if len(kept) != len(hint['build_output_dirs']):
+            hint['tracked_dirs_left_out'] = [name for name in hint['build_output_dirs'] if name in tracked_dirs]
+            hint['build_output_dirs'] = kept
+        hints.append(hint)
+    return hints
 
 
 def repository_root(repo):
@@ -92,6 +139,7 @@ def inspection(repo):
     return {'contract_version': 1, 'repository': str(repo), 'revision': head.stdout.strip() if head.returncode == 0 else 'unknown',
             'worktree_clean': not bool(query('status', '--porcelain')),
             'tooling_markers': markers, 'declared_package_scripts': scripts,
+            'build_tool_suggestions': build_hints(repo, markers, query('ls-files', '-z').split('\0')),
             'tooling_detection_is_authorization': False, 'profile_status': profile_status,
             'profile_path': PROFILE_PATH, 'requirements_template_exists': requirement_file.is_file(),
             'planned_paths': [PROFILE_PATH, REQUIREMENTS_PATH], 'created_paths': [],
