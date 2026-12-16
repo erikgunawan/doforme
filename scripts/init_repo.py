@@ -57,8 +57,10 @@ BUILD_HINTS = {
 }
 
 
-def build_hints(repo, markers):
+def build_hints(repo, markers, tracked=()):
+    """Suggest runners and output folders; drop a folder name that holds tracked files."""
     names = {item['path'] for item in markers}
+    tracked_dirs = {part for path in tracked for part in path.split('/')[:-1]}
     found = []
     if names & {'build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts'}:
         found.append('gradle')
@@ -80,6 +82,10 @@ def build_hints(repo, markers):
         if kind == 'maven' and not (repo / 'mvnw').is_file():
             hint['runners'] = ['mvn']
             hint['example'] = 'mvn -o test'
+        kept = [name for name in hint['build_output_dirs'] if name not in tracked_dirs]
+        if len(kept) != len(hint['build_output_dirs']):
+            hint['tracked_dirs_left_out'] = [name for name in hint['build_output_dirs'] if name in tracked_dirs]
+            hint['build_output_dirs'] = kept
         hints.append(hint)
     return hints
 
@@ -133,7 +139,7 @@ def inspection(repo):
     return {'contract_version': 1, 'repository': str(repo), 'revision': head.stdout.strip() if head.returncode == 0 else 'unknown',
             'worktree_clean': not bool(query('status', '--porcelain')),
             'tooling_markers': markers, 'declared_package_scripts': scripts,
-            'build_tool_suggestions': build_hints(repo, markers),
+            'build_tool_suggestions': build_hints(repo, markers, query('ls-files', '-z').split('\0')),
             'tooling_detection_is_authorization': False, 'profile_status': profile_status,
             'profile_path': PROFILE_PATH, 'requirements_template_exists': requirement_file.is_file(),
             'planned_paths': [PROFILE_PATH, REQUIREMENTS_PATH], 'created_paths': [],

@@ -1003,9 +1003,11 @@ are protected, secret-like, `.git` or `.doforme` are rejected.
 `init_repo.py` now detects `settings.gradle(.kts)` and `Package.swift`, and
 returns `build_tool_suggestions` for Gradle, Maven, SwiftPM, Xcode and Cargo with
 the runner, folders and an example command that passes the runner allowlist.
+A suggested folder name that already holds tracked files (SwiftSoup commits
+`.swiftpm/`) is left out and named in `tracked_dirs_left_out`.
 Guided setup accepts `build_output_dirs` and shows it in the preview.
 
-Validation: the offline suite (395 tests, 14 new in `tests/test_build_outputs.py`),
+Validation: the offline suite (396 tests, 15 new in `tests/test_build_outputs.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally. No real Android or
 iOS repository has been run through the workflow yet; that test is the next step
 and needs Gradle, and a Mac with Xcode for iOS.

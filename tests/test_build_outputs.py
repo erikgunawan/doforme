@@ -144,6 +144,17 @@ class BuildOutputProfileTests(Fixture):
             for runner in hint['runners']:
                 P.runner_checked(runner)
 
+    def test_inspection_leaves_out_a_suggested_folder_that_holds_tracked_files(self):
+        (self.repo / 'Package.swift').write_text('// swift-tools-version:6.0\n')
+        workspace = self.repo / '.swiftpm' / 'xcode'
+        workspace.mkdir(parents=True)
+        (workspace / 'contents.xcworkspacedata').write_text('<Workspace/>\n')
+        subprocess.run(['git', 'add', '.'], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(['git', 'commit', '-qm', 'package'], cwd=self.repo, check=True, capture_output=True)
+        hints = {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}
+        self.assertEqual(hints['swift']['build_output_dirs'], ['.build'])
+        self.assertEqual(hints['swift']['tracked_dirs_left_out'], ['.swiftpm'])
+
     def test_suggested_example_commands_pass_their_own_runner_allowlist(self):
         for hint in init_repo.BUILD_HINTS.values():
             command = hint['example'].replace('<Scheme>', 'Lib').replace('<device>', 'iPhone 16')

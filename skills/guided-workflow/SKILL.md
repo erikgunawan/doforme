@@ -124,7 +124,9 @@ menu or ask for a repository first.
    and name that runner to the owner in the preview. When inspect returns
    `build_tool_suggestions` (Gradle, Maven, SwiftPM, Xcode, Cargo) and a reviewed
    command uses that tool, also propose its `build_output_dirs` so build output
-   does not stop Fix and Test, and name those folders in the preview. For Xcode,
+   does not stop Fix and Test, and name those folders in the preview. If a
+   suggestion lists `tracked_dirs_left_out`, say those folders stay checked
+   because the repository tracks files in them. For Xcode,
    say that the tests need a Mac with Xcode; for Gradle, suggest `--offline
    --no-daemon` after the owner has built once.
    The text must include source excerpts, exact paths/locators, known versions,

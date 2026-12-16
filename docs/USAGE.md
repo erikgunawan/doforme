@@ -94,7 +94,9 @@ compares the repository before and after a stage, and reads the list only from
 the profile in the last commit, so a worker cannot add a folder during a run.
 It refuses a listed folder that holds tracked files, a symlinked folder, `.git`,
 `.doforme` and protected names such as `.env`. At most 20 folders may be listed.
-`/doforme:init` suggests runners, folders and a command when it finds these tools:
+`/doforme:init` suggests runners, folders and a command when it finds these tools,
+and leaves out a suggested folder name that already holds tracked files (some
+packages commit `.swiftpm/`), reporting it in `tracked_dirs_left_out`:
 
 | Build tool | Runner | build_output_dirs | Example test command |
 | --- | --- | --- | --- |
