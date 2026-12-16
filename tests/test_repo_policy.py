@@ -223,5 +223,107 @@ class PathGuardHookTests(unittest.TestCase):
                 self.assertEqual(self.run_guard(event).returncode, 2)
 
 
+class PathGuardRootTests(unittest.TestCase):
+    """With --root, file tools stay inside the repository and the plugin."""
+
+    def setUp(self):
+        import os
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name).resolve()
+        self.repo, self.plugin, self.home = base / "repo", base / "plugin", base / "home"
+        for folder in (self.repo / "src", self.plugin / "skills/fix", self.home / ".claude/projects/p/tool-results",
+                       self.home / ".config/gh"):
+            folder.mkdir(parents=True)
+        (self.home / ".claude/.credentials.json").write_text("CANARY")
+        (self.home / ".config/gh/hosts.yml").write_text("CANARY")
+        self.environment = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home),
+                                CLAUDE_CONFIG_DIR=str(self.home / ".claude"))
+
+    def run_guard(self, tool, tool_input, cwd=None):
+        import json
+        import subprocess
+        event = {"tool_name": tool, "tool_input": tool_input, "cwd": str(cwd or self.repo)}
+        return subprocess.run([sys.executable, "-I", "-B", str(ROOT / "scripts/claude_path_guard.py"),
+                               "--root", str(self.repo), "--root", str(self.plugin)],
+                              input=json.dumps(event), capture_output=True, text=True, timeout=30,
+                              env=self.environment)
+
+    def test_outside_paths_refused(self):
+        for tool, tool_input in (("Read", {"file_path": str(self.home / ".claude/.credentials.json")}),
+                                 ("Read", {"file_path": str(self.home / ".config/gh/hosts.yml")}),
+                                 ("Read", {"file_path": "~/.config/gh/hosts.yml"}),
+                                 ("Read", {"file_path": "../home/.config/gh/hosts.yml"}),
+                                 ("Grep", {"pattern": "token", "path": str(self.home)}),
+                                 ("Glob", {"pattern": str(self.home) + "/**/*.yml"}),
+                                 ("Edit", {"file_path": str(self.home / "notes.txt")})):
+            with self.subTest(tool_input=tool_input):
+                result = self.run_guard(tool, tool_input)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("outside the repository", result.stderr)
+
+    def test_repository_plugin_and_tool_results_allowed(self):
+        for tool, tool_input in (("Read", {"file_path": str(self.repo / "src/app.py")}),
+                                 ("Read", {"file_path": "src/app.py"}),
+                                 ("Read", {"file_path": str(self.plugin / "skills/fix/SKILL.md")}),
+                                 ("Read", {"file_path": str(self.home / ".claude/projects/p/tool-results/out.txt")}),
+                                 ("Glob", {"pattern": "**/*.py"}),
+                                 ("Grep", {"pattern": "x", "glob": "*.py"}),
+                                 ("Grep", {"pattern": "x"}),
+                                 ("Bash", {"command": "cat ~/.config/gh/hosts.yml"})):
+            with self.subTest(tool_input=tool_input):
+                result = self.run_guard(tool, tool_input)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_symlink_out_of_repository_refused(self):
+        link = self.repo / "notes.md"
+        try:
+            link.symlink_to(self.home / ".config/gh/hosts.yml")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        result = self.run_guard("Read", {"file_path": str(link)})
+        self.assertEqual(result.returncode, 2, result.stderr)
+        (self.repo / ".env").write_text("CANARY")
+        inner = self.repo / "src/settings.txt"
+        inner.symlink_to(self.repo / ".env")
+        result = self.run_guard("Read", {"file_path": str(inner)})
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("credential path refused", result.stderr)
+
+    def test_bad_arguments_block(self):
+        import subprocess
+        result = subprocess.run([sys.executable, "-I", "-B", str(ROOT / "scripts/claude_path_guard.py"), "--root"],
+                                input="{}", capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 2)
+
+    def test_workers_pass_repository_and_plugin_roots(self):
+        import shlex
+        spec = importlib.util.spec_from_file_location("workflow_roots", ROOT / "scripts/run_workflow.py")
+        workflow = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(workflow)
+        command = workflow.worker_settings([], (self.repo, self.plugin))["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+        words = shlex.split(command)
+        self.assertEqual(words[-4:], ["--root", str(self.repo), "--root", str(self.plugin)])
+
+
+class WorkerFailureReasonTests(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("workflow_failures", ROOT / "scripts/run_workflow.py")
+        self.workflow = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.workflow)
+
+    def test_reasons_name_the_cause(self):
+        reason = self.workflow.failure_reason
+        self.assertIn("Not logged in", reason({"is_error": True, "result": "Not logged in \u00b7 Please run /login"}))
+        self.assertIn("cost cap reached", reason({"is_error": True, "subtype": "error_max_budget_usd"}))
+        self.assertIn("turn limit reached", reason({"is_error": True, "subtype": "error_max_turns"}))
+        self.assertIn("denied", reason({"is_error": False, "permission_denials": [{"tool_name": "Bash"}]}))
+        self.assertIn("exited with code 1", reason(None, 1))
+        long = reason({"is_error": True, "result": "x" * 500 + "\x1b[31m"})
+        self.assertLess(len(long), 260)
+        self.assertNotIn("\x1b", long)
+        self.assertTrue(long.endswith("; no automatic retry"))
+
+
 if __name__ == "__main__":
     unittest.main()

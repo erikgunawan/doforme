@@ -914,3 +914,35 @@ Saved runs from 0.31.1 need a fresh run: the effective configuration now carries
 `test_runners` and the policy digest changed. A command such as `python3
 test_probe.py`, `make test` or `bundle exec rspec` that 0.31.1 accepted now needs
 its runner in the profile.
+
+## Phase 37 — Worker read boundary and clearer stop reasons (2026-12-15)
+
+An end-to-end check of 0.32.0 in a cloud container fed the path hook realistic
+tool calls. It refused credential names in any case, but it allowed every path
+whose name is not on the list: `~/.claude/.credentials.json` (Claude Code's own
+sign-in on Linux), `~/.config/gh/hosts.yml` (the GitHub CLI token), any other
+file outside the repository, and a repository symlink such as `notes.md -> .env`.
+Workers get Read, Glob and Grep without a path rule, so only the hook stood in
+the way. `run_workflow` refuses targets that contain symlinks before a worker
+starts, so the symlink case was already closed there; the hook now closes it too.
+
+`claude_path_guard.py` now takes `--root` folders, and Claude workers pass the
+target repository and the plugin folder. A Read, Glob, Grep, Edit, Write or
+NotebookEdit path, or an absolute Glob/Grep pattern, that resolves outside them
+after following symlinks is refused, as is a path that resolves to a credential
+name inside them. Relative glob filters stay allowed because they search under
+an allowed path. Claude Code saves oversized tool output under a `tool-results`
+folder in its configuration folder and tells the model to read it there, so that
+folder stays readable. Without `--root` the hook behaves as before.
+
+The same check found that a worker which could not sign in stopped with the
+generic "Model stage failed or permission denied". `failure_reason` now names
+the cause: the CLI's own error text (control characters removed, cut at 160
+characters), a reached cost cap or turn limit, a denied tool call, or the CLI's
+exit code.
+
+Validation: the offline suite (363 tests, 6 new), `check_plugin.py` and
+`update_docs.py --check` passed locally on Python 3.13. Not tested: a live
+Claude Code session showing the hook refuse an outside path, whether Claude
+Code's Grep over the repository reads a gitignored `.env`, and whether the
+`tool-results` exception matches every CLI version.

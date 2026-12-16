@@ -19,7 +19,10 @@ def running(pid):
     # cannot execute code and should not be mistaken for a surviving child.
     status = Path('/proc') / str(pid) / 'stat'
     if status.exists():
-        return status.read_text().split(') ', 1)[1].split()[0] != 'Z'
+        try:
+            return status.read_text().split(') ', 1)[1].split()[0] != 'Z'
+        except (ProcessLookupError, FileNotFoundError):
+            return False  # Reaped between the exists() check and the read.
     try:
         os.kill(pid, 0)
         return True

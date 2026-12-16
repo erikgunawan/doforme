@@ -238,9 +238,12 @@ READ_DENIALS = tuple('Read(**/' + pattern + ')' for pattern in (
 PATH_GUARD_TOOLS = 'Read|Glob|Grep|Edit|MultiEdit|Write|NotebookEdit|NotebookRead'
 
 
-def worker_settings(denials):
-    """Deny rules plus a case-insensitive credential-path hook (Claude globs may be case-sensitive)."""
-    guard = ' '.join(shlex.quote(part) for part in (sys.executable, '-B', str(PLUGIN / 'scripts/claude_path_guard.py')))
+def worker_settings(denials, roots=()):
+    """Deny rules plus a path hook: case-insensitive credential names, and with roots no file outside them."""
+    parts = [sys.executable, '-B', str(PLUGIN / 'scripts/claude_path_guard.py')]
+    for root in roots:
+        parts += ['--root', str(root)]
+    guard = ' '.join(shlex.quote(part) for part in parts)
     return {'permissions': {'deny': denials},
             'hooks': {'PreToolUse': [{'matcher': PATH_GUARD_TOOLS,
                                       'hooks': [{'type': 'command', 'command': guard, 'timeout': 10}]}]}}
@@ -250,6 +253,22 @@ def model_environment(source=None):
     return execution_environment(source)
 
 
+def failure_reason(result, returncode=0):
+    """Say why a worker stopped (sign-in, budget, turns, denial) without echoing long model text."""
+    reason = 'Model stage failed or permission denied'
+    if isinstance(result, dict):
+        if result.get('permission_denials'):
+            reason = 'Model stage stopped: a tool call was denied'
+        elif result.get('subtype') in ('error_max_budget_usd', 'error_max_turns'):
+            reason = 'Model stage stopped: ' + ('cost cap reached' if result['subtype'] == 'error_max_budget_usd' else 'turn limit reached')
+        elif result.get('is_error') and isinstance(result.get('result'), str) and result['result'].strip():
+            text = ' '.join(''.join(c for c in result['result'] if c >= ' ' and c != '\x7f').split())
+            reason = 'Model stage failed: ' + (text[:160] + '...' if len(text) > 160 else text)
+    elif returncode:
+        reason = 'Model stage failed: Claude Code exited with code ' + str(returncode)
+    return reason + '; no automatic retry'
+
+
 class ClaudeExecutor:
     def __call__(self, stage, repo, prompt, config):
         tools = ['Read', 'Glob', 'Grep'] + ['Bash(' + item + ')' for item in permitted_bash_calls(stage, config)]
@@ -257,7 +276,7 @@ class ClaudeExecutor:
         if stage == 'fix':
             tools += ['Edit(/' + path + ')' for path in config['edit_paths']]
         denials = list(READ_DENIALS)
-        command = ['claude', '-p', prompt, '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials)), '--allowedTools', *tools]
+        command = ['claude', '-p', prompt, '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN))), '--allowedTools', *tools]
         environment = model_environment()
         try:
             executed = run_process(command, cwd=repo, env=environment,
@@ -283,7 +302,7 @@ class ClaudeExecutor:
         self.last_trace = rows
         results = [row for row in rows if row.get('type') == 'result']
         if executed.returncode or not results or results[-1].get('is_error') or results[-1].get('permission_denials'):
-            raise ValueError('Model stage failed or permission denied; no automatic retry')
+            raise ValueError(failure_reason(results[-1] if results else None, executed.returncode))
         result = results[-1].get('structured_output')
         if result is None:
             try:
