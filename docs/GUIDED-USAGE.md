@@ -111,10 +111,31 @@ Doctor checks the Git root, worktree, profile, draft requirement sources, and te
 candidates. It does not require a ticket, run tests, or claim AC approval.
 Issue-specific checks with full input remain available through advanced --input mode.
 
+Doctor also shows the installed doforme version and how it was installed, without
+contacting GitHub.
+
 Status without an ID lists saved doforme runs for this checkout, not every ticket
 found in the repository. If no runs exist, it explains that and offers the first
 analysis. Selecting a run checks freshness; listing a run alone is not proof
 that it remains valid.
+
+
+## Version and update
+
+```text
+/doforme:version
+/doforme:update
+```
+
+Version reads the installed manifest and Claude Code's plugin records, then makes
+one request to GitHub for the published version. It says whether you are up to
+date, a newer version exists, your copy is ahead of the release, or the check
+could not run. `--offline`, or `DOFORME_NO_UPDATE_CHECK=1`, skips the request.
+
+Update shows the steps for your kind of installation: `claude plugin update` for a
+GitHub marketplace install, `git pull` for a local folder, or a rebuild and
+reinstall for Antigravity. You run them. doforme never updates, pulls or installs
+itself. `/doforme --version` and `/doforme --update` are the same commands.
 
 ## 6. When requirements block analysis
 

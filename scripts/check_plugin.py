@@ -25,6 +25,11 @@ UTILITIES = {"endtoend": ("workflow-runner", "workflow-orchestration", "Read, Ba
              "doctor": ("preflight-reader", "workflow-preflight", "Read, Bash")}
 
 
+# Plugin maintenance commands: no worker agent, no helper skill, no repository input.
+# They only read plugin metadata through the guided helper and show steps to the user.
+MAINTENANCE = ("version", "update")
+
+
 def frontmatter(path):
     """Read our deliberately flat frontmatter subset; reject ambiguous syntax."""
     text = path.read_text(encoding="utf-8")
@@ -106,7 +111,7 @@ def check_antigravity(root):
     if hooks != {'doforme-worker-read-boundary': {'PreToolUse': [{'matcher': '*', 'hooks': [
             {'type': 'command', 'command': 'python3 -B ./scripts/antigravity_guard.py', 'timeout': 10}]}]}}:
         raise ValueError('Antigravity pre-execution guard must cover every tool')
-    commands = {*STAGES, *UTILITIES}
+    commands = {*STAGES, *UTILITIES, *MAINTENANCE}
     entries = list((native / 'skills').glob('*/SKILL.md'))
     if {p.parent.name for p in entries} != {*commands, FRONT_DOOR}:
         raise ValueError('Antigravity preview must expose exactly the reviewed entry skills')
@@ -143,8 +148,26 @@ def check_front_door(root):
                 "${CLAUDE_PLUGIN_ROOT}/scripts/guided_workflow.py")
     if any(value not in body for value in required) or body.count("$ARGUMENTS") != 1:
         raise ValueError("Front door must forward input once and route through the guided commands")
-    if any("`" + name + "`" not in body for name in (*STAGES, *UTILITIES)):
+    if any("`" + name + "`" not in body for name in (*STAGES, *UTILITIES, *MAINTENANCE)):
         raise ValueError("Front door must name every reviewed command it may route to")
+
+
+def check_maintenance(root):
+    """version/update stay read-only coordinators bound to one guided helper action."""
+    for name in MAINTENANCE:
+        path = root / f"commands/{name}.md"
+        fields = frontmatter(path)
+        if set(fields) != {"description", "argument-hint", "disable-model-invocation", "allowed-tools"} or (
+                fields["disable-model-invocation"] != "true"
+                or fields["allowed-tools"] != "Read, Glob, Grep, AskUserQuestion"):
+            raise ValueError(f"{name} must stay an explicit maintenance coordinator without Bash preapproval")
+        body = path.read_text(encoding="utf-8")
+        helpers = set(re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/scripts/[\w.-]+", body))
+        if (helpers != {"${CLAUDE_PLUGIN_ROOT}/scripts/guided_workflow.py"}
+                or "${CLAUDE_PLUGIN_ROOT}/skills/guided-workflow/SKILL.md" not in body
+                or "action `" + name + "`" not in body or body.count("$ARGUMENTS") != 1
+                or "never runs the steps" not in body):
+            raise ValueError(f"{name} must bind only its guided helper action and never run update steps")
 
 
 def check(root):
@@ -198,6 +221,7 @@ def check(root):
         resource = "${CLAUDE_PLUGIN_ROOT}/skills/" + skill_name + "/SKILL.md"
         if "$ARGUMENTS" not in body or resource not in legacy.read_text():
             raise ValueError(f"{command_name} must forward input and resolve its packaged skill")
+    check_maintenance(root)
     graph = json.loads((root / "skills/bug-resolution/references/workflow.json").read_text())
     check_graph(graph)
     if {name for name, node in graph["nodes"].items() if node["implemented"]} != set(STAGES):

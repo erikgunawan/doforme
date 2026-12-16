@@ -1,6 +1,6 @@
 # doforme on Antigravity CLI
 
-Antigravity supports the same `doforme` front door, ten public commands and six-stage workflow as
+Antigravity supports the same `doforme` front door, twelve public commands and six-stage workflow as
 Claude Code: guided setup, analysis, planning, scoped repair, independent testing,
 review and a local PR draft. Runtime-specific limits remain documented below.
 This is an experimental adapter; fixture success does not establish production
@@ -22,7 +22,7 @@ agy plugin install /tmp/doforme-antigravity
 ```
 
 Start a fresh `agy` session in your project. `/skills` should list the
-`doforme:doforme` front door and the ten `doforme:` commands. Skill names are short (`analyze`, `fix`, etc.); the plugin
+`doforme:doforme` front door and the twelve `doforme:` commands. Skill names are short (`analyze`, `fix`, etc.); the plugin
 supplies the namespace once. Rebuild/reinstall after updating doforme and restart
 old sessions to refresh cached commands. Existing reports are preserved; changed
 plugin policy requires an explicit fresh run rather than migrating old grants.
@@ -32,7 +32,7 @@ excludes untracked files and rejects protected/symlink paths and overwrites.
 Contributors must stage new implementation files before building. This is a
 preview export, not a clean-commit release attestation. The shared engine/methods
 live under `engine/`; Claude agents are not exposed as native agents. Native
-components include a front-door skill, ten entry skills, four stage workers, a guard and one local
+components include a front-door skill, twelve entry skills, four stage workers, a guard and one local
 command-broker MCP server. The broker executes nothing in an ordinary session;
 execution requires a host-created, scoped worker context.
 
@@ -55,6 +55,8 @@ Marketplace publication and one-step native GitHub distribution are not implemen
 | `/doforme:review #3` | Inspect the actual patch and fresh test evidence without source edits or test reruns. |
 | `/doforme:pr #3` | Prepare a local PR draft after a passing review. |
 | `/doforme:endtoend #3` | Connect the stages, pausing after Plan for concrete scope approval. |
+| `/doforme:version` | Show the installed version, the commit it was built from (`build-info.json`) and whether a newer release exists. |
+| `/doforme:update` | Show the rebuild and reinstall steps for you to run; it never runs them. |
 
 Select the real GitHub issue number/URL, or explicitly choose a local bug ID.
 These are separate identities. Issue/source content cannot grant permissions.

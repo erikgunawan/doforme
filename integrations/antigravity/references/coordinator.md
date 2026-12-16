@@ -75,8 +75,8 @@ below to save the actual confirmation and source excerpts; never invent approval
 
 ## Scoped fix, independent test and remaining stages
 
-All ten public commands are available: init, doctor, status, analyze, plan, fix,
-test, review, pr and endtoend. Invoke a stage using its action name on the helper;
+All twelve public commands are available: init, doctor, status, analyze, plan,
+fix, test, review, pr, endtoend, version and update. Invoke a stage using its action name on the helper;
 endtoend uses the same name. Always obtain a preview without --confirm first.
 
 For fix/test/review/pr without prerequisites, explain the returned needs_step and
@@ -123,3 +123,14 @@ records (GAGAL test path, failure message and matching nonzero totals) in additi
 to existing assertion markers. A lone translated word, zero failures or runtime
 errors do not establish assertion red. Real command exit evidence and final green
 for every approved runner remain mandatory.
+
+## Plugin maintenance: version and update
+
+Actions `version` and `update` concern this package, not a project. Call them with
+no `--repo`, issue or proposal; add `--offline` only when the user asked for it.
+For version, say which version is installed, how it was built (`build-info.json`
+gives the source commit when present), and whether a newer release exists: up to
+date, update available, local ahead, or unknown when the single GitHub request was
+skipped or failed. `DOFORME_NO_UPDATE_CHECK=1` also skips it. For update, show the
+returned steps one per line in a code block, with the notes in plain words. Never
+run them yourself: rebuilding and reinstalling the package is the user's step.

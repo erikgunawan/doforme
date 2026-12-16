@@ -169,6 +169,28 @@ class BoundaryTests(unittest.TestCase):
             path.write_text(original)
 
 
+    def test_maintenance_commands_stay_read_only_and_bound_to_one_action(self):
+        for command in CHECKER.MAINTENANCE:
+            path = self.root / f'commands/{command}.md'
+            original = path.read_text()
+            for text in (original.replace('AskUserQuestion\n', 'AskUserQuestion, Bash\n', 1),
+                         original.replace('disable-model-invocation: true', 'disable-model-invocation: true\ncontext: fork', 1),
+                         original.replace('action `' + command + '`', 'action `fix`'),
+                         original + '\nAlso use `${CLAUDE_PLUGIN_ROOT}/scripts/run_workflow.py`.\n',
+                         original.replace('never runs the steps', 'may run the steps')):
+                path.write_text(text)
+                with self.subTest(command=command, text=text[-60:]), self.assertRaisesRegex(ValueError, command):
+                    CHECKER.check(self.root)
+            path.write_text(original)
+
+    def test_front_doors_must_name_maintenance_commands(self):
+        for path in ('skills/doforme/SKILL.md', 'integrations/antigravity/skills/doforme/SKILL.md'):
+            original = (self.root / path).read_text()
+            (self.root / path).write_text(original.replace('`update`', 'update'))
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, '(?i)front door'):
+                CHECKER.check(self.root)
+            (self.root / path).write_text(original)
+
     def test_front_door_cannot_preapprove_shell_or_add_capabilities(self):
         path = "skills/doforme/SKILL.md"
         original = (self.root / path).read_text()

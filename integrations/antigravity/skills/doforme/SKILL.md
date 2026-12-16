@@ -13,7 +13,8 @@ plugin paths relative to the project working directory.
 
 1. Choose the command from the first word of the user's request, ignoring case:
    - One of `init`, `doctor`, `status`, `analyze`, `plan`, `fix`, `test`, `review`,
-     `pr`, `endtoend`: that is the command; the rest is its input.
+     `pr`, `endtoend`, `version`, `update`: that is the command; the rest is its input.
+   - `--version` or `-v` means `version`, and `--update` means `update`.
    - `help` or `?`: briefly explain these forms and stop. Run nothing.
    - An issue selector (`#3`, a GitHub issue URL, a local ID such as `BUG-301`,
      or a file under `docs/bugs/`): the command is `endtoend`.
@@ -23,7 +24,7 @@ plugin paths relative to the project working directory.
    - Anything else: ask which issue or step the user means. Never guess an issue
      or invent a command name.
 2. Read `~/.gemini/config/plugins/doforme/skills/<command>/SKILL.md` directly with
-   a read tool, where `<command>` is exactly one of the ten names above, and
+   a read tool, where `<command>` is exactly one of the twelve names above, and
    follow it as that command's coordinator. It reads
    `~/.gemini/config/plugins/doforme/references/coordinator.md`, and its only
    execution entry is `~/.gemini/config/plugins/doforme/scripts/antigravity_workflow.py`

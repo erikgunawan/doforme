@@ -962,3 +962,29 @@ change in every release and a `vX.Y.Z` tag on the merge commit.
 Validation: the offline suite (363 tests), `check_plugin.py` and `update_docs.py --check`
 passed locally on Python 3.13. No live update from 0.32.0 to 0.32.1 was run
 against GitHub, because the release is not merged yet.
+
+## Phase 39 — Version and update commands (2026-12-16)
+
+Users had no way to see which doforme they were running or how to update it.
+`scripts/plugin_version.py` reads the installed manifest and, for Claude Code, the
+plugin records under the plugins folder (`CLAUDE_CODE_PLUGIN_CACHE_DIR`, else
+`CLAUDE_CONFIG_DIR/plugins`, else `~/.claude/plugins`). It tells a GitHub
+marketplace copy from a local folder, a local-directory marketplace and an
+Antigravity package. Symlinked or oversized records are ignored.
+
+`/doforme:version` (front-door forms `version` and `--version`) makes one HTTPS
+request for the published `.claude-plugin/plugin.json` on the marketplace's ref,
+reads at most 64 KB, accepts only an `X.Y.Z` version and compares numerically. A
+failed or skipped check reports `unknown` or `not_checked`; `--offline` and
+`DOFORME_NO_UPDATE_CHECK=1` skip the request. `/doforme:update` (also `--update`)
+returns the steps for that installation and never runs them; the coordinators
+have no Bash preapproval and `check_plugin.py` keeps both bound to their one
+helper action. `doctor` adds the installed version and source with no network
+request. `build_antigravity.py` writes `build-info.json` with the version, source
+commit and clean flag.
+
+Validation: the offline suite (381 tests, network mocked), `check_plugin.py`
+and `update_docs.py --check` passed locally on Python 3.13. A real request to
+GitHub from a 0.32.1 checkout reported `local_ahead` against the published 0.32.0,
+and a built Antigravity package reported its source commit.
+

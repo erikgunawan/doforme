@@ -236,14 +236,19 @@ class AntigravityTests(unittest.TestCase):
     def test_package_hides_claude_components_and_preserves_engine(self):
         output = self.base / 'bundle'
         B.build(output)
-        self.assertEqual(len(list((output / 'skills').glob('*/SKILL.md'))), 11)
+        self.assertEqual(len(list((output / 'skills').glob('*/SKILL.md'))), 13)
         manifest = json.loads((output / 'plugin.json').read_text())
         from check_plugin import frontmatter
         names = {frontmatter(p)['name'] for p in (output / 'skills').glob('*/SKILL.md')}
         self.assertEqual({manifest['name'] + ':' + name for name in names},
-                         {'doforme:' + name for name in ('doforme', 'init', 'doctor', 'status', 'analyze', 'plan', 'fix', 'test', 'review', 'pr', 'endtoend')})
+                         {'doforme:' + name for name in ('doforme', 'init', 'doctor', 'status', 'analyze', 'plan', 'fix', 'test', 'review', 'pr', 'endtoend',
+                                                  'version', 'update')})
         self.assertEqual({p.stem for p in (output / 'agents').glob('*.md')}, set(A.STAGE_AGENTS.values()))
         self.assertFalse((output / 'commands').exists())
+        build = json.loads((output / 'build-info.json').read_text())
+        self.assertEqual(build['version'], manifest['version'])
+        self.assertRegex(build['source_commit'], '^[0-9a-f]{40}$')
+        self.assertIsInstance(build['source_clean'], bool)
         self.assertEqual((output / 'engine/scripts/run_workflow.py').read_bytes(), (ROOT / 'scripts/run_workflow.py').read_bytes())
         original_policy = W.policy_digest()
         with patch.object(W, 'PLUGIN', output / 'engine'):

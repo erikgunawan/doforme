@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 from init_repo import inspection, repository_root
+import plugin_version
 from repo_policy import config_checked, git, safe_path
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
 from run_workflow import (PLUGIN, ORDER, compact, pipeline, policy_digest, snapshot,
@@ -144,7 +145,17 @@ def repo_doctor(repo):
             'worktree_clean': info['worktree_clean'], 'profile_status': info['profile_status'],
             'findings': findings, 'test_candidates': report['test_candidates'],
             'requirements_authority': 'not_evaluated', 'execution': 'not_run',
-            'created_paths': [], 'next_action': '/doforme:init' if findings else 'Choose an issue to analyze'}
+            'created_paths': [], 'plugin': installed_plugin(),
+            'next_action': '/doforme:init' if findings else 'Choose an issue to analyze'}
+
+
+def installed_plugin():
+    """Local version facts for doctor; no network and no Git calls."""
+    try:
+        info = plugin_version.installed(details=False)
+    except (OSError, ValueError, KeyError, TypeError):
+        return {'version': 'unknown', 'source': 'unknown'}
+    return {key: info[key] for key in ('runtime', 'version', 'source') if key in info}
 
 
 def display_title(text):
@@ -514,8 +525,9 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('inspect', 'doctor', 'issues', 'sessions', 'setup', 'prepare', 'show', 'scope', 'run'))
-    parser.add_argument('--repo', required=True)
+    parser.add_argument('action', choices=('inspect', 'doctor', 'issues', 'sessions', 'setup', 'prepare', 'show', 'scope', 'run',
+                                           'version', 'update'))
+    parser.add_argument('--repo')
     parser.add_argument('--issue')
     parser.add_argument('--data-json')
     parser.add_argument('--confirm')
@@ -524,8 +536,20 @@ def main():
     parser.add_argument('--retry', action='store_true')
     parser.add_argument('--new', action='store_true')
     parser.add_argument('--source', choices=('auto', 'github', 'local'), default='auto')
+    parser.add_argument('--offline', action='store_true', help='version/update: skip the GitHub version check')
     args = parser.parse_args()
     try:
+        if args.action in ('version', 'update'):
+            # Plugin facts only: no repository, issue, proposal or confirmation applies.
+            if args.issue or args.data_json or args.confirm or args.stage or args.storage or args.retry or args.new:
+                raise ValueError('version and update take no issue, proposal or confirmation')
+            check = plugin_version.report if args.action == 'version' else plugin_version.update_plan
+            print(json.dumps(check(check_remote=not args.offline), indent=2))
+            return 0
+        if args.offline:
+            raise ValueError('--offline only applies to version and update')
+        if not args.repo:
+            raise ValueError('Choose the repository with --repo')
         repo = repository_root(args.repo)
         if args.data_json and len(args.data_json) > 150_000:
             raise ValueError('Proposal JSON exceeds size limit')

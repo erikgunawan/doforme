@@ -1,5 +1,6 @@
 """Build the native Antigravity package outside the source checkout."""
 import argparse
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import shutil
@@ -8,6 +9,19 @@ import subprocess
 from repo_policy import SAFE_GIT_PREFIX, git_environment, safe_path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def build_info(version):
+    """Record which checkout built this package, so /doforme:version can name it."""
+    def git(*args):
+        return subprocess.check_output([*SAFE_GIT_PREFIX, *args], cwd=ROOT, env=git_environment(), text=True)
+    try:
+        commit = git('rev-parse', '--verify', '--quiet', 'HEAD').strip() or None
+    except subprocess.CalledProcessError:
+        commit = None  # A checkout with no commit yet still builds; the record says so.
+    return {'version': version, 'source_commit': commit,
+            'source_clean': commit is not None and git('status', '--porcelain', '--untracked-files=no') == '',
+            'built_at': datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')}
 
 
 def build(output):
@@ -51,12 +65,13 @@ def build(output):
                 'author': {'name': 'Erik Gunawan'}, 'license': 'MIT',
                 'repository': 'https://github.com/erikgunawan/doforme'}
     (output / 'plugin.json').write_text(json.dumps(manifest, indent=2) + '\n')
+    (output / 'build-info.json').write_text(json.dumps(build_info(version), indent=2) + '\n')
     shutil.copyfile(ROOT / 'LICENSE', output / 'LICENSE')
     guide = (ROOT / 'docs/ANTIGRAVITY.md').read_text()
     for name in ('USAGE', 'PHASES'):
         guide = guide.replace('](' + name + '.md)', '](https://github.com/erikgunawan/doforme/blob/master/docs/' + name + '.md)')
     (output / 'README.md').write_text(guide)
-    return {'package': str(output), 'supported_stages': ['analyze', 'plan', 'fix', 'test', 'review', 'pr'],
+    return {'package': str(output), 'version': version, 'supported_stages': ['analyze', 'plan', 'fix', 'test', 'review', 'pr'],
             'publication': 'none', 'installation': 'not_run'}
 
 
