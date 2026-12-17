@@ -10,7 +10,7 @@ import sys
 
 from init_repo import inspection, repository_root
 import plugin_version
-from repo_policy import build_outputs_checked, changed_names, config_checked, git, safe_path
+from repo_policy import build_outputs_checked, changed_names, config_checked, git, gradle_without_rerun, safe_path
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
 from run_workflow import (PLUGIN, ORDER, compact, pipeline, policy_digest, snapshot,
                           status_checkpoint, checkpoint_results_checked, advance_reason)
@@ -290,6 +290,11 @@ def setup(repo, data, confirm=None):
                 'before': before, 'profile': profile, 'requirements_text': text,
                 'writes': [PROFILE_PATH, REQUIREMENTS_PATH], 'execution': 'not_run',
                 'business_acceptance': 'not_evaluated'}
+    reusable = [command for command in profile['test_commands'] if gradle_without_rerun(command)]
+    if reusable:
+        proposal['notes'] = ['Gradle reports a test task UP-TO-DATE when Test runs it after Fix with the same inputs, '
+                             'so Test cannot show the tests ran. Add --rerun right after the test task: ' + command
+                             for command in reusable]
     proposal['digest'] = digest(proposal)
     if confirm is None:
         return proposal

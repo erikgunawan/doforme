@@ -1,5 +1,12 @@
 # doforme roadmap status
 
+## Gradle results that ran again — v0.35.5
+
+Test no longer accepts a Gradle run whose test task was UP-TO-DATE or
+FROM-CACHE, setup notes a Gradle test command without `--rerun`, and Fix stops
+early when a planned test falls outside its edit paths or test commands.
+Phase 46 records the change.
+
 ## Gradle test reports as red evidence — v0.35.4
 
 A failed Gradle run counts as red when the JUnit XML the worker reads right

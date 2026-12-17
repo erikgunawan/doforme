@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-17 — v0.35.5
+
+Test refuses a Gradle run whose test task was UP-TO-DATE or FROM-CACHE and asks for --rerun; setup notes Gradle test commands without --rerun; Fix stops early when a planned test is outside its edit paths or test commands.
+
+Change ID: `35b79b030b6f`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/guided_workflow.py`, `scripts/init_repo.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `skills/guided-workflow/SKILL.md`, `tests/test_build_outputs.py`, `tests/test_fix_order.py`.
+
 ## 2026-12-17 — v0.35.4
 
 A failed Gradle run counts as red when the JUnit XML report the worker reads right after it shows failed tests; Kotlin compile errors count as environment errors.

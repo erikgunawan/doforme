@@ -1130,3 +1130,27 @@ and the host judged red only from the command's own output.
 
 Validation: the offline suite (424 tests, 3 new in `tests/test_fix_order.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally.
+
+## Phase 46 — Gradle results that ran again (2026-12-17)
+
+The fifth Android run (compose-rich-editor #885, on 0.35.4) passed Fix for the
+first time: ten tests in a new test file, eight red on the old code and all
+green after the change. Test then stopped blocked. It ran the same Gradle
+command with the same inputs, Gradle reported `desktopTest UP-TO-DATE`, and the
+tester rightly refused a green it had not seen run. The tester also found AC6,
+AC10, AC12 and V13 without tests; V13 needed a test file outside the edit
+paths, in a package the command's `--tests` filter does not run.
+
+- `validation_evidence` records each test task Gradle reports `UP-TO-DATE` or
+  `FROM-CACHE`. A passing run that only replays a test task is left out; when a
+  command has no other run, the stage stops with "Gradle reused an earlier
+  result instead of running the tests (...)" and asks for `--rerun`. A later
+  replay after a real green run in Fix changes nothing.
+- Setup previews carry a note for each Gradle test command without `--rerun`
+  or `--rerun-tasks`; the Gradle example from inspection now has `--rerun`.
+- The fix prompt asks the worker to check, before editing, that the edit paths
+  and test commands can hold and run a test for every planned AC and V, and to
+  stop blocked with the missing path or test.
+
+Validation: the offline suite (427 tests, 3 new in `tests/test_fix_order.py`), `check_plugin.py` and `update_docs.py --check`
+passed locally.

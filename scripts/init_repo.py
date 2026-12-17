@@ -47,7 +47,7 @@ MARKERS = {
 # otherwise Fix and Test stop on an unexpected change.
 BUILD_HINTS = {
     'gradle': {'runners': ['./gradlew'], 'build_output_dirs': ['build', '.gradle', '.kotlin'],
-               'example': './gradlew test --offline --no-daemon'},
+               'example': './gradlew test --rerun --offline --no-daemon'},
     'maven': {'runners': ['./mvnw'], 'build_output_dirs': ['target'], 'example': './mvnw -o test'},
     'swift': {'runners': ['swift test'], 'build_output_dirs': ['.build', '.swiftpm'], 'example': 'swift test'},
     'xcode': {'runners': ['xcodebuild test'], 'build_output_dirs': ['DerivedData', 'build'],
@@ -78,7 +78,7 @@ def build_hints(repo, markers, tracked=()):
         hint = {'tool': kind, **BUILD_HINTS[kind]}
         if kind == 'gradle' and not (repo / 'gradlew').is_file():
             hint['runners'] = ['gradle']
-            hint['example'] = 'gradle test --offline --no-daemon'
+            hint['example'] = 'gradle test --rerun --offline --no-daemon'
         if kind == 'maven' and not (repo / 'mvnw').is_file():
             hint['runners'] = ['mvn']
             hint['example'] = 'mvn -o test'

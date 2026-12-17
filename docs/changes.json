@@ -3225,6 +3225,59 @@
           "blob": "dc0a671b65c11acc63afbf5f6ead62099dff104e"
         }
       }
+    },
+    {
+      "id": "35b79b030b6f8a2663294eb404e8bbc73b9fce9a69f8de0d9e91749ec15e36ab",
+      "base_commit": "90a9a28673686012c08dbe43b6d6d527a3c90733",
+      "date": "2026-12-17",
+      "version": "0.35.5",
+      "summary": "Test refuses a Gradle run whose test task was UP-TO-DATE or FROM-CACHE and asks for --rerun; setup notes Gradle test commands without --rerun; Fix stops early when a planned test is outside its edit paths or test commands.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "7f7adb352bd07f97c0b127aa6fe9a5749d0361b0"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "e42c9fa12ba19ece0653664f5d64f35371153ebc"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "8629be66128560f3e8327de056ca7ae920d94bda"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "e8997be2626d627256f5bb35c274623898c16d82"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "7db4ec2197f5412c9407053a670cb12058e1e215"
+        },
+        "scripts/init_repo.py": {
+          "mode": "100644",
+          "blob": "37bfc435a4d108c8e7f25b8095da90fe6ebc39e1"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "308c8e64e5d8026fbc6aaa6d6e4dc95a26665afd"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "4ada656f225b00310e0afa527168d033f5f2dbbe"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "0be94bbf188b24690b9964db8671372afc6fdaaa"
+        },
+        "tests/test_build_outputs.py": {
+          "mode": "100644",
+          "blob": "c9b544c8dfee52960770cabf452aaa972eb2acad"
+        },
+        "tests/test_fix_order.py": {
+          "mode": "100644",
+          "blob": "0072b622fad05c2a641ab5b243935d48bf16b117"
+        }
+      }
     }
   ]
 }
