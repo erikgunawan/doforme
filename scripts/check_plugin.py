@@ -26,8 +26,11 @@ UTILITIES = {"endtoend": ("workflow-runner", "workflow-orchestration", "Read, Ba
 
 
 # Plugin maintenance commands: no worker agent, no helper skill, no repository input.
-# They only read plugin metadata through the guided helper and show steps to the user.
+# They reach plugin metadata only through the guided helper; update installs only after a yes.
 MAINTENANCE = ("version", "update")
+# version never changes anything; update changes the installation only through the helper after a yes.
+MAINTENANCE_RULES = {"version": "never runs the steps",
+                     "update": "Never run update commands yourself through Bash or any other tool; only the helper runs them."}
 
 
 def frontmatter(path):
@@ -166,8 +169,8 @@ def check_maintenance(root):
         if (helpers != {"${CLAUDE_PLUGIN_ROOT}/scripts/guided_workflow.py"}
                 or "${CLAUDE_PLUGIN_ROOT}/skills/guided-workflow/SKILL.md" not in body
                 or "action `" + name + "`" not in body or body.count("$ARGUMENTS") != 1
-                or "never runs the steps" not in body):
-            raise ValueError(f"{name} must bind only its guided helper action and never run update steps")
+                or MAINTENANCE_RULES[name] not in " ".join(body.split())):
+            raise ValueError(f"{name} must bind only its guided helper action and run updates only through it")
 
 
 def check(root):

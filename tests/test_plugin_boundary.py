@@ -177,7 +177,7 @@ class BoundaryTests(unittest.TestCase):
                          original.replace('disable-model-invocation: true', 'disable-model-invocation: true\ncontext: fork', 1),
                          original.replace('action `' + command + '`', 'action `fix`'),
                          original + '\nAlso use `${CLAUDE_PLUGIN_ROOT}/scripts/run_workflow.py`.\n',
-                         original.replace('never runs the steps', 'may run the steps')):
+                         original.replace(CHECKER.MAINTENANCE_RULES[command].split()[1], 'may')):
                 path.write_text(text)
                 with self.subTest(command=command, text=text[-60:]), self.assertRaisesRegex(ValueError, command):
                     CHECKER.check(self.root)
