@@ -1070,3 +1070,35 @@ tool and the path, so the cause shows without reading the trace.
 
 Validation: the offline suite (411 tests, 2 new in `tests/test_saved_output.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally.
+
+## Phase 44 — Tests red before source edits (2026-12-17)
+
+The third Android run (compose-rich-editor #885, session-7, on 0.35.2) passed
+the audit and changed only the six approved files, and the twelve new tests
+passed. Fix still failed, by the worker's own report: it edited source and
+created a new source file first, then wrote the tests and ran them once, after
+the fix. The tests used only existing public API, so they would have compiled
+on the old source, but nothing showed that they catch the bug. The bug-fixing
+skill already said to run tests red first; nothing in the host stopped a worker
+that did otherwise, and the host's own check only asked for some earlier red run.
+That stopped stage also left no `fix.trace.json`, because only an exception kept
+the trace.
+
+- `repo_policy.test_path` tells test files from source by folder or source set
+  and by file name.
+- `scripts/claude_order_guard.py`, a second PreToolUse hook for the Claude fix
+  worker, refuses an edit of a non-test file until an authorized test command
+  has run in that stage. Its gate file lives in a private temporary folder.
+- The fix prompt spells out the order and says the order guard's refusal is the
+  one denial after which the worker continues, by running the test command.
+- `validation_checked` refuses a fix whose first source edit came before an
+  observed assertion failure, and names that file.
+- A Fix or Test stage that stops with its own failed or blocked status now keeps
+  `<stage>.trace.json`, and a denied tool call is named in the stop reason.
+
+Claude Code is not signed in inside the build container, so the hook was not run
+under a real worker; the tests drive it as Claude Code would, with hook input on
+standard input.
+
+Validation: the offline suite (421 tests, 10 new in `tests/test_fix_order.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally.

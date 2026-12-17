@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-17 — v0.35.3
+
+Fix must run its tests red on the unchanged source before editing source: a hook refuses earlier source edits, the host refuses a fix whose source edits came first, and a stopped Fix or Test keeps its trace.
+
+Change ID: `7b96803555d8`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/claude_order_guard.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `tests/test_fix_order.py`.
+
 ## 2026-12-17 — v0.35.2
 
 A worker may also search (Grep) Claude Code's saved copy of a long test output named earlier in the same stage, and a refused read or search names the tool and path.

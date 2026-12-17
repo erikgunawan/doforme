@@ -3151,6 +3151,47 @@
           "blob": "0e93c76b62154f6f6e2ea32934d6d316379be921"
         }
       }
+    },
+    {
+      "id": "7b96803555d8b8afca5d9e72b6190c561cf9f51d60484c6f419c9595e22f3e0c",
+      "base_commit": "ed6d81474a84f0b11bddf21589a00e3cb302c5a5",
+      "date": "2026-12-17",
+      "version": "0.35.3",
+      "summary": "Fix must run its tests red on the unchanged source before editing source: a hook refuses earlier source edits, the host refuses a fix whose source edits came first, and a stopped Fix or Test keeps its trace.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "5300e21d9d64c1a455aeb2e39fa2c29ab940dc9b"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "a4ca3f0ba2331725bece540d75e7033b606a1080"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "89a03dd4e6c83a6545cbb74585aa76154b2b909c"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "b7f03af76f5ce5e43d9e860746b1c57244adccf1"
+        },
+        "scripts/claude_order_guard.py": {
+          "mode": "100644",
+          "blob": "4f5b033c665120287ed7cbe848592c04f6ae1d57"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "b6c7db4d234ffa8e01291b112615b86375da9c0c"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "9408333308b19ed78514e5cf282c3da766bb64ec"
+        },
+        "tests/test_fix_order.py": {
+          "mode": "100644",
+          "blob": "2d2fd5f5e1c97058a976f10978df748b953bbc5e"
+        }
+      }
     }
   ]
 }
