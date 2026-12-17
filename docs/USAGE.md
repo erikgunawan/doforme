@@ -140,6 +140,12 @@ worktree's own `HEAD` and the shared refs, as they may read `.git/HEAD` and
 `.git/refs/` in a normal checkout; every other Git file stays refused. The
 worktree has the same `origin`, so a GitHub issue still resolves.
 
+When a test command prints more than Claude Code shows inline (a Gradle run
+often does), Claude Code saves the whole output under its configuration folder
+(`~/.claude/projects/.../tool-results/`) and shows a short note naming that file.
+A worker may read that file only when an earlier result in the same stage named
+it, and the red-before and green-after evidence is judged from the saved output.
+
 The earlier denylist still applies to every command and every program a runner
 starts: shells and command wrappers (`env`, `timeout`, `nice`, `xargs`, `find`,
 `busybox` and similar), inline code such as `python3 -c`, `node -e`, `perl -e` or

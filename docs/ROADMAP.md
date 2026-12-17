@@ -1,5 +1,11 @@
 # doforme roadmap status
 
+## Long test output — v0.35.1
+
+Fix no longer fails with "Read/search outside target or plugin skills" when a
+long Gradle run was saved by Claude Code and the worker read it. The evidence
+check reads the saved output. Phase 42 records the change.
+
 ## Git worktrees and named changes — v0.35.0
 
 Workers may read a linked worktree's `.git` pointer, its `HEAD` and the shared

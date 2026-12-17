@@ -1034,3 +1034,23 @@ Ignored files still count, so a worker cannot change `local.properties` or
 Validation: the offline suite (403 tests, 7 new in `tests/test_worktree.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally.
 
+## Phase 42 — Long test output saved by Claude Code (2026-12-17)
+
+The first Android run that reached Fix (compose-rich-editor #885, session-4)
+stopped with "Read/search outside target or plugin skills" after the fixer had
+edited all seven approved files. The Gradle output was longer than Claude Code
+shows inline, so Claude Code saved it under
+`~/.claude/projects/.../tool-results/` and the fixer read that file. The
+PreToolUse hook already allowed that folder, but the audit after the stage did
+not, and the evidence check would only have seen the short note, without the
+failing test names.
+
+`repo_policy.claude_tool_results` is now shared by the hook and the audit. The
+audit allows a Read of a saved output only when an earlier tool result in the
+same stage named that exact file; Grep, Glob and other files in the
+configuration folder stay refused. `validation_evidence` judges a result that
+names one saved output by the end of that file, keeping the exit code line.
+
+Validation: the offline suite (409 tests, 6 new in `tests/test_saved_output.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally.
+
