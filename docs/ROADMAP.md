@@ -1,5 +1,11 @@
 # doforme roadmap status
 
+## Gradle test reports as red evidence — v0.35.4
+
+A failed Gradle run counts as red when the JUnit XML the worker reads right
+after it shows failed tests, so Fix no longer fails when Gradle printed only
+warnings. Phase 45 records the change.
+
 ## Red before source — v0.35.3
 
 Fix must show its tests failing on the unchanged source before it edits source.
