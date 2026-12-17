@@ -11,6 +11,14 @@ English summary translations affect presentation only; original history records 
 
 ## 2026-12-17 — v0.35.5
 
+The scope card also notes a Gradle test command without --rerun, since Fix and Test run the commands bound there.
+
+Change ID: `2610a0b81d6a`.
+
+Files: `docs/PHASES.md`, `docs/USAGE.md`, `scripts/guided_workflow.py`, `tests/test_fix_order.py`.
+
+## 2026-12-17 — v0.35.5
+
 Test refuses a Gradle run whose test task was UP-TO-DATE or FROM-CACHE and asks for --rerun; setup notes Gradle test commands without --rerun; Fix stops early when a planned test is outside its edit paths or test commands.
 
 Change ID: `35b79b030b6f`.

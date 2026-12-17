@@ -1146,7 +1146,7 @@ paths, in a package the command's `--tests` filter does not run.
   command has no other run, the stage stops with "Gradle reused an earlier
   result instead of running the tests (...)" and asks for `--rerun`. A later
   replay after a real green run in Fix changes nothing.
-- Setup previews carry a note for each Gradle test command without `--rerun`
+- Setup previews and the scope card carry a note for each Gradle test command without `--rerun`
   or `--rerun-tasks`; the Gradle example from inspection now has `--rerun`.
 - The fix prompt asks the worker to check, before editing, that the edit paths
   and test commands can hold and run a test for every planned AC and V, and to

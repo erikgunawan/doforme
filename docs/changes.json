@@ -3278,6 +3278,31 @@
           "blob": "0072b622fad05c2a641ab5b243935d48bf16b117"
         }
       }
+    },
+    {
+      "id": "2610a0b81d6abc12fd0413b2cad9add603c6b148b6e2da23eec54cd9af3bec15",
+      "base_commit": "e8e22fd77bdc47db4b2176fb49e6833e6790f70d",
+      "date": "2026-12-17",
+      "version": "0.35.5",
+      "summary": "The scope card also notes a Gradle test command without --rerun, since Fix and Test run the commands bound there.",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "79d7dab77dd43b9bcd0ce5ffee59e11f57e138d8"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "e65f776981d4ab16352a466deaa575b1c3a5f15e"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "962f43b105ef8a7369fef789794633398c9acd04"
+        },
+        "tests/test_fix_order.py": {
+          "mode": "100644",
+          "blob": "91fcca4be830e88cac8c312fcd75afb10e4da478"
+        }
+      }
     }
   ]
 }

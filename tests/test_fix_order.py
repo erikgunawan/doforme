@@ -216,6 +216,10 @@ class ReusedGradleResultTests(unittest.TestCase):
         for command in (self.COMMAND.replace('desktopTest', 'desktopTest --rerun'), 'gradle test --rerun-tasks',
                         'python3 -m unittest'):
             self.assertFalse(P.gradle_without_rerun(command), command)
+        import guided_workflow
+        notes = guided_workflow.rerun_notes([self.COMMAND, 'python3 -m unittest'])
+        self.assertEqual(len(notes), 1)
+        self.assertIn('--rerun right after the test task: ' + self.COMMAND, notes[0])
 
 
 if __name__ == '__main__':

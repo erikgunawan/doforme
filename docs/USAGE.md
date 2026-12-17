@@ -247,8 +247,8 @@ Gradle skips a test task whose inputs did not change and prints `UP-TO-DATE` or
 `FROM-CACHE`. Test runs the same command after Fix, so without `--rerun` right
 after the test task (`./gradlew :lib:desktopTest --rerun`) Gradle replays the
 fixer's result. A passing run that only replays a test task does not count, and
-Test stops with a message that names the task; setup notes every Gradle test
-command without `--rerun` or `--rerun-tasks`.
+Test stops with a message that names the task; the setup preview and the scope
+card note every Gradle test command without `--rerun` or `--rerun-tasks`.
 Independent test checks AC and actual tool results. Review checks content hashes,
 diff, and evidence without running tests. PR only prepares draft title/body;
 it does not create a remote PR or close an issue.
