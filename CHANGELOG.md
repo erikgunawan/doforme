@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-17 — v0.35.2
+
+A worker may also search (Grep) Claude Code's saved copy of a long test output named earlier in the same stage, and a refused read or search names the tool and path.
+
+Change ID: `92939bc6417e`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/run_workflow.py`, `tests/test_saved_output.py`.
+
 ## 2026-12-17 — v0.35.1
 
 A worker may read Claude Code's saved copy of a long test output when an earlier result in the same stage named it, and the fix evidence is judged from that saved output.

@@ -161,14 +161,14 @@ def audit_calls(repo, rows, stage, config, runtime='claude'):
                 if path:
                     resolved = (repo / path).resolve()
                     git_metadata = git_metadata_read(repo, resolved)
-                    if name == 'Read' and runtime == 'claude' and str(resolved) in saved and claude_tool_results(resolved):
+                    if name in ('Read', 'Grep') and runtime == 'claude' and str(resolved) in saved and claude_tool_results(resolved):
                         continue  # This stage's own output, saved by Claude Code because it was too long.
                     native_metadata = False
                     if runtime == 'antigravity' and name == 'Read' and stage in ('fix', 'test', 'review', 'pr'):
                         from antigravity_runtime import broker_schema_path
                         native_metadata = resolved == broker_schema_path()
                     if not (resolved.is_relative_to(repo) or resolved.is_relative_to(PLUGIN / 'skills') or native_metadata or git_metadata):
-                        raise ValueError('Read/search outside target or plugin skills')
+                        raise ValueError('Read/search outside target or plugin skills: ' + name + ' ' + str(path))
                     if resolved.is_relative_to(repo) and not git_metadata:
                         relative = str(resolved.relative_to(repo))
                         if relative != '.':

@@ -1,5 +1,11 @@
 # doforme roadmap status
 
+## Searching long test output — v0.35.2
+
+Fix no longer fails when the worker searches Claude Code's saved copy of a long
+Gradle run with Grep, and a refused read or search now names the tool and path.
+Phase 43 records the change.
+
 ## Long test output — v0.35.1
 
 Fix no longer fails with "Read/search outside target or plugin skills" when a

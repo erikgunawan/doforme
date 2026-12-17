@@ -68,9 +68,28 @@ class SavedOutputTests(unittest.TestCase):
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, 'outside target'):
                 WF.audit_calls(self.repo, [self.call('r', 'Read', {'file_path': str(path)})], 'test', self.config)
         path = self.saved('c.txt', 'x')
-        rows = [self.result('t', False, self.note(path)), self.call('g', 'Grep', {'path': str(path), 'pattern': 'x'})]
+        rows = [self.result('t', False, self.note(path)), self.call('g', 'Glob', {'path': str(path.parent), 'pattern': '*'})]
         with self.assertRaisesRegex(ValueError, 'outside target'):
             WF.audit_calls(self.repo, rows, 'test', self.config)
+        rows = [self.call('g', 'Grep', {'path': str(other), 'pattern': 'x'})]
+        with self.assertRaisesRegex(ValueError, 'outside target'):
+            WF.audit_calls(self.repo, rows, 'test', self.config)
+
+    def test_a_named_saved_output_may_be_searched(self):
+        # compose-rich-editor #885, session-6: the fixer searched the saved Gradle output for BUILD SUCCESSFUL.
+        path = self.saved('d.txt', 'BUILD SUCCESSFUL in 44s')
+        command = self.config['test_commands'][0]
+        rows = [self.call('t', 'Bash', {'command': command}), self.result('t', False, self.note(path)),
+                self.call('g', 'Grep', {'path': str(path), 'pattern': 'BUILD (SUCCESSFUL|FAILED)|tests completed'})]
+        WF.audit_calls(self.repo, rows, 'fix', self.config)
+        with self.assertRaisesRegex(ValueError, 'outside target'):
+            WF.audit_calls(self.repo, rows, 'fix', self.config, runtime='antigravity')
+
+    def test_a_refusal_names_the_tool_and_path(self):
+        outside = str(self.base / 'elsewhere.txt')
+        with self.assertRaises(ValueError) as caught:
+            WF.audit_calls(self.repo, [self.call('g', 'Grep', {'path': outside, 'pattern': 'x'})], 'fix', self.config)
+        self.assertEqual(str(caught.exception), 'Read/search outside target or plugin skills: Grep ' + outside)
 
     def test_evidence_is_judged_from_the_saved_output(self):
         red = self.saved('red.txt', 'MarkBackgroundColorHtmlTest > markDataColorOnly FAILED\n'
