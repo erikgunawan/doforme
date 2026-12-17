@@ -1102,3 +1102,31 @@ standard input.
 
 Validation: the offline suite (421 tests, 10 new in `tests/test_fix_order.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally.
+
+## Phase 45 — Gradle test reports as red evidence (2026-12-17)
+
+The fourth Android run (compose-rich-editor #885, session-8, on 0.35.3) was the
+first under the order guard, and the worker kept the order: it wrote the test,
+ran the Gradle command (exit code 1), searched the JUnit XML under
+`build/test-results/desktopTest` and found nine `<failure message` lines, then
+edited source and ran green (twelve tests, no failures). The guard never had to
+refuse. Fix still failed with "No observed assertion red-before/green-after tool
+results for fix": the inline output of the red run (about 10,000 characters)
+held only Gradle and Kotlin warnings, with no `FAILED` or `AssertionError` line,
+and the host judged red only from the command's own output.
+
+- `validation_evidence` now also reads Read and Grep results on JUnit XML reports
+  (`test-results`, `surefire-reports`, `failsafe-reports`). When such a result
+  shows a `<failure` or `<error` element, the latest test run counts as red,
+  but only if that run itself failed with a non-zero exit and no environment
+  error. A report after a later run, a passing run or a report without failures
+  changes nothing. The evidence records `assertion_source: test_report` and the
+  matching lines.
+- Kotlin compile errors (`e: file:...`, `Unresolved reference`,
+  `Compilation error`/`failed`) count as environment errors, so a stale report
+  next to a build that did not compile is not red.
+- The fix prompt tells the worker to read or search the JUnit XML right after a
+  run whose output does not name the failing tests.
+
+Validation: the offline suite (424 tests, 3 new in `tests/test_fix_order.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally.

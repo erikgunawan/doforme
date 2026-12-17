@@ -144,5 +144,46 @@ class FailedFixTraceTests(unittest.TestCase):
         self.assertEqual(saved[0]['message']['content'][0]['name'], 'Bash')
 
 
+class TestReportEvidenceTests(unittest.TestCase):
+    """compose-rich-editor #885, session-8: the red run showed only Gradle warnings inline, and the failed
+    tests were in the JUnit XML that the worker searched next."""
+    config = {'test_commands': ['./gradlew desktopTest']}
+    REPORT = 'richeditor-compose/build/test-results/desktopTest'
+    XML = ('TEST-Issue885MarkColorHtmlTest.xml:3:<testsuite name="Issue885MarkColorHtmlTest" tests="12" failures="9">\n'
+           'TEST-Issue885MarkColorHtmlTest.xml:5:<failure message="expected:&lt;#FF0000&gt;" type="AssertionFailedError">')
+    WARNINGS = 'Exit code 1\nw: file:///x/RichTextState.kt:12:5 Parameter never used\n> Task :richeditor-compose:compileKotlinDesktop'
+
+    def run_then(self, run_output, report_text, error=True):
+        return [call('a', 'Bash', {'command': self.config['test_commands'][0]}), result('a', error, run_output),
+                call('g', 'Grep', {'path': self.REPORT, 'pattern': '<failure message'}), result('g', False, report_text)]
+
+    def green(self):
+        return [call('w', 'Write', {'file_path': SOURCE, 'content': 'x'}),
+                call('b', 'Bash', {'command': self.config['test_commands'][0]}), result('b', False, GREEN)]
+
+    def test_a_failed_run_with_failures_in_its_report_is_red(self):
+        rows = self.run_then(self.WARNINGS, self.XML) + self.green()
+        evidence = WF.validation_checked(rows, 'fix', self.config)
+        self.assertTrue(evidence[0]['assertion_failure'])
+        self.assertEqual(evidence[0]['assertion_source'], 'test_report')
+        self.assertIn('<failure message', evidence[0]['report_excerpt'])
+
+    def test_a_compile_error_or_a_passing_run_is_not_made_red_by_a_report(self):
+        compile_error = 'Exit code 1\ne: file:///x/Issue885MarkColorHtmlTest.kt:9:5 Unresolved reference: HtmlBackgroundOrigin'
+        for rows in (self.run_then(compile_error, self.XML), self.run_then(GREEN, self.XML, error=False),
+                     self.run_then(self.WARNINGS, 'tests="12" failures="0" errors="0"')):
+            with self.subTest(rows=rows[1]), self.assertRaisesRegex(ValueError, 'red-before'):
+                WF.validation_checked(rows + self.green(), 'fix', self.config)
+
+    def test_a_report_counts_only_for_the_run_just_before_it(self):
+        rows = [call('a', 'Bash', {'command': self.config['test_commands'][0]}), result('a', True, self.WARNINGS),
+                call('c', 'Bash', {'command': self.config['test_commands'][0]}), result('c', False, GREEN),
+                call('g', 'Grep', {'path': self.REPORT, 'pattern': '<failure'}), result('g', False, self.XML)]
+        evidence = WF.validation_evidence(rows, self.config)
+        self.assertEqual([item['assertion_failure'] for item in evidence], [False, False])
+        self.assertTrue(WF.test_report({'glob': self.REPORT + '/*.xml'}))
+        self.assertFalse(WF.test_report({'path': 'src/test-results.kt'}))
+
+
 if __name__ == '__main__':
     unittest.main()

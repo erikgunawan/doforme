@@ -211,14 +211,34 @@ def saved_output(output):
     return (code.group(0) + '\n' if code else '') + saved[-200_000:]
 
 
+TEST_REPORT_FOLDERS = ('test-results', 'surefire-reports', 'failsafe-reports')
+REPORT_FAILURE = re.compile(r'<(failure|error)[\s>/]')
+ENVIRONMENT_ERROR = re.compile(r'ModuleNotFoundError|ImportError|ReferenceError|SyntaxError|TypeError|command not found|'
+                               r'No such file|timed out|Compilation error|Compilation failed|Unresolved reference|'
+                               r'^e: (file:|/|[A-Za-z]:)', re.I | re.M)
+
+
+def test_report(data):
+    """Whether a Read or Grep looks at a JUnit XML report folder or file (Gradle build/test-results, Maven reports)."""
+    for value in (data.get('file_path'), data.get('path'), data.get('glob')):
+        parts = [part for part in str(value or '').replace('\\', '/').split('/') if part]
+        if not parts:
+            continue
+        folders = parts if '.' not in parts[-1] else parts[:-1]
+        if any(part in TEST_REPORT_FOLDERS for part in folders) and ('.' not in parts[-1] or parts[-1].endswith('.xml')):
+            return True
+    return False
+
+
 def validation_evidence(rows, config):
     calls = {}
     evidence = []
     for row in rows:
         for part in row.get('message', {}).get('content', []):
-            if part.get('type') == 'tool_use' and part.get('name') == 'Bash':
-                calls[part['id']] = part.get('input', {}).get('command')
-            command = calls.get(part.get('tool_use_id'))
+            if part.get('type') == 'tool_use':
+                calls[part.get('id')] = (part.get('name'), part.get('input', {}) if isinstance(part.get('input'), dict) else {})
+            name, data = calls.get(part.get('tool_use_id'), (None, {}))
+            command = data.get('command') if name == 'Bash' else None
             if part.get('type') == 'tool_result' and command in config['test_commands']:
                 error = part.get('is_error')
                 output = part.get('content', '')
@@ -227,11 +247,23 @@ def validation_evidence(rows, config):
                 output = saved_output(output)
                 code = re.search(r'^Exit code ([0-9]+)', output)
                 exit_code = int(code.group(1)) if code else 0 if not error else None
-                environment_error = bool(re.search(r'ModuleNotFoundError|ImportError|ReferenceError|SyntaxError|TypeError|command not found|No such file|timed out', output, re.I))
+                environment_error = bool(ENVIRONMENT_ERROR.search(output))
                 assertion_failure = error and exit_code is not None and exit_code > 0 and not environment_error and assertion_output(output)
                 evidence.append({'command': command, 'exit_code': exit_code, 'success': not error,
-                                 'assertion_failure': assertion_failure, 'output': output[:100000],
-                                 'output_truncated': len(output) > 100000})
+                                 'assertion_failure': assertion_failure, 'environment_error': environment_error,
+                                 'output': output[:100000], 'output_truncated': len(output) > 100000})
+            elif (part.get('type') == 'tool_result' and name in ('Read', 'Grep') and test_report(data) and evidence
+                  and not part.get('is_error')):
+                # Gradle often shows only warnings inline; the failed tests are in the JUnit XML it just wrote.
+                # Only the latest run counts, and only when that run itself failed without an environment error.
+                latest = evidence[-1]
+                text = tool_result_text(part)
+                failures = [line for line in text.splitlines() if REPORT_FAILURE.search(line)]
+                if (failures and not latest['assertion_failure'] and not latest['success'] and latest['exit_code']
+                        and not latest['environment_error']):
+                    latest['assertion_failure'] = True
+                    latest['assertion_source'] = 'test_report'
+                    latest['report_excerpt'] = '\n'.join(failures)[:4000]
     return evidence
 
 
@@ -312,7 +344,9 @@ FIX_ORDER = ('\nFix order, enforced by the host: (1) edit only the test files am
              'paths; (2) run an authorized test command on the unchanged source and observe an assertion failure '
              'caused by the bug; (3) only then edit source files; (4) run the authorized test commands again. '
              'Until step 2 has run, the doforme order guard refuses source edits: that refusal is the one denial '
-             'after which you continue, by running the test command. If the new tests pass on the unchanged '
+             'after which you continue, by running the test command. When a run\'s output does not name the failing tests '
+             '(Gradle may show only warnings), Read or Grep its JUnit XML reports under build/test-results right after that '
+             'run, before another test run, so the host sees which tests failed. If the new tests pass on the unchanged '
              'source, stop blocked. A source edit before a red run fails the stage.')
 
 

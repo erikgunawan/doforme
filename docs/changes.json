@@ -3192,6 +3192,39 @@
           "blob": "2d2fd5f5e1c97058a976f10978df748b953bbc5e"
         }
       }
+    },
+    {
+      "id": "c4d2c9be163351dbe6653375403397c5d2366be83a1f3023167cb275fa64808a",
+      "base_commit": "89fee06476e06ddbb51b7815ad0065e37d16bc49",
+      "date": "2026-12-17",
+      "version": "0.35.4",
+      "summary": "A failed Gradle run counts as red when the JUnit XML report the worker reads right after it shows failed tests; Kotlin compile errors count as environment errors.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "d83a2e593569649fe78c224af38667ddbdb4dad9"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "defe06ea5c99a666f76062d615a62e0fe9381ade"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "d2f04e368d61838c7a6de049c77622f191e9de28"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "72ccb45e46116fca20ac9699ad63377c98ffc426"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "938b0c05044b6fc25f6251ea0b877116fa260cb2"
+        },
+        "tests/test_fix_order.py": {
+          "mode": "100644",
+          "blob": "dc0a671b65c11acc63afbf5f6ead62099dff104e"
+        }
+      }
     }
   ]
 }

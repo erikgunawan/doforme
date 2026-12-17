@@ -236,6 +236,13 @@ file. A test file is one in a test folder or source set (`tests/`, `src/test`,
 `commonTest`, `androidTest`, `Tests/`) or with a test name (`test_x.py`,
 `x_test.go`, `XTest.kt`, `XTests.swift`, `x.test.ts`, `x.spec.js`). When Fix or
 Test stops, its tool calls are kept in `fix.trace.json` or `test.trace.json`.
+Gradle often shows only warnings inline when tests fail; the failed tests are in
+the JUnit XML it writes under `build/test-results/`. A failed run (non-zero exit,
+no environment or compile error) counts as red when the worker reads or searches
+those reports right after it, before another test run, and they show a
+`<failure>` or `<error>` element. Maven's `surefire-reports` and
+`failsafe-reports` count the same way. Compile errors (`e: file:...`,
+`Unresolved reference`, `Compilation error`) are environment errors, not red.
 Independent test checks AC and actual tool results. Review checks content hashes,
 diff, and evidence without running tests. PR only prepares draft title/body;
 it does not create a remote PR or close an issue.
