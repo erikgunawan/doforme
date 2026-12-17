@@ -11,6 +11,14 @@ English summary translations affect presentation only; original history records 
 
 ## 2026-12-17 — v0.35.5
 
+The fix prompt asks for new tests that compile on the unchanged source and for the red run to use the command that runs them.
+
+Change ID: `3faf4ca00c76`.
+
+Files: `docs/PHASES.md`, `scripts/run_workflow.py`.
+
+## 2026-12-17 — v0.35.5
+
 The scope card also notes a Gradle test command without --rerun, since Fix and Test run the commands bound there.
 
 Change ID: `2610a0b81d6a`.

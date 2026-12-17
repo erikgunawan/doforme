@@ -1151,6 +1151,10 @@ paths, in a package the command's `--tests` filter does not run.
 - The fix prompt asks the worker to check, before editing, that the edit paths
   and test commands can hold and run a test for every planned AC and V, and to
   stop blocked with the missing path or test.
+- The fix prompt also asks for new tests that compile on the unchanged source,
+  because a compile error is an environment error and leaves no red run, and
+  for the red run to use the command that runs those tests (another command,
+  such as an API check, also lifts the order guard but shows nothing red).
 
 Validation: the offline suite (427 tests, 3 new in `tests/test_fix_order.py`), `check_plugin.py` and `update_docs.py --check`
 passed locally.

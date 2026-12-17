@@ -3303,6 +3303,23 @@
           "blob": "91fcca4be830e88cac8c312fcd75afb10e4da478"
         }
       }
+    },
+    {
+      "id": "3faf4ca00c76e249896294749c612754ddd594c17126c73be88b7c3b8f7db272",
+      "base_commit": "5d7e74b8ab6ff34c83acf43d52a5386d9cf894d3",
+      "date": "2026-12-17",
+      "version": "0.35.5",
+      "summary": "The fix prompt asks for new tests that compile on the unchanged source and for the red run to use the command that runs them.",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "57f2f4edcb17022f92647fa979a98359cc0e9372"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "587bf6505e951c44d4ea73111e3174755be7265e"
+        }
+      }
     }
   ]
 }
