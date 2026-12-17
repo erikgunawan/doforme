@@ -1,5 +1,12 @@
 # doforme roadmap status
 
+## Red before source — v0.35.3
+
+Fix must show its tests failing on the unchanged source before it edits source.
+A Claude worker is stopped from editing source until a test command has run,
+and the host refuses a fix whose source edits came first. A stopped Fix or Test
+keeps its trace. Phase 44 records the change.
+
 ## Searching long test output — v0.35.2
 
 Fix no longer fails when the worker searches Claude Code's saved copy of a long

@@ -227,6 +227,15 @@ location or pass complete inline inputs.
 Analyze/plan only read. Fix requires a clean baseline, matching plan revision,
 exact edit scope, and direct permission. It observes a bug-related regression
 failure and post-fix results; import/dependency errors are not regression evidence.
+The order is enforced: Fix edits the planned test files first, runs an authorized
+test command on the unchanged source and records its failure, and only then edits
+source. A Claude worker's PreToolUse hook (`scripts/claude_order_guard.py`) refuses
+a source edit until a test command has run in that stage, and after the stage the
+host refuses a fix whose first source edit came before a red run, naming that
+file. A test file is one in a test folder or source set (`tests/`, `src/test`,
+`commonTest`, `androidTest`, `Tests/`) or with a test name (`test_x.py`,
+`x_test.go`, `XTest.kt`, `XTests.swift`, `x.test.ts`, `x.spec.js`). When Fix or
+Test stops, its tool calls are kept in `fix.trace.json` or `test.trace.json`.
 Independent test checks AC and actual tool results. Review checks content hashes,
 diff, and evidence without running tests. PR only prepares draft title/body;
 it does not create a remote PR or close an issue.

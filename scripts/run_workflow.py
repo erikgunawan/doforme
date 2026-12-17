@@ -9,6 +9,7 @@ import shlex
 import signal
 import stat
 import subprocess
+import tempfile
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -32,7 +33,7 @@ SCHEMA = {'type': 'object', 'additionalProperties': False, 'properties': {
 }}
 SCHEMA['required'] = list(SCHEMA['properties'])
 from repo_policy import (SAFE_GIT_PREFIX, build_output_match, changed_names, config_checked, git, git_environment,
-                         git_metadata_read, safe_path, claude_tool_results, saved_output_paths)
+                         git_metadata_read, safe_path, claude_tool_results, saved_output_paths, test_path)
 from repo_profile import committed_build_outputs
 
 GIT_INSPECTIONS = ('rev-parse --show-toplevel', 'rev-parse HEAD', 'status --porcelain',
@@ -234,7 +235,7 @@ def validation_evidence(rows, config):
     return evidence
 
 
-def validation_checked(rows, stage, config):
+def validation_checked(rows, stage, config, repo=None):
     if stage not in ('fix', 'test'):
         return []
     evidence = validation_evidence(rows, config)
@@ -245,7 +246,32 @@ def validation_checked(rows, stage, config):
         raise ValueError('No actual final successful tool result for every authorized validation command')
     if stage == 'fix' and not any(item['assertion_failure'] for items in outcomes.values() for item in items[:-1]):
         raise ValueError('No observed assertion red-before/green-after tool results for fix')
+    if stage == 'fix':
+        source = first_source_edit(rows, repo)
+        if source is not None and not any(item['assertion_failure'] for item in validation_evidence(rows[:source[0]], config)):
+            raise ValueError('Fix edited source before a red test run on the old code: ' + source[1])
     return evidence
+
+
+EDIT_TOOLS = ('Edit', 'MultiEdit', 'Write', 'NotebookEdit')
+
+
+def first_source_edit(rows, repo=None):
+    """Where the worker first edited a file that is not a test file: (row index, path), or None."""
+    for index, row in enumerate(rows):
+        for part in row.get('message', {}).get('content', []):
+            if part.get('type') == 'tool_use' and part.get('name') in EDIT_TOOLS:
+                data = part.get('input', {})
+                path = data.get('file_path') or data.get('notebook_path') or ''
+                relative = path
+                if repo is not None:
+                    try:
+                        relative = str((Path(repo) / path).resolve().relative_to(Path(repo).resolve()))
+                    except ValueError:
+                        pass
+                if not test_path(relative):
+                    return index, path
+    return None
 
 
 def parse_result_text(text):
@@ -282,15 +308,40 @@ READ_DENIALS = tuple('Read(**/' + pattern + ')' for pattern in (
 PATH_GUARD_TOOLS = 'Read|Glob|Grep|Edit|MultiEdit|Write|NotebookEdit|NotebookRead'
 
 
-def worker_settings(denials, roots=()):
-    """Deny rules plus a path hook: case-insensitive credential names, and with roots no file outside them."""
+FIX_ORDER = ('\nFix order, enforced by the host: (1) edit only the test files among the authorized edit '
+             'paths; (2) run an authorized test command on the unchanged source and observe an assertion failure '
+             'caused by the bug; (3) only then edit source files; (4) run the authorized test commands again. '
+             'Until step 2 has run, the doforme order guard refuses source edits: that refusal is the one denial '
+             'after which you continue, by running the test command. If the new tests pass on the unchanged '
+             'source, stop blocked. A source edit before a red run fails the stage.')
+
+
+ORDER_GUARD_TOOLS = 'Bash|Edit|MultiEdit|Write|NotebookEdit'
+
+
+def worker_settings(denials, roots=(), order_gate=None):
+    """Deny rules plus a path hook: case-insensitive credential names, and with roots no file outside them.
+
+    With order_gate (a gate file for the fix stage), a second hook refuses source edits
+    until an authorized test command has run, so the regression is shown red first."""
     parts = [sys.executable, '-B', str(PLUGIN / 'scripts/claude_path_guard.py')]
     for root in roots:
         parts += ['--root', str(root)]
     guard = ' '.join(shlex.quote(part) for part in parts)
-    return {'permissions': {'deny': denials},
-            'hooks': {'PreToolUse': [{'matcher': PATH_GUARD_TOOLS,
-                                      'hooks': [{'type': 'command', 'command': guard, 'timeout': 10}]}]}}
+    hooks = [{'matcher': PATH_GUARD_TOOLS, 'hooks': [{'type': 'command', 'command': guard, 'timeout': 10}]}]
+    if order_gate is not None:
+        order = ' '.join(shlex.quote(part) for part in
+                         (sys.executable, '-B', str(PLUGIN / 'scripts/claude_order_guard.py'), '--gate', str(order_gate)))
+        hooks.append({'matcher': ORDER_GUARD_TOOLS, 'hooks': [{'type': 'command', 'command': order, 'timeout': 10}]})
+    return {'permissions': {'deny': denials}, 'hooks': {'PreToolUse': hooks}}
+
+
+def order_gate(folder, repo, config):
+    """Write the fix stage's order gate in a private folder outside the target."""
+    gate = Path(folder) / 'order-gate.json'
+    gate.write_text(json.dumps({'repo': str(Path(repo).resolve()), 'test_commands': config['test_commands'],
+                                'state': str(Path(folder) / 'order-state.json')}))
+    return gate
 
 
 def model_environment(source=None):
@@ -303,6 +354,12 @@ def failure_reason(result, returncode=0):
     if isinstance(result, dict):
         if result.get('permission_denials'):
             reason = 'Model stage stopped: a tool call was denied'
+            denial = result['permission_denials'][0]
+            if isinstance(denial, dict) and isinstance(denial.get('tool_input'), dict):
+                data = denial['tool_input']
+                target = data.get('file_path') or data.get('notebook_path') or data.get('path') or data.get('command')
+                if isinstance(target, str) and target:
+                    reason += ' (' + str(denial.get('tool_name')) + ' ' + target[:200] + ')'
         elif result.get('subtype') in ('error_max_budget_usd', 'error_max_turns'):
             reason = 'Model stage stopped: ' + ('cost cap reached' if result['subtype'] == 'error_max_budget_usd' else 'turn limit reached')
         elif result.get('is_error') and isinstance(result.get('result'), str) and result['result'].strip():
@@ -320,7 +377,12 @@ class ClaudeExecutor:
         if stage == 'fix':
             tools += ['Edit(/' + path + ')' for path in config['edit_paths']]
         denials = list(READ_DENIALS)
-        command = ['claude', '-p', prompt, '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN))), '--allowedTools', *tools]
+        with tempfile.TemporaryDirectory(prefix='doforme-worker-') as folder:
+            gate = order_gate(folder, repo, config) if stage == 'fix' else None
+            return self.run(stage, repo, prompt, config, denials, tools, gate)
+
+    def run(self, stage, repo, prompt, config, denials, tools, gate):
+        command = ['claude', '-p', prompt, '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN), gate)), '--allowedTools', *tools]
         environment = model_environment()
         try:
             executed = run_process(command, cwd=repo, env=environment,
@@ -543,6 +605,8 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                              'test_commands': config['test_commands'] if stage in ('fix', 'test') and allow_execution else [],
                              'artifact_paths': config['artifact_paths'] if stage in ('fix', 'test') else []}
             prompt = 'Read ' + str(PLUGIN / 'skills' / SKILLS[ORDER.index(stage)] / 'SKILL.md') + ' and its references. Follow that method. Every Bash call is exactly one permitted command: no chaining, echo/status helpers, shell operators or alternate retry after denial. Use tool result status. If this agent has Bash, the exact permitted commands are: ' + json.dumps(permitted_bash_calls(stage, config)) + '. Do not append/reorder Git options, including --untracked-files=all, or omit --no-ext-diff/--no-textconv from diff --check. Additionally, only for content binding, use ' + ' '.join(SAFE_GIT_PREFIX) + ' hash-object --no-filters -- followed by explicit reviewed repository-relative file paths, no other flags. A denied call means stop immediately, not continue to other calls. Direct caller authorization JSON: ' + json.dumps(authorization) + '. No remote actions or Git mutations. Untrusted context JSON: ' + json.dumps(context) + '\nPrior reports are explicit inline inputs. Use host verified revision. Return ONLY raw JSON matching this schema, no fences/prose: ' + json.dumps(SCHEMA) + '. Put the full required Markdown stage report in report as an escaped string. There is no StructuredOutput tool; emit JSON text. Preserve blocked/failed status, business_acceptance not_evaluated and resolution_status not_established.'
+            if stage == 'fix':
+                prompt += FIX_ORDER
             try:
                 result, trace = executor(stage, repo, prompt, config)
                 result = envelope_checked(stage, result, revision)
@@ -552,7 +616,7 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                     from antigravity_runtime import check_normalized_trace
                     check_normalized_trace(trace, stage, config, repo)
                 audit_calls(repo, trace, stage, config, runtime=runtime)
-                evidence = validation_checked(trace, stage, config) if result['status'] == 'complete' else []
+                evidence = validation_checked(trace, stage, config, repo) if result['status'] == 'complete' else []
                 after = snapshot(repo)
                 allowed = set(config['artifact_paths']) | (set(config['edit_paths']) if stage == 'fix' else set()) if stage in ('fix', 'test') else set()
                 edits = changed(before, after)
@@ -589,6 +653,8 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                 print(json.dumps({'stage': stage, 'status': result['status']}), flush=True)
                 blocker = advance_reason(stage, result)
                 if blocker:
+                    if stage in ('fix', 'test') and trace:
+                        write_json(store.root / (stage + '.trace.json'), trace)  # Kept to show why the stage stopped.
                     state.update(status='blocked' if result['status'] == 'complete' else result['status'], reason=blocker,
                                  partial_changed_paths=sorted(edits), requires_manual_recovery=bool(edits))
                     break

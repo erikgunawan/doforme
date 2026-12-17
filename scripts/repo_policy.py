@@ -136,6 +136,20 @@ def git_metadata_read(repo, resolved):
     return resolved == own / 'HEAD' or resolved.is_relative_to(common / 'refs')
 
 
+TEST_FOLDERS = {'test', 'tests', '__tests__', 'spec', 'specs', 'testfixtures'}
+TEST_FILE = re.compile(r'(^test_.+|.+_test|.+Tests?|.+Spec|.+\.(test|spec))\.[A-Za-z0-9]+$')
+
+
+def test_path(name):
+    """Whether a repository path is a test file: a test folder or source set (src/test,
+    commonTest, androidTest, Tests/) or a test file name (test_x.py, x_test.go, XTest.kt,
+    XTests.swift, x.test.ts, x.spec.js). Fix edits test files first and source after a red run."""
+    parts = name.replace('\\', '/').split('/')
+    if any(part.lower() in TEST_FOLDERS or (part.endswith('Test') and part[:1].islower()) for part in parts[:-1]):
+        return True
+    return bool(TEST_FILE.match(parts[-1]))
+
+
 def changed_names(before, after, limit=5):
     """Name the files that differ between two snapshots, for an error message."""
     names = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
