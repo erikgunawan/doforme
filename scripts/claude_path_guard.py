@@ -21,7 +21,7 @@ from pathlib import Path, PureWindowsPath
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from repo_policy import secret_part  # noqa: E402
+from repo_policy import claude_tool_results, secret_part  # noqa: E402
 
 PATH_FIELDS = {'Read': ('file_path',), 'Edit': ('file_path',), 'MultiEdit': ('file_path',),
                'Write': ('file_path',), 'NotebookEdit': ('notebook_path',), 'NotebookRead': ('notebook_path',),
@@ -44,9 +44,7 @@ def inside(path, folder):
 
 
 def tool_results(path):
-    config = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.join(os.path.expanduser('~'), '.claude')
-    config = os.path.realpath(config)
-    return inside(path, config) and 'tool-results' in Path(os.path.relpath(path, config)).parts
+    return claude_tool_results(path)
 
 
 def placed(tool, field, value, roots, base):

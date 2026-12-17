@@ -32,7 +32,7 @@ SCHEMA = {'type': 'object', 'additionalProperties': False, 'properties': {
 }}
 SCHEMA['required'] = list(SCHEMA['properties'])
 from repo_policy import (SAFE_GIT_PREFIX, build_output_match, changed_names, config_checked, git, git_environment,
-                         git_metadata_read, safe_path)
+                         git_metadata_read, safe_path, claude_tool_results, saved_output_paths)
 from repo_profile import committed_build_outputs
 
 GIT_INSPECTIONS = ('rev-parse --show-toplevel', 'rev-parse HEAD', 'status --porcelain',
@@ -116,10 +116,20 @@ def advance_reason(stage, result):
     return None
 
 
+def tool_result_text(item):
+    content = item.get('content', '')
+    if isinstance(content, list):
+        content = '\n'.join(part.get('text', '') for part in content if isinstance(part, dict))
+    return content if isinstance(content, str) else ''
+
+
 def audit_calls(repo, rows, stage, config, runtime='claude'):
     readonly = [('git', *shlex.split(item)) for item in GIT_INSPECTIONS]
+    saved = set()  # Saved outputs that an earlier tool result in this stage named.
     for row in rows:
         for item in row.get('message', {}).get('content', []):
+            if item.get('type') == 'tool_result':
+                saved.update(os.path.realpath(path) for path in saved_output_paths(tool_result_text(item)))
             if item.get('type') != 'tool_use':
                 continue
             name, data = item.get('name'), item.get('input', {})
@@ -151,6 +161,8 @@ def audit_calls(repo, rows, stage, config, runtime='claude'):
                 if path:
                     resolved = (repo / path).resolve()
                     git_metadata = git_metadata_read(repo, resolved)
+                    if name == 'Read' and runtime == 'claude' and str(resolved) in saved and claude_tool_results(resolved):
+                        continue  # This stage's own output, saved by Claude Code because it was too long.
                     native_metadata = False
                     if runtime == 'antigravity' and name == 'Read' and stage in ('fix', 'test', 'review', 'pr'):
                         from antigravity_runtime import broker_schema_path
@@ -181,6 +193,23 @@ def assertion_output(output):
     return failed > 0 and passed + failed == total and len(failures) == failed
 
 
+def saved_output(output):
+    """Claude Code replaces a long result with a note naming the file that holds it.
+    Judge that saved output instead, keeping the note's first line for the exit code."""
+    paths = saved_output_paths(output)
+    if len(paths) != 1:
+        return output
+    path = Path(paths[0])
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 20_000_000:
+            return output
+        saved = path.read_text(errors='replace')
+    except OSError:
+        return output
+    code = re.search(r'^Exit code [0-9]+', output, re.M) or re.search(r'^Exit code [0-9]+', saved[:2000], re.M)
+    return (code.group(0) + '\n' if code else '') + saved[-200_000:]
+
+
 def validation_evidence(rows, config):
     calls = {}
     evidence = []
@@ -194,6 +223,7 @@ def validation_evidence(rows, config):
                 output = part.get('content', '')
                 if not isinstance(error, bool) or not isinstance(output, str):
                     raise ValueError('Validation tool result has no observed status/output')
+                output = saved_output(output)
                 code = re.search(r'^Exit code ([0-9]+)', output)
                 exit_code = int(code.group(1)) if code else 0 if not error else None
                 environment_error = bool(re.search(r'ModuleNotFoundError|ImportError|ReferenceError|SyntaxError|TypeError|command not found|No such file|timed out', output, re.I))

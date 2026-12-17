@@ -88,6 +88,29 @@ def build_output_match(relative, entries):
     return any(relative == entry if '/' in entry else name == entry for entry in entries)
 
 
+def claude_tool_results(path):
+    """Claude Code saves tool output too large to show inline under its own
+    configuration folder (`.../projects/<project>/<session>/tool-results/`)."""
+    config = os.path.realpath(os.environ.get('CLAUDE_CONFIG_DIR') or os.path.join(os.path.expanduser('~'), '.claude'))
+    path = os.path.realpath(str(path))
+    try:
+        relative = os.path.relpath(path, config)
+    except ValueError:  # Different drives on Windows.
+        return False
+    parts = Path(relative).parts
+    return bool(parts) and parts[0] != '..' and 'tool-results' in parts[:-1]
+
+
+SAVED_OUTPUT = re.compile(r'(/[^\s<>"\']+/tool-results/[^\s<>"\'/]+)')
+
+
+def saved_output_paths(text):
+    """Paths of Claude Code's saved tool output named in a tool result."""
+    if not isinstance(text, str):
+        return []
+    return [match for match in SAVED_OUTPUT.findall(text) if claude_tool_results(match)]
+
+
 def git_metadata_read(repo, resolved):
     """Reads of HEAD and refs, also in a linked worktree.
 

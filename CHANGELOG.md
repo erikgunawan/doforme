@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-17 — v0.35.1
+
+A worker may read Claude Code's saved copy of a long test output when an earlier result in the same stage named it, and the fix evidence is judged from that saved output.
+
+Change ID: `c2ff00e6a1ae`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/claude_path_guard.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `tests/test_saved_output.py`.
+
 ## 2026-12-16 — v0.35.0
 
 Workers may read a git worktree's .git pointer, its HEAD and shared refs, so doforme runs in a worktree; a changed checkout now names the changed files and suggests build_output_dirs or a worktree.
