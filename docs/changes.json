@@ -3118,6 +3118,39 @@
           "blob": "63d000b3f29c6911f9077a01283b2e94eba9048f"
         }
       }
+    },
+    {
+      "id": "92939bc6417e5298b8ed567502c67c20c778bc1b79baaf4bb27355a46ecb6970",
+      "base_commit": "560186b1663de405ad5a3fad4b4f72009c7aad26",
+      "date": "2026-12-17",
+      "version": "0.35.2",
+      "summary": "A worker may also search (Grep) Claude Code's saved copy of a long test output named earlier in the same stage, and a refused read or search names the tool and path.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "51a656f13758858bb45f68fd0c5b201b1a6772b9"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "a2ff16a8ddf31e1e2dd1883e39aee24fe22c8e33"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "1d7181ce93f825f8e995e66c062b9ed1e1dd13fe"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "648d400d8e73666dd60c3519eb8265b2adf5125d"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "08bded2b6cb969081c6ddf9841824118d42e6dac"
+        },
+        "tests/test_saved_output.py": {
+          "mode": "100644",
+          "blob": "0e93c76b62154f6f6e2ea32934d6d316379be921"
+        }
+      }
     }
   ]
 }

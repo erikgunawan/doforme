@@ -1054,3 +1054,19 @@ names one saved output by the end of that file, keeping the exit code line.
 Validation: the offline suite (409 tests, 6 new in `tests/test_saved_output.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally.
 
+## Phase 43 — Searching saved test output (2026-12-17)
+
+The next Android run (compose-rich-editor #885, session-6, on 0.35.1) stopped at
+Fix with the same "Read/search outside target or plugin skills" reason. Its
+`fix.trace.json` showed one call outside the worktree and plugin skills: a Grep
+for `BUILD (SUCCESSFUL|FAILED)|tests completed` in the saved Gradle output that
+the previous Bash result had named. Phase 42 allowed only a Read of that file.
+The fixer itself had reported a pass and changed only the five approved files.
+
+The audit now allows a Grep whose path is a saved output named earlier in the
+same stage, under the same conditions as a Read. Glob, unnamed saved outputs and
+other configuration files stay refused. The refusal reason now ends with the
+tool and the path, so the cause shows without reading the trace.
+
+Validation: the offline suite (411 tests, 2 new in `tests/test_saved_output.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally.
