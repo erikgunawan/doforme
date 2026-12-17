@@ -3077,6 +3077,67 @@
           "blob": "0769e1b90b8872cff09668779edb87e371c41b0d"
         }
       }
+    },
+    {
+      "id": "d1b884178a445563bca345a1d7e9ac6ad100ac4ea1a0a2841a4edd116b4ea2f6",
+      "base_commit": "db6ed562079566d611c5f320466437d5f6f86f6c",
+      "date": "2026-12-17",
+      "version": "0.36.0",
+      "summary": "/doforme:update now asks once and then installs the newer version itself (claude plugin marketplace update and claude plugin update, or git pull --ff-only for a clean local folder), reporting the versions before and after; it shows manual steps only when it cannot run the update. /doforme:version still only checks. Version 0.36.0.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "f7e1c5cce947471e008069c268e4ea48f5f108f8"
+        },
+        "commands/update.md": {
+          "mode": "100644",
+          "blob": "a96d23991a9432d08113f9bffd017809e1b125cc"
+        },
+        "docs/GUIDED-USAGE.md": {
+          "mode": "100644",
+          "blob": "2d330fb573cc7752adc74a7003379ad0a84ca13a"
+        },
+        "docs/INSTALLATION.md": {
+          "mode": "100644",
+          "blob": "93f8d009d754e482eefdbc7258de6d1b86c4dc4c"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "ce4fb9dd51334415ecdd0978d82f5c6674154d46"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "745a8f3146bc967d6c5cf31436874c530d702fb8"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "f2a19448b76dfc68008e9f1cd3f246972790117f"
+        },
+        "scripts/check_plugin.py": {
+          "mode": "100644",
+          "blob": "c7fe6991d28311bd4b8e0f25d3456fbeefd4804f"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "d2504f06dca04b6d788097c4da80a39dc64483f7"
+        },
+        "scripts/plugin_version.py": {
+          "mode": "100644",
+          "blob": "5e26c114e83448df291166b12154c82dbf7ffa07"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "e22e3f9996c90c2a2dd21c9d92a971926c2bb346"
+        },
+        "tests/test_plugin_boundary.py": {
+          "mode": "100644",
+          "blob": "956b93f6abdba22dfa76aea141acedfd531283b4"
+        },
+        "tests/test_plugin_version.py": {
+          "mode": "100644",
+          "blob": "85fb7985d6a57f3ff24489ecb642485672081fa8"
+        }
+      }
     }
   ]
 }

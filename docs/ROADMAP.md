@@ -1,5 +1,12 @@
 # doforme roadmap status
 
+## Update installs after one yes — v0.36.0
+
+`/doforme:update` asks once and then installs the newer version itself through
+`claude plugin update` (or `git pull --ff-only` for a clean local folder), and
+asks the user to run `/reload-plugins`. `/doforme:version` still only checks.
+Phase 42 records the change.
+
 ## Git worktrees and named changes — v0.35.0
 
 Workers may read a linked worktree's `.git` pointer, its `HEAD` and the shared

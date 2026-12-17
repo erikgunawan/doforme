@@ -132,10 +132,14 @@ one request to GitHub for the published version. It says whether you are up to
 date, a newer version exists, your copy is ahead of the release, or the check
 could not run. `--offline`, or `DOFORME_NO_UPDATE_CHECK=1`, skips the request.
 
-Update shows the steps for your kind of installation: `claude plugin update` for a
-GitHub marketplace install, `git pull` for a local folder, or a rebuild and
-reinstall for Antigravity. You run them. doforme never updates, pulls or installs
-itself. `/doforme --version` and `/doforme --update` are the same commands.
+Version only checks. Update checks too, then asks once "Update doforme now?" and,
+on yes, installs the newer version itself: `claude plugin marketplace update` and
+`claude plugin update` for a marketplace install, or `git pull --ff-only` for a
+local folder that has no local changes. Then run `/reload-plugins` or start a new
+session, because a plugin cannot reload Claude Code. When doforme cannot run the
+update (Antigravity package, local changes, no `claude` on PATH), it shows the
+steps for you to run. `/doforme --version` and `/doforme --update` are the same
+commands.
 
 ## 6. When requirements block analysis
 

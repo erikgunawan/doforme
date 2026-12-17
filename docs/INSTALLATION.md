@@ -196,8 +196,11 @@ git -C "$HOME/doforme" pull --ff-only
 
 `/doforme version` shows which version is installed, how it was installed, and
 whether GitHub has a newer one (one request to GitHub; `--offline` or
-`DOFORME_NO_UPDATE_CHECK=1` skips it). `/doforme update` shows the exact steps
-below for your kind of installation. It never runs them: you do.
+`DOFORME_NO_UPDATE_CHECK=1` skips it). `/doforme update` asks once, then runs the
+update below for a marketplace install, or `git pull --ff-only` for a clean local
+folder, and asks you to run `/reload-plugins`. For an Antigravity package, a
+folder with local changes, or when `claude` is not on PATH, it shows the steps
+for you to run instead.
 
 For persistent installation, ask Claude to update the installation after pulling:
 

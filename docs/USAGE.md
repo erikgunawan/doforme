@@ -15,8 +15,9 @@ See [guided short commands](GUIDED-USAGE.md): `/doforme:init`,
 `/doforme:analyze BUG-301`, then `/doforme:fix BUG-301` after planning. That mode
 saves reports automatically and guides scope approval. Doctor without input is
 repository-level; status without an ID lists saved runs. `/doforme:version` and
-`/doforme:update` (also `/doforme --version` and `/doforme --update`) report the
-installed version and show update steps without running them. Ticket selection
+`/doforme:update` (also `/doforme --version` and `/doforme --update`): version
+reports the installed version, and update installs a newer one after one yes,
+then asks you to run `/reload-plugins`. Ticket selection
 prioritizes GitHub origin with explicit source labels.
 
 The following sections describe **advanced mode** with explicit reports/inputs/paths.

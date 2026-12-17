@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-17 — v0.36.0
+
+/doforme:update now asks once and then installs the newer version itself (claude plugin marketplace update and claude plugin update, or git pull --ff-only for a clean local folder), reporting the versions before and after; it shows manual steps only when it cannot run the update. /doforme:version still only checks. Version 0.36.0.
+
+Change ID: `d1b884178a44`.
+
+Files: `.claude-plugin/plugin.json`, `commands/update.md`, `docs/GUIDED-USAGE.md`, `docs/INSTALLATION.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/check_plugin.py`, `scripts/guided_workflow.py`, `scripts/plugin_version.py`, `skills/guided-workflow/SKILL.md`, `tests/test_plugin_boundary.py`, `tests/test_plugin_version.py`.
+
 ## 2026-12-16 — v0.35.0
 
 Workers may read a git worktree's .git pointer, its HEAD and shared refs, so doforme runs in a worktree; a changed checkout now names the changed files and suggests build_output_dirs or a worktree.

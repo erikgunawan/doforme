@@ -573,11 +573,19 @@ def main():
     try:
         if args.action in ('version', 'update'):
             # Plugin facts only: no repository, issue, proposal or confirmation applies.
-            if args.issue or args.data_json or args.confirm or args.stage or args.storage or args.retry or args.new:
-                raise ValueError('version and update take no issue, proposal or confirmation')
-            check = plugin_version.report if args.action == 'version' else plugin_version.update_plan
-            print(json.dumps(check(check_remote=not args.offline), indent=2))
-            return 0
+            if args.issue or args.data_json or args.stage or args.storage or args.retry or args.new:
+                raise ValueError('version and update take no issue or proposal')
+            if args.confirm and args.action != 'update':
+                raise ValueError('version takes no confirmation')
+            if args.action == 'version':
+                result = plugin_version.report(check_remote=not args.offline)
+            elif args.confirm:
+                # The user approved this exact plan; the helper rebuilds it and runs only those commands.
+                result = plugin_version.apply_update(args.confirm, check_remote=not args.offline)
+            else:
+                result = plugin_version.update_plan(check_remote=not args.offline)
+            print(json.dumps(result, indent=2))
+            return 2 if result.get('status') == 'update_failed' else 0
         if args.offline:
             raise ValueError('--offline only applies to version and update')
         if not args.repo:

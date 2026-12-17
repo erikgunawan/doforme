@@ -1034,3 +1034,25 @@ Ignored files still count, so a worker cannot change `local.properties` or
 Validation: the offline suite (403 tests, 7 new in `tests/test_worktree.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally.
 
+
+## Phase 42 — Update installs after one yes (2026-12-17)
+
+`/doforme:update` only printed the commands for the user to run, so it did no
+more than `/doforme:version`. Now the first helper call still changes nothing: it
+returns the plan, the commands it would run and a digest. The coordinator asks
+once "Update doforme now?", and on yes calls `update --confirm <digest>`. The
+helper rebuilds the plan, refuses when the digest no longer matches, and runs
+only those commands without a shell: `claude plugin marketplace update` and
+`claude plugin update <id> --scope <scope>` for a marketplace copy, or
+`git -C <folder> pull --ff-only` for a local folder with no local changes. It
+reports the versions before and after and stops at the first failed command with
+its output and the manual steps. It does not run update for an Antigravity
+package, a folder with local changes, a copy that is up to date or ahead, or
+when `claude` is not on PATH; then it shows the steps as before. Reloading stays
+the user's step (`/reload-plugins` or a new session). `/doforme:version` still
+never changes anything, and coordinators still have no Bash preapproval.
+
+Validation: the offline suite (408 tests, 5 new in `tests/test_plugin_version.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally. A real update with
+Claude Code 2.1.351 in an isolated `CLAUDE_CONFIG_DIR`, from a local marketplace
+at 0.35.0 to 0.36.0, ran both commands and reported 0.35.0 to 0.36.0.
