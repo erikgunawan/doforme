@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-18 — v0.35.5
+
+Workers get their prompt on standard input, because Linux refuses one argument over 128 KiB and Review failed to start once the prior reports passed it.
+
+Change ID: `72ce06639d85`.
+
+Files: `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/execution_runtime.py`, `scripts/run_workflow.py`, `tests/test_execution_runtime.py`, `tests/test_workflow.py`.
+
 ## 2026-12-17 — v0.35.5
 
 The fix prompt asks for new tests that compile on the unchanged source and for the red run to use the command that runs them.

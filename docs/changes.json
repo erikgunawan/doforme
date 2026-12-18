@@ -3320,6 +3320,43 @@
           "blob": "587bf6505e951c44d4ea73111e3174755be7265e"
         }
       }
+    },
+    {
+      "id": "72ce06639d8534403d564e9b9496c28d8b21cc49a658dc14f6851eb315d89e54",
+      "base_commit": "4fc4728cd2a773aa4ecdc7543c499440096898aa",
+      "date": "2026-12-18",
+      "version": "0.35.5",
+      "summary": "Workers get their prompt on standard input, because Linux refuses one argument over 128 KiB and Review failed to start once the prior reports passed it.",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "9c6aa1e19a47fe8c5437e3f6979c2fa682dd8aad"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "26ac41ffb790c85ea3af3c34457cd57b32b4b5c2"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "dc68ad0bc1107b813bbc36f93df00cba23233d25"
+        },
+        "scripts/execution_runtime.py": {
+          "mode": "100644",
+          "blob": "bf96d945cc7c7ec9f8657e6ee7b2b91838ecc476"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "cf5226a8c4e41b5fad8a3e4b43fb02c2aca4fd53"
+        },
+        "tests/test_execution_runtime.py": {
+          "mode": "100644",
+          "blob": "e9e1039e87d8b7fe3b1fbbbddf15201a29c27ebc"
+        },
+        "tests/test_workflow.py": {
+          "mode": "100644",
+          "blob": "a5a4eac87fe6f5be247968abb00f7dc115935064"
+        }
+      }
     }
   ]
 }

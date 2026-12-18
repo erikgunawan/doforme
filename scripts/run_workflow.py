@@ -435,11 +435,12 @@ class ClaudeExecutor:
             return self.run(stage, repo, prompt, config, denials, tools, gate)
 
     def run(self, stage, repo, prompt, config, denials, tools, gate):
-        command = ['claude', '-p', prompt, '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN), gate)), '--allowedTools', *tools]
+        command = ['claude', '-p', '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN), gate)), '--allowedTools', *tools]
         environment = model_environment()
         try:
+            # The prompt carries every prior report; on Linux one argument may not pass 128 KiB, so it goes on stdin.
             executed = run_process(command, cwd=repo, env=environment,
-                                   timeout_seconds=config['timeout_seconds'])
+                                   timeout_seconds=config['timeout_seconds'], input_text=prompt)
         except ExecutionError as error:
             self.last_trace = []
             if error.partial_result is not None:

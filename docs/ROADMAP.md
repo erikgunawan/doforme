@@ -4,7 +4,9 @@
 
 Test no longer accepts a Gradle run whose test task was UP-TO-DATE or
 FROM-CACHE, setup notes a Gradle test command without `--rerun`, and Fix stops
-early when a planned test falls outside its edit paths or test commands.
+early when a planned test falls outside its edit paths or test commands. The worker prompt goes on
+standard input, so Review no longer fails to start on Linux when the prior
+reports pass 128 KiB.
 Phase 46 records the change.
 
 ## Gradle test reports as red evidence — v0.35.4

@@ -87,6 +87,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(rows[0]['type'], 'result')
         self.assertEqual(bounded.call_args.kwargs['timeout_seconds'], 30)
         self.assertEqual(bounded.call_args.kwargs['cwd'], self.repo)
+        self.assertEqual(bounded.call_args.kwargs['input_text'], 'synthetic prompt')
+        self.assertNotIn('synthetic prompt', bounded.call_args.args[0])
+        self.assertEqual(bounded.call_args.args[0][:3], ['claude', '-p', '--agent'])
 
     def test_model_adapter_retains_bounded_partial_trace_without_secret_diagnostic(self):
         from unittest.mock import patch
