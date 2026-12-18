@@ -431,6 +431,18 @@ def pytest_module(arguments):
     return False
 
 
+def gradle_without_rerun(command):
+    """A Gradle test command that may reuse an earlier result: Test runs it after Fix with the same inputs,
+    so Gradle reports the test task UP-TO-DATE unless the command asks it to run again."""
+    try:
+        argv = shlex.split(command)
+    except ValueError:
+        return False
+    programs = [executable_name(part) for part in argv]
+    return (any(name in ('gradle', 'gradlew', 'gradlew.bat') for name in programs)
+            and not any(part in ('--rerun', '--rerun-tasks') for part in argv))
+
+
 def test_command_checked(command, runners=DEFAULT_TEST_RUNNERS):
     if not isinstance(command, str) or not command.strip() or re.search(r'[;&|`$<>\n\r\x00]', command):
         raise ValueError('Unsafe compound test command')

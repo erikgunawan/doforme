@@ -185,5 +185,42 @@ class TestReportEvidenceTests(unittest.TestCase):
         self.assertFalse(WF.test_report({'path': 'src/test-results.kt'}))
 
 
+class ReusedGradleResultTests(unittest.TestCase):
+    """compose-rich-editor #885, run after 0.35.4: Fix passed, but Test ran the same Gradle command with
+    the same inputs and Gradle reported desktopTest UP-TO-DATE, so no test ran in the Test stage."""
+    COMMAND = './gradlew :richeditor-compose:desktopTest --offline --no-daemon'
+    config = {'test_commands': [COMMAND]}
+    REUSED = ('> Task :richeditor-compose:compileTestKotlinDesktop UP-TO-DATE\n'
+              '> Task :richeditor-compose:desktopTest UP-TO-DATE\n\nBUILD SUCCESSFUL in 3s')
+
+    def gradle(self, ident, error, output):
+        return [call(ident, 'Bash', {'command': self.COMMAND}), result(ident, error, output)]
+
+    def test_test_stage_refuses_a_replayed_green_and_names_the_task(self):
+        with self.assertRaisesRegex(ValueError, r'reused an earlier result .*:richeditor-compose:desktopTest UP-TO-DATE.*--rerun'):
+            WF.validation_checked(self.gradle('a', False, self.REUSED), 'test', self.config)
+        cached = self.REUSED.replace('desktopTest UP-TO-DATE', 'desktopTest FROM-CACHE')
+        with self.assertRaisesRegex(ValueError, 'FROM-CACHE'):
+            WF.validation_checked(self.gradle('a', False, cached), 'test', self.config)
+
+    def test_a_real_run_counts_and_a_later_replay_is_ignored(self):
+        ran = '> Task :richeditor-compose:compileTestKotlinDesktop UP-TO-DATE\n> Task :richeditor-compose:desktopTest\n' + GREEN
+        evidence = WF.validation_checked(self.gradle('a', False, ran), 'test', self.config)
+        self.assertEqual(evidence[0]['reused_result'], [])
+        rows = (self.gradle('r', True, RED) + [call('w', 'Write', {'file_path': SOURCE, 'content': 'x'})]
+                + self.gradle('g', False, ran) + self.gradle('h', False, self.REUSED))
+        self.assertEqual(len(WF.validation_checked(rows, 'fix', self.config)), 3)
+
+    def test_setup_notes_a_gradle_command_without_rerun(self):
+        self.assertTrue(P.gradle_without_rerun(self.COMMAND))
+        for command in (self.COMMAND.replace('desktopTest', 'desktopTest --rerun'), 'gradle test --rerun-tasks',
+                        'python3 -m unittest'):
+            self.assertFalse(P.gradle_without_rerun(command), command)
+        import guided_workflow
+        notes = guided_workflow.rerun_notes([self.COMMAND, 'python3 -m unittest'])
+        self.assertEqual(len(notes), 1)
+        self.assertIn('--rerun right after the test task: ' + self.COMMAND, notes[0])
+
+
 if __name__ == '__main__':
     unittest.main()

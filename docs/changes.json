@@ -3225,6 +3225,138 @@
           "blob": "dc0a671b65c11acc63afbf5f6ead62099dff104e"
         }
       }
+    },
+    {
+      "id": "35b79b030b6f8a2663294eb404e8bbc73b9fce9a69f8de0d9e91749ec15e36ab",
+      "base_commit": "90a9a28673686012c08dbe43b6d6d527a3c90733",
+      "date": "2026-12-17",
+      "version": "0.35.5",
+      "summary": "Test refuses a Gradle run whose test task was UP-TO-DATE or FROM-CACHE and asks for --rerun; setup notes Gradle test commands without --rerun; Fix stops early when a planned test is outside its edit paths or test commands.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "7f7adb352bd07f97c0b127aa6fe9a5749d0361b0"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "e42c9fa12ba19ece0653664f5d64f35371153ebc"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "8629be66128560f3e8327de056ca7ae920d94bda"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "e8997be2626d627256f5bb35c274623898c16d82"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "7db4ec2197f5412c9407053a670cb12058e1e215"
+        },
+        "scripts/init_repo.py": {
+          "mode": "100644",
+          "blob": "37bfc435a4d108c8e7f25b8095da90fe6ebc39e1"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "308c8e64e5d8026fbc6aaa6d6e4dc95a26665afd"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "4ada656f225b00310e0afa527168d033f5f2dbbe"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "0be94bbf188b24690b9964db8671372afc6fdaaa"
+        },
+        "tests/test_build_outputs.py": {
+          "mode": "100644",
+          "blob": "c9b544c8dfee52960770cabf452aaa972eb2acad"
+        },
+        "tests/test_fix_order.py": {
+          "mode": "100644",
+          "blob": "0072b622fad05c2a641ab5b243935d48bf16b117"
+        }
+      }
+    },
+    {
+      "id": "2610a0b81d6abc12fd0413b2cad9add603c6b148b6e2da23eec54cd9af3bec15",
+      "base_commit": "e8e22fd77bdc47db4b2176fb49e6833e6790f70d",
+      "date": "2026-12-17",
+      "version": "0.35.5",
+      "summary": "The scope card also notes a Gradle test command without --rerun, since Fix and Test run the commands bound there.",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "79d7dab77dd43b9bcd0ce5ffee59e11f57e138d8"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "e65f776981d4ab16352a466deaa575b1c3a5f15e"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "962f43b105ef8a7369fef789794633398c9acd04"
+        },
+        "tests/test_fix_order.py": {
+          "mode": "100644",
+          "blob": "91fcca4be830e88cac8c312fcd75afb10e4da478"
+        }
+      }
+    },
+    {
+      "id": "3faf4ca00c76e249896294749c612754ddd594c17126c73be88b7c3b8f7db272",
+      "base_commit": "5d7e74b8ab6ff34c83acf43d52a5386d9cf894d3",
+      "date": "2026-12-17",
+      "version": "0.35.5",
+      "summary": "The fix prompt asks for new tests that compile on the unchanged source and for the red run to use the command that runs them.",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "57f2f4edcb17022f92647fa979a98359cc0e9372"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "587bf6505e951c44d4ea73111e3174755be7265e"
+        }
+      }
+    },
+    {
+      "id": "72ce06639d8534403d564e9b9496c28d8b21cc49a658dc14f6851eb315d89e54",
+      "base_commit": "4fc4728cd2a773aa4ecdc7543c499440096898aa",
+      "date": "2026-12-18",
+      "version": "0.35.5",
+      "summary": "Workers get their prompt on standard input, because Linux refuses one argument over 128 KiB and Review failed to start once the prior reports passed it.",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "9c6aa1e19a47fe8c5437e3f6979c2fa682dd8aad"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "26ac41ffb790c85ea3af3c34457cd57b32b4b5c2"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "dc68ad0bc1107b813bbc36f93df00cba23233d25"
+        },
+        "scripts/execution_runtime.py": {
+          "mode": "100644",
+          "blob": "bf96d945cc7c7ec9f8657e6ee7b2b91838ecc476"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "cf5226a8c4e41b5fad8a3e4b43fb02c2aca4fd53"
+        },
+        "tests/test_execution_runtime.py": {
+          "mode": "100644",
+          "blob": "e9e1039e87d8b7fe3b1fbbbddf15201a29c27ebc"
+        },
+        "tests/test_workflow.py": {
+          "mode": "100644",
+          "blob": "a5a4eac87fe6f5be247968abb00f7dc115935064"
+        }
+      }
     }
   ]
 }

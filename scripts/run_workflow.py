@@ -213,6 +213,8 @@ def saved_output(output):
 
 TEST_REPORT_FOLDERS = ('test-results', 'surefire-reports', 'failsafe-reports')
 REPORT_FAILURE = re.compile(r'<(failure|error)[\s>/]')
+# Gradle skips a test task whose inputs did not change and prints its earlier outcome instead of running it.
+REUSED_TEST_TASK = re.compile(r'^> Task (\S*?:)?(test|tests|\w*Test|\w*Tests) (UP-TO-DATE|FROM-CACHE)\s*$', re.M)
 ENVIRONMENT_ERROR = re.compile(r'ModuleNotFoundError|ImportError|ReferenceError|SyntaxError|TypeError|command not found|'
                                r'No such file|timed out|Compilation error|Compilation failed|Unresolved reference|'
                                r'^e: (file:|/|[A-Za-z]:)', re.I | re.M)
@@ -249,8 +251,10 @@ def validation_evidence(rows, config):
                 exit_code = int(code.group(1)) if code else 0 if not error else None
                 environment_error = bool(ENVIRONMENT_ERROR.search(output))
                 assertion_failure = error and exit_code is not None and exit_code > 0 and not environment_error and assertion_output(output)
+                reused = [' '.join(match.group(0).split()[2:]) for match in REUSED_TEST_TASK.finditer(output)]
                 evidence.append({'command': command, 'exit_code': exit_code, 'success': not error,
                                  'assertion_failure': assertion_failure, 'environment_error': environment_error,
+                                 'reused_result': reused,
                                  'output': output[:100000], 'output_truncated': len(output) > 100000})
             elif (part.get('type') == 'tool_result' and name in ('Read', 'Grep') and test_report(data) and evidence
                   and not part.get('is_error')):
@@ -272,8 +276,18 @@ def validation_checked(rows, stage, config, repo=None):
         return []
     evidence = validation_evidence(rows, config)
     outcomes = {command: [] for command in config['test_commands']}
+    reused = {}
     for item in evidence:
+        if item.get('reused_result') and item['success']:
+            # A passing run that only replayed an earlier outcome proves nothing about the code as it is now.
+            reused.setdefault(item['command'], item['reused_result'])
+            continue
         outcomes[item['command']].append(item)
+    missing = [command for command, items in outcomes.items() if not items and command in reused]
+    if missing:
+        raise ValueError('Gradle reused an earlier result instead of running the tests (' + ', '.join(reused[missing[0]])
+                         + '). Add --rerun right after the test task in test_commands, for example '
+                         './gradlew :module:desktopTest --rerun, then start a new run')
     if not outcomes or any(not items or not items[-1]['success'] or items[-1]['exit_code'] != 0 for items in outcomes.values()):
         raise ValueError('No actual final successful tool result for every authorized validation command')
     if stage == 'fix' and not any(item['assertion_failure'] for items in outcomes.values() for item in items[:-1]):
@@ -340,8 +354,13 @@ READ_DENIALS = tuple('Read(**/' + pattern + ')' for pattern in (
 PATH_GUARD_TOOLS = 'Read|Glob|Grep|Edit|MultiEdit|Write|NotebookEdit|NotebookRead'
 
 
-FIX_ORDER = ('\nFix order, enforced by the host: (1) edit only the test files among the authorized edit '
-             'paths; (2) run an authorized test command on the unchanged source and observe an assertion failure '
+FIX_ORDER = ('\nBefore editing, check that the authorized edit paths and test commands can hold and run a test '
+             'for every AC and V check the plan lists. If a planned test needs a file outside the edit paths, or '
+             'a test the authorized commands do not run, stop blocked and name that path or test before any edit. '
+             'Fix order, enforced by the host: (1) edit only the test files among the authorized edit '
+             'paths, written against code that already exists so they compile on the unchanged source (a compile '
+             'error is not a red run); (2) run the authorized test command that runs those tests on the unchanged '
+             'source and observe an assertion failure '
              'caused by the bug; (3) only then edit source files; (4) run the authorized test commands again. '
              'Until step 2 has run, the doforme order guard refuses source edits: that refusal is the one denial '
              'after which you continue, by running the test command. When a run\'s output does not name the failing tests '
@@ -416,11 +435,12 @@ class ClaudeExecutor:
             return self.run(stage, repo, prompt, config, denials, tools, gate)
 
     def run(self, stage, repo, prompt, config, denials, tools, gate):
-        command = ['claude', '-p', prompt, '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN), gate)), '--allowedTools', *tools]
+        command = ['claude', '-p', '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN), gate)), '--allowedTools', *tools]
         environment = model_environment()
         try:
+            # The prompt carries every prior report; on Linux one argument may not pass 128 KiB, so it goes on stdin.
             executed = run_process(command, cwd=repo, env=environment,
-                                   timeout_seconds=config['timeout_seconds'])
+                                   timeout_seconds=config['timeout_seconds'], input_text=prompt)
         except ExecutionError as error:
             self.last_trace = []
             if error.partial_result is not None:

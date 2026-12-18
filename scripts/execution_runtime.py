@@ -3,8 +3,10 @@ from dataclasses import dataclass
 import math
 import os
 import selectors
+import errno
 import signal
 import subprocess
+import threading
 import time
 
 from repo_policy import git_environment
@@ -25,6 +27,7 @@ class ExecutionError(ValueError):
         'invalid_options': 'Invalid bounded process options',
         'unsupported_platform': 'Bounded process execution currently requires POSIX',
         'start_failed': 'Process could not start; inspect the reviewed local executable',
+        'argument_too_long': 'Process could not start: an argument is longer than the system allows',
         'timeout': 'Process deadline exceeded; process group terminated; inspect partial edits',
         'cancelled': 'Process cancelled; process group terminated; inspect partial edits',
         'output_limit': 'Process output limit exceeded; process group terminated; inspect partial edits',
@@ -97,7 +100,7 @@ def _terminate_group(process, grace):
 
 
 def run_process(argv, *, cwd, env, timeout_seconds, output_limit_bytes=16_000_000,
-                termination_grace=.25, cancelled=None):
+                termination_grace=.25, cancelled=None, input_text=None):
     """Run shell=False with one combined stdout/stderr byte budget and deadline.
 
     Any deadline, cancellation or output overflow fails closed. No retries occur.
@@ -113,14 +116,30 @@ def run_process(argv, *, cwd, env, timeout_seconds, output_limit_bytes=16_000_00
             not math.isfinite(timeout_seconds) or timeout_seconds <= 0 or
             type(output_limit_bytes) is not int or not 1 <= output_limit_bytes <= 100_000_000 or
             isinstance(termination_grace, bool) or not isinstance(termination_grace, (int, float)) or
-            not math.isfinite(termination_grace) or not 0 <= termination_grace <= 5):
+            not math.isfinite(termination_grace) or not 0 <= termination_grace <= 5 or
+            (input_text is not None and not isinstance(input_text, str))):
         raise ExecutionError('invalid_options')
     try:
-        process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+        process = subprocess.Popen(argv, cwd=cwd, env=env,
+                                   stdin=subprocess.DEVNULL if input_text is None else subprocess.PIPE,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                    start_new_session=True, bufsize=0, close_fds=True)
-    except OSError:
-        raise ExecutionError('start_failed') from None
+    except OSError as error:
+        # Linux refuses one argument over 128 KiB (E2BIG); long text belongs on standard input.
+        raise ExecutionError('argument_too_long' if error.errno == errno.E2BIG else 'start_failed') from None
+    if input_text is not None:
+        def feed(stream=process.stdin, data=input_text.encode('utf-8')):
+            # A writer thread, so a child that writes before it has read all input cannot deadlock us.
+            try:
+                stream.write(data)
+            except (BrokenPipeError, OSError, ValueError):
+                pass
+            finally:
+                try:
+                    stream.close()
+                except OSError:
+                    pass
+        threading.Thread(target=feed, daemon=True).start()
     streams = {'stdout': bytearray(), 'stderr': bytearray()}
     captured = 0
     selector = selectors.DefaultSelector()

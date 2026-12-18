@@ -49,6 +49,25 @@ class ExecutionRuntimeTests(unittest.TestCase):
             os.kill(pid, signal.SIGKILL)  # Fixture-only emergency cleanup on regression.
             self.fail('Child process survived bounded invocation cleanup')
 
+    def test_long_input_goes_on_stdin_and_an_overlong_argument_is_named(self):
+        # compose-rich-editor #885, session-10: the review prompt held every prior report, past
+        # Linux's 128 KiB limit for one argument, and Review failed twice with start_failed.
+        text = 'r' * 300_000 + '\u00e9'
+        result = self.run_python("import sys; data = sys.stdin.read(); print(len(data), data[-1] == '\\u00e9')",
+                                 input_text=text)
+        self.assertEqual(result.stdout, '300001 True\n')
+        if sys.platform.startswith('linux'):
+            with self.assertRaises(ExecutionError) as caught:
+                run_process([sys.executable, '-c', 'pass', text], cwd=self.cwd, env={}, timeout_seconds=3)
+            self.assertEqual(caught.exception.reason, 'argument_too_long')
+        with self.assertRaises(ExecutionError) as caught:
+            run_process([sys.executable, '-c', 'pass'], cwd=self.cwd, env={}, timeout_seconds=3, input_text=b'x')
+        self.assertEqual(caught.exception.reason, 'invalid_options')
+
+    def test_a_child_that_exits_without_reading_its_input_is_not_an_error(self):
+        result = self.run_python("print('done')", input_text='x' * 1_000_000)
+        self.assertEqual((result.returncode, result.stdout), (0, 'done\n'))
+
     def test_stdout_stderr_and_nonzero_exit_are_data(self):
         result = self.run_python("import sys; print('out'); print('err',file=sys.stderr); sys.exit(7)")
         self.assertEqual(result.returncode, 7)

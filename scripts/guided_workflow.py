@@ -10,7 +10,7 @@ import sys
 
 from init_repo import inspection, repository_root
 import plugin_version
-from repo_policy import build_outputs_checked, changed_names, config_checked, git, safe_path
+from repo_policy import build_outputs_checked, changed_names, config_checked, git, gradle_without_rerun, safe_path
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
 from run_workflow import (PLUGIN, ORDER, compact, pipeline, policy_digest, snapshot,
                           status_checkpoint, checkpoint_results_checked, advance_reason)
@@ -253,6 +253,13 @@ def fingerprints(repo, requirements):
             for name in requirements}
 
 
+def rerun_notes(commands):
+    """One note for each Gradle test command that Test would replay from the fixer's run."""
+    return ['Gradle reports a test task UP-TO-DATE when Test runs it after Fix with the same inputs, '
+            'so Test cannot show the tests ran. Add --rerun right after the test task: ' + command
+            for command in commands if gradle_without_rerun(command)]
+
+
 def setup(repo, data, confirm=None):
     if (not isinstance(data, dict) or not {'requirements_text', 'test_commands'} <= set(data)
             or set(data) - {'requirements_text', 'test_commands', 'test_runners', 'build_output_dirs', 'timeout_seconds'}):
@@ -290,6 +297,9 @@ def setup(repo, data, confirm=None):
                 'before': before, 'profile': profile, 'requirements_text': text,
                 'writes': [PROFILE_PATH, REQUIREMENTS_PATH], 'execution': 'not_run',
                 'business_acceptance': 'not_evaluated'}
+    notes = rerun_notes(profile['test_commands'])
+    if notes:
+        proposal['notes'] = notes
     proposal['digest'] = digest(proposal)
     if confirm is None:
         return proposal
@@ -445,6 +455,9 @@ def scope(repo, issue, data, confirm=None, root=None):
                 'plan_digest': state['artifact_index']['plan']['digest'],
                 'session_digest': saved['digest'], 'execution': 'not_run',
                 'authorization': 'Fix and independent Test for these exact paths/commands only'}
+    notes = rerun_notes(config['test_commands'])
+    if notes:
+        proposal['notes'] = notes
     proposal['digest'] = digest(proposal)
     if confirm is None:
         return proposal

@@ -128,7 +128,11 @@ menu or ask for a repository first.
    suggestion lists `tracked_dirs_left_out`, say those folders stay checked
    because the repository tracks files in them. For Xcode,
    say that the tests need a Mac with Xcode; for Gradle, suggest `--offline
-   --no-daemon` after the owner has built once.
+   --no-daemon` after the owner has built once, and `--rerun` right after the
+   test task, because Test runs the same command after Fix and Gradle would
+   otherwise report the task UP-TO-DATE without running it. Show any setup
+   `notes` to the owner. Every planned test must sit in a reviewed edit path
+   and in a package the test commands run (each `--tests` filter counts).
    The text must include source excerpts, exact paths/locators, known versions,
    per-issue scope, unique S/R/AC IDs (AC1, AC2, ...), and the actual confirmation reference
    from this conversation (or explicit pending confirmation). Separate multiple

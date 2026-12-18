@@ -243,6 +243,16 @@ those reports right after it, before another test run, and they show a
 `<failure>` or `<error>` element. Maven's `surefire-reports` and
 `failsafe-reports` count the same way. Compile errors (`e: file:...`,
 `Unresolved reference`, `Compilation error`) are environment errors, not red.
+Gradle skips a test task whose inputs did not change and prints `UP-TO-DATE` or
+`FROM-CACHE`. Test runs the same command after Fix, so without `--rerun` right
+after the test task (`./gradlew :lib:desktopTest --rerun`) Gradle replays the
+fixer's result. A passing run that only replays a test task does not count, and
+Test stops with a message that names the task; the setup preview and the scope
+card note every Gradle test command without `--rerun` or `--rerun-tasks`.
+Workers get their prompt, with every prior report, on standard input, because
+Linux refuses one command-line argument over 128 KiB. "Process could not start:
+an argument is longer than the system allows" means a prompt still went as an
+argument.
 Independent test checks AC and actual tool results. Review checks content hashes,
 diff, and evidence without running tests. PR only prepares draft title/body;
 it does not create a remote PR or close an issue.

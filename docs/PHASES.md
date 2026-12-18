@@ -1130,3 +1130,48 @@ and the host judged red only from the command's own output.
 
 Validation: the offline suite (424 tests, 3 new in `tests/test_fix_order.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally.
+
+## Phase 46 — Gradle results that ran again, prompt on standard input (2026-12-17)
+
+The fifth Android run (compose-rich-editor #885, on 0.35.4) passed Fix for the
+first time: ten tests in a new test file, eight red on the old code and all
+green after the change. Test then stopped blocked. It ran the same Gradle
+command with the same inputs, Gradle reported `desktopTest UP-TO-DATE`, and the
+tester rightly refused a green it had not seen run. The tester also found AC6,
+AC10, AC12 and V13 without tests; V13 needed a test file outside the edit
+paths, in a package the command's `--tests` filter does not run.
+
+- `validation_evidence` records each test task Gradle reports `UP-TO-DATE` or
+  `FROM-CACHE`. A passing run that only replays a test task is left out; when a
+  command has no other run, the stage stops with "Gradle reused an earlier
+  result instead of running the tests (...)" and asks for `--rerun`. A later
+  replay after a real green run in Fix changes nothing.
+- Setup previews and the scope card carry a note for each Gradle test command without `--rerun`
+  or `--rerun-tasks`; the Gradle example from inspection now has `--rerun`.
+- The fix prompt asks the worker to check, before editing, that the edit paths
+  and test commands can hold and run a test for every planned AC and V, and to
+  stop blocked with the missing path or test.
+- The fix prompt also asks for new tests that compile on the unchanged source,
+  because a compile error is an environment error and leaves no red run, and
+  for the red run to use the command that runs those tests (another command,
+  such as an API check, also lifts the order guard but shows nothing red).
+
+The sixth run (session-10, still on 0.35.4) passed Fix and Test and then failed
+Review twice with "Process could not start; inspect the reviewed local
+executable". The worker prompt went to `claude -p` as one argument and held
+every prior report; the Test report's host-verified snapshot lists every file
+of the repository (about 100,000 bytes for compose-rich-editor's 557 files).
+Linux refuses a single argument over 128 KiB, so `Popen` raised `E2BIG` and the
+host reported it as a start failure. macOS has no such limit, which is why CI
+and earlier repositories never showed it.
+
+- `ClaudeExecutor` sends the prompt on standard input; `claude -p` reads it from
+  there when no prompt argument is given.
+- `run_process` takes `input_text`, written from a separate thread so a child
+  that writes before it reads all input cannot block the host.
+- An `E2BIG` start failure now says that an argument is longer than the system
+  allows. The Antigravity runtime still passes its prompt as an argument.
+
+Validation: the offline suite (429 tests, 3 new in `tests/test_fix_order.py` and 2 in
+`tests/test_execution_runtime.py`), `check_plugin.py` and `update_docs.py --check`
+passed locally.
