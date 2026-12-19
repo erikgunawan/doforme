@@ -245,9 +245,19 @@ Later steps can reuse that exact scope in the same conversation, not widen it.
 
 For /endtoend ISSUE, start with read-only preparation. With no reviewed mutation
 scope, the helper runs only through Plan and pauses. Read the plan, obtain the
-concrete scope approval as above, then run endtoend again to finish. If any gate
+concrete scope approval as above, then run `run --stage endtoend` again: it runs
+Fix, Test, Review and the PR draft in one go. Never step an /endtoend request
+through single stages (fix, then test, then review) or ask the user to type those
+commands; a single-stage run is only for a user who asked for that stage. If any gate
 blocks, explain the evidence gap and one next decision. Never label incomplete
 coverage, model assertions, missing browser checks, or import errors as passed.
+
+When Review asks for changes in files outside the approved scope, show its
+findings and offer a wider scope card that keeps every approved path and command
+and adds what the findings need. After the user's answer, the scope action records
+it in the same session: the earlier Fix, Test and Review stay as inputs, the edits
+stay in the tree, and `run --stage endtoend` runs Fix, Test, Review and PR again
+without repeating Analyze and Plan. Scope may grow this way three times.
 
 For /status ISSUE, show the saved status/report paths, freshness and next step;
 no model execution. For short /doctor, use the repository-only doctor action and explain local blockers;
@@ -272,13 +282,16 @@ Do not infer confirmation from technically consistent code or from a committed
 empty template. Do not repeatedly ask an already-recorded, still-applicable owner
 confirmation just because a new stage was invoked.
 
-When Analyze or Plan raise questions only the owner can answer, read both reports
+When Analyze or Plan raise questions only the owner can answer, including an
+Analyze that stopped because proposed AC are not yet confirmed, read the reports
 and ask every open question together, so one round of answers covers them. Record
 the owner's own answers, in their words, with `answer --repo <root> --issue
 <selector> --data-json '{"owner_answers": ["..."]}'` as a preview, then the same
 call with --confirm <digest>: their reply is the authorization, so do not ask again.
-The analysis stays and Plan runs again in the same session with the answers; run
-`run --stage plan` next. Answers go in before scope only. They never grant
+Plan runs again in the same session with the answers; a blocked Analyze runs
+again too. Then continue the command the user started: for /endtoend, `run --stage
+endtoend`. Use answers rather than editing requirements.md during a run, which
+makes the session stale. Answers go in before scope only. They never grant
 permission, and they do not change requirement files; offer to record them in
 .doforme/requirements.md after the run, which needs a new session only if the
 owner wants to rerun with the changed file.

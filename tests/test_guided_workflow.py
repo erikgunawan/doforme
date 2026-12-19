@@ -288,6 +288,58 @@ class GuidedTests(unittest.TestCase):
                 preview = G.answer(self.repo, self.issue, bad, root=self.root)
                 G.answer(self.repo, self.issue, bad, preview['digest'], self.root)
 
+    def test_answers_after_a_blocked_analysis_rerun_it_in_the_same_session(self):
+        self.prepare()
+        def blocked(stage, repo, prompt, config):
+            result, rows = self.executor(stage, repo, prompt, config)
+            result.update(status='blocked', requirements_status='needs_information')
+            return result, rows
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        self.assertEqual(G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root, executor=blocked)['status'], 'blocked')
+        folder = G.session(self.repo, self.issue, self.root)[0]
+        data = {'owner_answers': ['AC1 to AC4 apply.']}
+        preview = G.answer(self.repo, self.issue, data, root=self.root)
+        self.assertEqual((preview['next_stage'], preview['kept']), ('analyze', []))
+        saved = G.answer(self.repo, self.issue, data, preview['digest'], self.root)
+        self.assertIn('endtoend runs Analyze and Plan again', saved['next_action'])
+        self.assertEqual(self.step('endtoend')['status'], 'paused')
+        self.assertEqual(self.calls, ['analyze', 'analyze', 'plan'])
+        self.assertEqual(G.session(self.repo, self.issue, self.root)[0], folder)
+
+    def test_scope_grows_after_a_review_that_asked_for_changes(self):
+        (self.repo / 'helper.py').write_text('helper\n')
+        self.commit()
+        self.prepare(); self.step('endtoend')
+        saved = self.approve_scope()
+        self.assertIn('endtoend runs Fix, Test, Review and the PR draft', saved['next_action'])
+        prompts = {}
+        def changes(stage, repo, prompt, config):
+            result, rows = self.executor(stage, repo, prompt, config)
+            prompts.setdefault(stage, []).append(prompt)
+            if stage == 'review' and len(prompts['review']) == 1:
+                result['verdict'] = 'changes_requested'
+                result['report'] = 'F1: helper.py also needs the change'
+            return result, rows
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        result = G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root, executor=changes)
+        self.assertEqual(result['status'], 'blocked')
+        narrower = {'edit_paths': ['helper.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}
+        with self.assertRaisesRegex(ValueError, 'can only grow'):
+            G.scope(self.repo, self.issue, narrower, root=self.root)
+        wider = {**narrower, 'edit_paths': ['source.py', 'helper.py']}
+        preview = G.scope(self.repo, self.issue, wider, root=self.root)
+        self.assertEqual(preview['after_review']['added_edit_paths'], ['helper.py'])
+        G.scope(self.repo, self.issue, wider, preview['digest'], self.root)
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        result = G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root, executor=changes)
+        self.assertEqual(result['status'], 'complete')
+        self.assertEqual(self.calls, ['analyze', 'plan', 'fix', 'test', 'review', 'fix', 'test', 'review', 'pr'])
+        self.assertIn('F1: helper.py also needs the change', prompts['fix'][1])
+        self.assertIn('earlier_rounds', prompts['fix'][1])
+        self.assertNotIn('earlier_rounds', prompts['fix'][0])
+        with self.assertRaisesRegex(ValueError, 'after a review that asked for changes'):
+            G.scope(self.repo, self.issue, wider, root=self.root)
+
     def test_gradle_without_rerun_is_refused_before_analysis(self):
         (self.repo / '.doforme').mkdir()
         profile = {'profile_version': 1, 'requirements': ['requirements.md'], 'test_runners': ['./gradlew'],

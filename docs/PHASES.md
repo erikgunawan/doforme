@@ -1220,3 +1220,36 @@ Changes:
 Validation: the offline suite (437 tests, 6 new in `tests/test_fix_order.py` and 4 in
 `tests/test_guided_workflow.py`), `check_plugin.py` and `update_docs.py --check`
 passed locally.
+
+## Phase 48 — Answers after a blocked Analyze, scope after Review (2026-12-19)
+
+The first run on 0.35.6 (compose-rich-editor #886, font-family) passed Review in
+its fourth session. Three things forced the extra sessions or steps:
+
+- Analyze stopped because the proposed AC were not yet confirmed. `answer` only
+  took answers after a finished Analyze, so the owner's answers went into
+  `.doforme/requirements.md` and a new session repeated Analyze.
+- Review asked for changes in `RichTextState.kt`, outside the approved scope.
+  Scope only took a paused plan, so the fix was committed and a new session
+  repeated Analyze and Plan.
+- After the scope card, the helper's next step was `/doforme:fix`, so the
+  coordinator ran each stage on its own and asked the owner to type
+  `/doforme:test` and `/doforme:review`.
+
+Changes:
+
+- `answer` also takes answers after an Analyze that stopped; Analyze and Plan run
+  again in the same session, each with one more attempt per round.
+- `scope` also takes a wider scope after a round whose review asked for changes,
+  when every earlier stage passed and nothing needs manual recovery. The new
+  scope keeps every approved edit path, test command and artifact path. Fix,
+  Test and Review move to `earlier_rounds` in the checkpoint, the edits stay in
+  the tree, and the next Fix, Test and Review get those reports in their context
+  with a prompt line saying they are inputs, not evidence. Each round gives those
+  stages one more attempt, up to three rounds.
+- The next-step hints of `scope` and `answer` tell the coordinator to continue
+  the command the user started, and the guided skill says never to step an
+  /endtoend request through single stages.
+
+Validation: the offline suite (439 tests, 2 new in `tests/test_guided_workflow.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally.
