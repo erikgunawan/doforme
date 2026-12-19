@@ -255,7 +255,12 @@ names the file. Add a command to the scope that runs it; scope takes extra test
 commands, so no new session is needed.
 When Analyze or Plan ask the owner something, the guided `answer` action records
 the owner's answers in the session and sets Plan to run again with them, keeping
-the analysis. Answers go in before scope, at most five rounds, and grant nothing.
+the analysis; an Analyze that stopped for the owner's answers runs again too.
+Answers go in before scope, at most five rounds, and grant nothing. When Review
+asks for changes, scope can grow in the same session, keeping every approved path
+and command: Fix, Test, Review and PR run again with the earlier reports as inputs,
+at most three times. After scope, `/doforme:endtoend` continues through PR on its
+own instead of pointing to `/doforme:fix`.
 A worker whose last answer is not its JSON result fails with "Model stage ended
 without a JSON result", the parser's reason and the first 160 characters of that
 answer.

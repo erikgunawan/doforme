@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-20 — v0.35.7
+
+The owner's answers also rerun an Analyze that stopped for them, in the same session; scope can grow after a review that asked for changes, rerunning Fix, Test, Review and PR without Analyze and Plan; after the scope card, endtoend continues through PR instead of pointing to /doforme:fix.
+
+Change ID: `f5ce9c5e7177`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/guided_workflow.py`, `scripts/run_workflow.py`, `skills/guided-workflow/SKILL.md`, `tests/test_guided_workflow.py`.
+
 ## 2026-12-19 — v0.35.6
 
 Setup, prepare and scope refuse Gradle test commands without --rerun; scope names a planned Kotlin or Java test no command runs; the owner's answers rerun Plan in the same session; a worker answer that is not JSON shows how it began; the first confirmation before read-only Analyze and Plan is gone.

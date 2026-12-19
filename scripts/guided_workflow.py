@@ -433,11 +433,19 @@ def scope(repo, issue, data, confirm=None, root=None):
     store = Checkpoints(folder / 'run', resume=True)
     state = store.load()
     current = status_checkpoint(repo, store.root)
-    if not current['fresh'] or state['status'] != 'paused' or set(state['results']) != {'analyze', 'plan'}:
-        raise ValueError('Review scope only after a fresh paused analysis and plan, before any fix')
-    if any(advance_reason(name, value) for name, value in state['results'].items()):
+    after_review = review_asked_for_changes(state)
+    if not current['fresh'] or not after_review and (state['status'] != 'paused' or set(state['results']) != {'analyze', 'plan'}):
+        raise ValueError('Review scope after a fresh paused analysis and plan, before any fix, or after a review '
+                         'that asked for changes')
+    if any(advance_reason(name, state['results'][name]) for name in ('analyze', 'plan')):
         raise ValueError('Analysis/plan gates have not passed')
     config = config_checked(repo, {**saved['config'], **data})
+    if after_review:
+        old = saved['config']
+        if any(not set(old[key]) <= set(config[key]) for key in ('edit_paths', 'test_commands', 'artifact_paths')):
+            raise ValueError('After a review the scope can only grow: keep every approved path and test command')
+        if state.get('review_rounds', 0) >= 3:
+            raise ValueError('Scope was widened after review three times; prepare a new run')
     for name in config['edit_paths'] + config['artifact_paths']:
         if name == saved['config']['issue_ref'] or any(p.startswith('.') for p in Path(name).parts):
             raise ValueError('Issue inputs and hidden configuration cannot be edit scope')
@@ -454,6 +462,10 @@ def scope(repo, issue, data, confirm=None, root=None):
                 'plan_digest': state['artifact_index']['plan']['digest'],
                 'session_digest': saved['digest'], 'execution': 'not_run',
                 'authorization': 'Fix and independent Test for these exact paths/commands only'}
+    if after_review:
+        proposal['after_review'] = {'added_edit_paths': sorted(set(config['edit_paths']) - set(saved['config']['edit_paths'])),
+                                    'added_test_commands': [c for c in config['test_commands'] if c not in saved['config']['test_commands']],
+                                    'reruns': ['fix', 'test', 'review', 'pr'], 'kept': ['analyze', 'plan']}
     proposal['digest'] = digest(proposal)
     if confirm is None:
         return proposal
@@ -470,17 +482,40 @@ def scope(repo, issue, data, confirm=None, root=None):
         latest['grants'] = {'allow_fix': True, 'allow_execution': True}
         latest['guided_approval'] = {'proposal_digest': confirm, 'plan_digest': proposal['plan_digest'],
                                     'identity': 'caller_attested_not_authenticated'}
+        if after_review:
+            # The earlier round's edits stay in the tree; its reports become inputs for the next round.
+            latest.setdefault('earlier_rounds', []).append(
+                {stage: latest['results'][stage]['report'] for stage in ('fix', 'test', 'review')})
+            for stage in ('fix', 'test', 'review', 'pr'):
+                latest['results'].pop(stage, None)
+                latest['artifact_index'].pop(stage, None)
+                latest.setdefault('validation_artifacts', {}).pop(stage, None)
+            latest['review_rounds'] = latest.get('review_rounds', 0) + 1
+            latest.update(status='paused', reason='Scope widened after review; Fix runs again', paused_after='plan')
         # A partial I/O failure leaves a mismatch which normal readers reject.
         write_json(store.root / 'input.json', config)
         write_json(folder / 'session.json', saved)
         store.save(latest)
     return {'status': 'scope_saved', 'config': config, 'execution': 'not_run',
-            'next_action': '/doforme:fix ' + issue}
+            'next_action': CONTINUE + 'endtoend runs Fix, Test, Review and the PR draft; /doforme:fix ' + issue
+                           + ' stops after Fix'}
+
+
+CONTINUE = 'Continue the command the user started, never stepping through single stages unasked: '
+
+
+def review_asked_for_changes(state):
+    """A finished round whose review asked for changes: the only point where scope may grow."""
+    results = state.get('results', {})
+    return (state.get('status') == 'blocked' and set(results) == {'analyze', 'plan', 'fix', 'test', 'review'}
+            and results['review'].get('status') == 'complete' and bool(advance_reason('review', results['review']))
+            and all(not advance_reason(stage, results[stage]) for stage in ('analyze', 'plan', 'fix', 'test'))
+            and not state.get('requires_manual_recovery'))
 
 
 def answer(repo, issue, data, confirm=None, root=None):
-    """Record the owner's answers to questions Analyze or Plan raised, in the same session, and
-    set Plan to run again with them. Analysis stays; nothing in the checkout changes."""
+    """Record the owner's answers to questions Analyze or Plan raised, in the same session. Plan runs
+    again with them; a blocked Analyze runs again too. Nothing in the checkout changes."""
     folder, saved = session(repo, issue, root)
     if not isinstance(data, dict) or set(data) != {'owner_answers'} or not isinstance(data['owner_answers'], list) or not data['owner_answers']:
         raise ValueError('Give owner_answers: the owner\'s own answers, one text each')
@@ -489,15 +524,16 @@ def answer(repo, issue, data, confirm=None, root=None):
     current = status_checkpoint(repo, store.root)
     results = state['results']
     if (not current['fresh'] or state['status'] not in ('paused', 'blocked') or not {'analyze'} <= set(results) <= {'analyze', 'plan'}
-            or results['analyze'].get('status') != 'complete' or state.get('grants', {}).get('allow_fix')
-            or state.get('owner_answer_rounds', 0) >= 5):
+            or state.get('grants', {}).get('allow_fix') or state.get('owner_answer_rounds', 0) >= 5):
         raise ValueError('Answers go in after Analyze or Plan and before scope, at most five times; '
                          'for anything else prepare a new run')
+    # An analysis that stopped for the owner's answers runs again; a finished one is kept for Plan.
+    rerun = ['analyze', 'plan'] if advance_reason('analyze', results['analyze']) else ['plan']
     previous = saved['config'].get('owner_answers', [])
     config = config_checked(repo, {**saved['config'], 'owner_answers': previous + data['owner_answers']})
     proposal = {'action': 'answer', 'repository': str(repo), 'owner_answers': data['owner_answers'],
                 'recorded_before': previous, 'checkpoint_digest': digest(state), 'session_digest': saved['digest'],
-                'next_stage': 'plan', 'kept': ['analyze'], 'execution': 'not_run',
+                'next_stage': rerun[0], 'kept': [] if 'analyze' in rerun else ['analyze'], 'execution': 'not_run',
                 'identity': 'caller_attested_not_authenticated'}
     proposal['digest'] = digest(proposal)
     if confirm is None:
@@ -512,16 +548,20 @@ def answer(repo, issue, data, confirm=None, root=None):
         saved.pop('digest')
         saved['digest'] = digest(saved)
         latest['config_digest'] = digest(config)
-        latest['results'].pop('plan', None)
-        latest['artifact_index'].pop('plan', None)
+        for stage in rerun:
+            latest['results'].pop(stage, None)
+            latest['artifact_index'].pop(stage, None)
         # Each answer round grants Plan one more attempt; earlier plan reports stay in history.
         latest['owner_answer_rounds'] = latest.get('owner_answer_rounds', 0) + 1
-        latest.update(status='paused', reason='Owner answered; Plan runs again', paused_after='analyze', stopped_stage=None)
+        latest.update(status='paused', reason='Owner answered; ' + rerun[0].capitalize() + ' runs again',
+                      paused_after='analyze' if rerun == ['plan'] else None, stopped_stage=None)
         write_json(store.root / 'input.json', config)
         write_json(folder / 'session.json', saved)
         store.save(latest)
     return {'status': 'answers_saved', 'owner_answers': config['owner_answers'], 'execution': 'not_run',
-            'next_action': '/doforme:plan ' + issue}
+            'next_stage': rerun[0],
+            'next_action': CONTINUE + 'endtoend runs ' + ' and '.join(s.capitalize() for s in rerun)
+                           + ' again and pauses after Plan; /doforme:' + rerun[0] + ' ' + issue + ' runs only that stage'}
 
 
 def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None, runtime='claude'):
