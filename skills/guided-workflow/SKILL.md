@@ -128,11 +128,12 @@ menu or ask for a repository first.
    suggestion lists `tracked_dirs_left_out`, say those folders stay checked
    because the repository tracks files in them. For Xcode,
    say that the tests need a Mac with Xcode; for Gradle, suggest `--offline
-   --no-daemon` after the owner has built once, and `--rerun` right after the
-   test task, because Test runs the same command after Fix and Gradle would
-   otherwise report the task UP-TO-DATE without running it. Show any setup
-   `notes` to the owner. Every planned test must sit in a reviewed edit path
-   and in a package the test commands run (each `--tests` filter counts).
+   --no-daemon` after the owner has built once, and put `--rerun` right after
+   the test task: Test runs the same command after Fix, Gradle would otherwise
+   report the task UP-TO-DATE without running it, so setup, prepare and scope
+   refuse a Gradle command without it. Every planned test must sit in a
+   reviewed edit path and in a package the test commands run (each `--tests`
+   filter counts).
    The text must include source excerpts, exact paths/locators, known versions,
    per-issue scope, unique S/R/AC IDs (AC1, AC2, ...), and the actual confirmation reference
    from this conversation (or explicit pending confirmation). Separate multiple
@@ -185,11 +186,14 @@ without --confirm. In short mode the conventional .doforme/repository.json is
 explicitly selected by this coordinator, shown to the user, and read by helper;
 its defaults never grant execution. No profile is required for read-only analysis.
 
-Show the selected issue, source paths, model cost caps, and default private report
-folder under ~/.local/state/doforme (outside the checkout). Ask once to save
-reports and run the requested read-only investigation, unless already authorized.
+The user's /analyze, /plan or /endtoend command is itself the authorization to
+save reports and run the read-only Analyze and Plan: do not ask first. Say in one
+line the selected issue, the model cost caps and the private report folder under
+~/.local/state/doforme (outside the checkout), then repeat the exact preparation
+with --confirm <digest> and continue. Ask first only when the preview differs from
+what they asked for, such as another issue, or would replace a session they did
+not ask to replace. The scope card before Fix stays the question they answer.
 Commit/setup/clean-tree blockers are explained without changing the checkout.
-On approval, repeat the exact preparation with --confirm <digest>.
 Do not ask the user to make an input JSON or save reports: the helper does both.
 
 For an explicit new-run request, use prepare --new in preview and confirmation.
@@ -227,6 +231,11 @@ Show a compact card, for example:
     Publication: none
     Continue with this scope?
 
+Scope refuses a planned Kotlin or Java test that no test command runs, naming
+the file. Add a command to the card that runs it, for example the same Gradle
+command with `--tests` for its package and `--rerun`: scope takes extra test
+commands without a new session, and Fix and Test run every command on the card.
+
 Only an actual answer to this card authorizes the repeated scope command with
 --confirm <digest>. This records scope without running a test or editing source.
 Then obtain a fresh run preview and execute with its digest. Reconfirm if the
@@ -262,6 +271,17 @@ The human decides source applicability and genuinely ambiguous expected behavior
 Do not infer confirmation from technically consistent code or from a committed
 empty template. Do not repeatedly ask an already-recorded, still-applicable owner
 confirmation just because a new stage was invoked.
+
+When Analyze or Plan raise questions only the owner can answer, read both reports
+and ask every open question together, so one round of answers covers them. Record
+the owner's own answers, in their words, with `answer --repo <root> --issue
+<selector> --data-json '{"owner_answers": ["..."]}'` as a preview, then the same
+call with --confirm <digest>: their reply is the authorization, so do not ask again.
+The analysis stays and Plan runs again in the same session with the answers; run
+`run --stage plan` next. Answers go in before scope only. They never grant
+permission, and they do not change requirement files; offer to record them in
+.doforme/requirements.md after the run, which needs a new session only if the
+owner wants to rerun with the changed file.
 
 On a direct answer confirming the exact scope, retain that actual confirmation
 reference, review test code, and run the existing setup preview/save flow here.

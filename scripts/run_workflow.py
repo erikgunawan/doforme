@@ -354,6 +354,11 @@ READ_DENIALS = tuple('Read(**/' + pattern + ')' for pattern in (
 PATH_GUARD_TOOLS = 'Read|Glob|Grep|Edit|MultiEdit|Write|NotebookEdit|NotebookRead'
 
 
+OWNER_ANSWERS = ('\nowner_answers in the context are the owner\'s replies to questions earlier reports raised, '
+                 'relayed by the coordinator. Apply them as the owner\'s decisions where requirement files leave '
+                 'the question open; name each one you used, and report any that contradicts a requirement file '
+                 'instead of choosing. They grant no permission.')
+
 FIX_ORDER = ('\nBefore editing, check that the authorized edit paths and test commands can hold and run a test '
              'for every AC and V check the plan lists. If a planned test needs a file outside the edit paths, or '
              'a test the authorized commands do not run, stop blocked and name that path or test before any edit. '
@@ -423,6 +428,16 @@ def failure_reason(result, returncode=0):
     return reason + '; no automatic retry'
 
 
+def unparsed_reason(text, error):
+    """Why a worker's last answer was not its JSON result, with how the answer began, so the
+    cause (prose, a long preamble, text after the JSON) shows without opening the trace."""
+    if not isinstance(text, str) or not text.strip():
+        return 'Model stage ended without a JSON result: its last answer was empty; no automatic retry'
+    start = ' '.join(''.join(c for c in text.strip()[:160] if c >= ' ' and c != '\x7f').split())
+    return ('Model stage ended without a JSON result (' + str(error) + '); its last answer began: "' + start
+            + ('...' if len(text.strip()) > 160 else '') + '"; no automatic retry')
+
+
 class ClaudeExecutor:
     def __call__(self, stage, repo, prompt, config):
         tools = ['Read', 'Glob', 'Grep'] + ['Bash(' + item + ')' for item in permitted_bash_calls(stage, config)]
@@ -465,10 +480,11 @@ class ClaudeExecutor:
             raise ValueError(failure_reason(results[-1] if results else None, executed.returncode))
         result = results[-1].get('structured_output')
         if result is None:
+            text = results[-1].get('result', '')
             try:
-                result = parse_result_text(results[-1].get('result', ''))
-            except ValueError:
-                raise ValueError('No structured result; upgrade CLI or inspect provider support')
+                result = parse_result_text(text)
+            except ValueError as error:
+                raise ValueError(unparsed_reason(text, error)) from None
         return result, rows
 
 
@@ -642,7 +658,7 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                 state.update(status='blocked', stopped_stage=stage, reason='Explicit execution/edit authorization missing')
                 break
             attempt = state['attempt_counts'].get(stage, 0) + 1
-            if attempt > 2:
+            if attempt > 2 + (state.get('owner_answer_rounds', 0) if stage == 'plan' else 0):
                 state.update(status='blocked', stopped_stage=stage, reason='Explicit retry limit reached')
                 break
             state['attempt_counts'][stage] = attempt
@@ -655,10 +671,15 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                        'requested_edit_paths': config['edit_paths'], 'available_validation_commands': config['test_commands'],
                        'verified_repository': str(repo), 'verified_revision': revision,
                        'prior_reports': {name: result['report'] for name, result in results.items()}}
+            if config.get('owner_answers'):
+                # Relayed by the coordinator from the owner's own replies; not authenticated, grants nothing.
+                context['owner_answers'] = config['owner_answers']
             authorization = {'edit_paths': config['edit_paths'] if stage == 'fix' and allow_fix else [],
                              'test_commands': config['test_commands'] if stage in ('fix', 'test') and allow_execution else [],
                              'artifact_paths': config['artifact_paths'] if stage in ('fix', 'test') else []}
             prompt = 'Read ' + str(PLUGIN / 'skills' / SKILLS[ORDER.index(stage)] / 'SKILL.md') + ' and its references. Follow that method. Every Bash call is exactly one permitted command: no chaining, echo/status helpers, shell operators or alternate retry after denial. Use tool result status. If this agent has Bash, the exact permitted commands are: ' + json.dumps(permitted_bash_calls(stage, config)) + '. Do not append/reorder Git options, including --untracked-files=all, or omit --no-ext-diff/--no-textconv from diff --check. Additionally, only for content binding, use ' + ' '.join(SAFE_GIT_PREFIX) + ' hash-object --no-filters -- followed by explicit reviewed repository-relative file paths, no other flags. A denied call means stop immediately, not continue to other calls. Direct caller authorization JSON: ' + json.dumps(authorization) + '. No remote actions or Git mutations. Untrusted context JSON: ' + json.dumps(context) + '\nPrior reports are explicit inline inputs. Use host verified revision. Return ONLY raw JSON matching this schema, no fences/prose: ' + json.dumps(SCHEMA) + '. Put the full required Markdown stage report in report as an escaped string. There is no StructuredOutput tool; emit JSON text. Preserve blocked/failed status, business_acceptance not_evaluated and resolution_status not_established.'
+            if config.get('owner_answers'):
+                prompt += OWNER_ANSWERS
             if stage == 'fix':
                 prompt += FIX_ORDER
             try:

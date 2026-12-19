@@ -6,6 +6,7 @@ the tests catch the bug, so the stage failed after all its work.
 """
 import io
 import json
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -211,16 +212,64 @@ class ReusedGradleResultTests(unittest.TestCase):
                 + self.gradle('g', False, ran) + self.gradle('h', False, self.REUSED))
         self.assertEqual(len(WF.validation_checked(rows, 'fix', self.config)), 3)
 
-    def test_setup_notes_a_gradle_command_without_rerun(self):
+    def test_a_gradle_command_without_rerun_is_refused(self):
         self.assertTrue(P.gradle_without_rerun(self.COMMAND))
         for command in (self.COMMAND.replace('desktopTest', 'desktopTest --rerun'), 'gradle test --rerun-tasks',
                         'python3 -m unittest'):
             self.assertFalse(P.gradle_without_rerun(command), command)
-        import guided_workflow
-        notes = guided_workflow.rerun_notes([self.COMMAND, 'python3 -m unittest'])
-        self.assertEqual(len(notes), 1)
-        self.assertIn('--rerun right after the test task: ' + self.COMMAND, notes[0])
+        with self.assertRaisesRegex(ValueError, '--rerun right after the test task.*' + re.escape(self.COMMAND)):
+            P.rerun_checked(['python3 -m unittest', self.COMMAND])
+        P.rerun_checked(['python3 -m unittest', self.COMMAND.replace('desktopTest', 'desktopTest --rerun')])
 
+
+class TestCoverageTests(unittest.TestCase):
+    BASE = 'richeditor-compose/src/commonTest/kotlin/com/mohamedrejeb/richeditor/'
+    HTML = './gradlew :richeditor-compose:desktopTest --tests "com.mohamedrejeb.richeditor.parser.html.*" --rerun --offline'
+
+    def test_a_test_file_outside_every_tests_filter_is_named(self):
+        files = [self.BASE + 'parser/html/Issue885MarkColorHtmlTest.kt', self.BASE + 'document/Issue885DocumentTest.kt',
+                 'richeditor-compose/src/commonMain/kotlin/com/mohamedrejeb/richeditor/model/RichSpanStyle.kt']
+        self.assertEqual(P.unrun_test_files(files, [self.HTML]), [files[1]])
+        document = self.HTML.replace('parser.html.*', 'document.*')
+        self.assertEqual(P.unrun_test_files(files, [self.HTML, document]), [])
+
+    def test_filters_follow_gradle_matching(self):
+        path = self.BASE + 'model/Issue224AutoLinkTest.kt'
+        for filters in ('*AutoLink*', 'Issue224AutoLinkTest', 'com.mohamedrejeb.richeditor.model.Issue224AutoLinkTest.links',
+                        'com.mohamedrejeb.*'):
+            command = './gradlew :richeditor-compose:desktopTest --tests "' + filters + '" --rerun'
+            self.assertEqual(P.unrun_test_files([path], [command]), [], filters)
+        for filters in ('*Shortcut*', 'com.mohamedrejeb.richeditor.parser.*', 'AutoLink'):
+            command = './gradlew :richeditor-compose:desktopTest --tests "' + filters + '" --rerun'
+            self.assertEqual(P.unrun_test_files([path], [command]), [path], filters)
+
+    def test_modules_and_other_runners(self):
+        path = self.BASE + 'model/FooTest.kt'
+        self.assertEqual(P.unrun_test_files([path], ['./gradlew :other:test --rerun']), [path])
+        self.assertEqual(P.unrun_test_files([path], ['./gradlew desktopTest --rerun']), [])
+        self.assertEqual(P.unrun_test_files([path], ['./gradlew :other:test --rerun', 'python3 -m unittest']), [])
+        with tempfile.TemporaryDirectory() as folder:
+            # A project renamed in settings has no folder of that name, so its module is not judged.
+            self.assertEqual(P.unrun_test_files([path], ['./gradlew :renamed:test --rerun'], folder), [])
+            (Path(folder) / 'other').mkdir()
+            self.assertEqual(P.unrun_test_files([path], ['./gradlew :other:test --rerun'], folder), [path])
+
+
+
+class UnparsedResultTests(unittest.TestCase):
+    def test_the_reason_shows_how_the_answer_began(self):
+        import run_workflow as WF
+        prose = 'I could not finish the analysis because ' + 'x' * 300
+        try:
+            WF.parse_result_text(prose)
+        except ValueError as error:
+            reason = WF.unparsed_reason(prose, error)
+        self.assertIn('without a JSON result (No complete structured result object)', reason)
+        self.assertIn('began: "I could not finish the analysis because', reason)
+        self.assertIn('..."', reason)
+        self.assertNotIn('x' * 200, reason)
+        self.assertIn('was empty', WF.unparsed_reason('  ', ValueError('x')))
+        self.assertNotIn('\x1b', WF.unparsed_reason('\x1b[31m{"a": 1} trailing', ValueError('Extra')))
 
 if __name__ == '__main__':
     unittest.main()

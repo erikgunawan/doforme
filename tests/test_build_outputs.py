@@ -124,11 +124,12 @@ class BuildOutputProfileTests(Fixture):
     def test_setup_preview_carries_build_output_folders(self):
         data = {'requirements_text': 'R1 synthetic', 'test_commands': ['./gradlew test --offline --no-daemon'],
                 'test_runners': ['./gradlew'], 'build_output_dirs': ['build', '.gradle', '.kotlin']}
+        with self.assertRaisesRegex(ValueError, 'needs --rerun right after the test task'):
+            G.setup(self.repo, data)
+        data['test_commands'] = ['./gradlew test --rerun --offline --no-daemon']
         proposal = G.setup(self.repo, data)
         self.assertEqual(proposal['profile']['build_output_dirs'], ['build', '.gradle', '.kotlin'])
-        self.assertIn('--rerun', proposal['notes'][0])
-        rerun = G.setup(self.repo, {**data, 'test_commands': ['./gradlew test --rerun --offline --no-daemon']})
-        self.assertNotIn('notes', rerun)
+        self.assertNotIn('notes', proposal)
         with self.assertRaisesRegex(ValueError, 'Invalid build output folder'):
             G.setup(self.repo, {**data, 'build_output_dirs': ['src/../..']})
 

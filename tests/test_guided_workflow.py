@@ -246,6 +246,74 @@ class GuidedTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'read-only'):
             G.scope(self.repo, self.issue, {**data, 'edit_paths': ['requirements.md']}, root=self.root)
 
+    def test_owner_answers_rerun_plan_in_the_same_session(self):
+        self.prepare(); self.step('endtoend')
+        self.assertEqual(self.calls, ['analyze', 'plan'])
+        folder, before = G.session(self.repo, self.issue, self.root)
+        data = {'owner_answers': ['Keep exact yellow spans as <mark>.']}
+        preview = G.answer(self.repo, self.issue, data, root=self.root)
+        self.assertEqual((preview['next_stage'], preview['execution']), ('plan', 'not_run'))
+        with self.assertRaisesRegex(ValueError, 'changed after preview'):
+            G.answer(self.repo, self.issue, {'owner_answers': ['Something else']}, preview['digest'], self.root)
+        saved = G.answer(self.repo, self.issue, data, preview['digest'], self.root)
+        self.assertEqual(saved['owner_answers'], data['owner_answers'])
+        self.assertEqual(G.session(self.repo, self.issue, self.root)[0], folder)
+        prompts = []
+        def executor(stage, repo, prompt, config):
+            prompts.append(prompt)
+            return self.executor(stage, repo, prompt, config)
+        proposal = G.run(self.repo, self.issue, 'plan', root=self.root)
+        result = G.run(self.repo, self.issue, 'plan', proposal['digest'], self.root, executor=executor)
+        self.assertEqual(result['status'], 'paused')
+        self.assertEqual(self.calls, ['analyze', 'plan', 'plan'])
+        self.assertIn('Keep exact yellow spans as <mark>.', prompts[0])
+        self.assertIn('They grant no permission', prompts[0])
+        # The answers carry on through scope to every later stage, and a second answer adds to them.
+        again = G.answer(self.repo, self.issue, {'owner_answers': ['Opaque colors as lowercase hex.']}, root=self.root)
+        self.assertEqual(again['recorded_before'], data['owner_answers'])
+        self.approve_scope()
+        self.assertEqual(G.session(self.repo, self.issue, self.root)[1]['config']['owner_answers'], data['owner_answers'])
+        with self.assertRaisesRegex(ValueError, 'before scope'):
+            G.answer(self.repo, self.issue, data, root=self.root)
+        self.assertEqual(self.step('endtoend')['status'], 'complete')
+
+    def test_owner_answers_need_an_analysis_and_bounded_text(self):
+        self.prepare()
+        with self.assertRaises((ValueError, OSError)):
+            G.answer(self.repo, self.issue, {'owner_answers': ['yes']}, root=self.root)
+        self.step('analyze')
+        for bad in ({}, {'owner_answers': []}, {'owner_answers': ['']}, {'owner_answers': ['x' * 4001]},
+                    {'owner_answers': ['ok'], 'edit_paths': ['source.py']}):
+            with self.assertRaises(ValueError, msg=bad):
+                preview = G.answer(self.repo, self.issue, bad, root=self.root)
+                G.answer(self.repo, self.issue, bad, preview['digest'], self.root)
+
+    def test_gradle_without_rerun_is_refused_before_analysis(self):
+        (self.repo / '.doforme').mkdir()
+        profile = {'profile_version': 1, 'requirements': ['requirements.md'], 'test_runners': ['./gradlew'],
+                   'test_commands': ['./gradlew test --offline']}
+        (self.repo / '.doforme/repository.json').write_text(json.dumps(profile))
+        self.commit()
+        with self.assertRaisesRegex(ValueError, 'needs --rerun'):
+            G.prepare(self.repo, self.issue, self.data, root=self.root)
+        profile['test_commands'] = ['./gradlew test --rerun --offline']
+        (self.repo / '.doforme/repository.json').write_text(json.dumps(profile))
+        self.commit()
+        self.assertIn('digest', G.prepare(self.repo, self.issue, self.data, root=self.root))
+        self.assertEqual(self.calls, [])
+
+    def test_scope_names_a_planned_test_that_no_command_runs(self):
+        self.prepare(); self.step('endtoend')
+        test = 'lib/src/commonTest/kotlin/com/example/document/DocumentTest.kt'
+        command = './gradlew :lib:desktopTest --tests "com.example.parser.*" --rerun'
+        (self.repo / 'lib').mkdir()
+        data = {'edit_paths': ['source.py', test], 'test_commands': [command], 'artifact_paths': []}
+        with patch.object(G, 'config_checked', side_effect=lambda repo, config: config):
+            with self.assertRaisesRegex(ValueError, 'No test command runs ' + test + '.*no new session'):
+                G.scope(self.repo, self.issue, data, root=self.root)
+            ok = {**data, 'test_commands': [command, command.replace('parser', 'document')]}
+            self.assertIn('digest', G.scope(self.repo, self.issue, ok, root=self.root))
+
     def test_changed_source_after_prepare_requires_fresh_run(self):
         self.prepare()
         (self.repo / 'source.py').write_text('changed outside run')

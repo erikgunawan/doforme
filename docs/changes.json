@@ -3357,6 +3357,59 @@
           "blob": "a5a4eac87fe6f5be247968abb00f7dc115935064"
         }
       }
+    },
+    {
+      "id": "e4b6e4922d19f1edd422bb31aec56a0b8302fe249dee43fec1071d6806fce989",
+      "base_commit": "366825aaf2cc0fc81be7662b7a1903b1965bfe61",
+      "date": "2026-12-19",
+      "version": "0.35.6",
+      "summary": "Setup, prepare and scope refuse Gradle test commands without --rerun; scope names a planned Kotlin or Java test no command runs; the owner's answers rerun Plan in the same session; a worker answer that is not JSON shows how it began; the first confirmation before read-only Analyze and Plan is gone.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "acca3d8d0505acea498bec5769a8d355a1f02a6c"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "1ff37da4572ea805a75f882238d75129e5631064"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "b8cb2a5341a3b221d94cc6bd3691c467b9ddac22"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "84aa926f2b93a919065c41c25e600d04d9a6c860"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "e548bb13b542c6017e6f2b301fdb3a7ef7158d44"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "229fb9ad3841fe95fe79edaa3c2b89f893c4dd92"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "4c6bfddbb02b7a30d84977d59f47302b72d44094"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "e3bccecb237ff5c6afe8ab39b720d7187e99ec63"
+        },
+        "tests/test_build_outputs.py": {
+          "mode": "100644",
+          "blob": "93f1cab0677cb7bc8b0d029b7ee0434309378b38"
+        },
+        "tests/test_fix_order.py": {
+          "mode": "100644",
+          "blob": "fe73613b1c0f49d3b86c14bed2e0857f24ee9260"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "996c9d1c57621823e299ebdd23976668143d8f23"
+        }
+      }
     }
   ]
 }

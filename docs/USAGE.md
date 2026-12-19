@@ -247,8 +247,18 @@ Gradle skips a test task whose inputs did not change and prints `UP-TO-DATE` or
 `FROM-CACHE`. Test runs the same command after Fix, so without `--rerun` right
 after the test task (`./gradlew :lib:desktopTest --rerun`) Gradle replays the
 fixer's result. A passing run that only replays a test task does not count, and
-Test stops with a message that names the task; the setup preview and the scope
-card note every Gradle test command without `--rerun` or `--rerun-tasks`.
+Test stops with a message that names the task. Setup, prepare and scope refuse a
+Gradle test command without `--rerun` or `--rerun-tasks`, before any model runs.
+Scope also refuses a Kotlin or Java test file in the edit paths that no test
+command runs, because its module or every `--tests` filter leaves it out, and
+names the file. Add a command to the scope that runs it; scope takes extra test
+commands, so no new session is needed.
+When Analyze or Plan ask the owner something, the guided `answer` action records
+the owner's answers in the session and sets Plan to run again with them, keeping
+the analysis. Answers go in before scope, at most five rounds, and grant nothing.
+A worker whose last answer is not its JSON result fails with "Model stage ended
+without a JSON result", the parser's reason and the first 160 characters of that
+answer.
 Workers get their prompt, with every prior report, on standard input, because
 Linux refuses one command-line argument over 128 KiB. "Process could not start:
 an argument is longer than the system allows" means a prompt still went as an
