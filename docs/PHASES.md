@@ -1175,3 +1175,48 @@ and earlier repositories never showed it.
 Validation: the offline suite (429 tests, 3 new in `tests/test_fix_order.py` and 2 in
 `tests/test_execution_runtime.py`), `check_plugin.py` and `update_docs.py --check`
 passed locally.
+
+## Phase 47 — Fewer new sessions per issue (2026-12-19)
+
+The Android run that passed (compose-rich-editor #885, session-5 on 0.35.5, a
+fresh Ubuntu install) went through Analyze, Plan, Fix with a red run first,
+Test with `--rerun` and a passing Review. It needed five sessions for one
+issue, and each new session repeated Analyze and Plan:
+
+- session-1 and session-3 ended with owner questions from Analyze and Plan; the
+  answers went into `.doforme/requirements.md`, which made the session stale.
+- session-2 stopped at Test because the test command had no `--rerun`, which the
+  setup preview and scope card had only noted.
+- session-4 stopped at Fix because a planned test sat in the `document` package
+  and the only command's `--tests` filter ran `parser.html`. The test command had
+  been added to `.doforme/repository.json`, although scope already takes extra
+  test commands.
+
+Changes:
+
+- `rerun_checked` refuses a Gradle test command without `--rerun` in setup,
+  prepare and scope, so the mistake stops before any model runs. The notes are
+  gone.
+- `unrun_test_files` names Kotlin or Java test files in the edit paths that no
+  Gradle test command runs, matching Gradle's `--tests` rules (`*`, capitalized
+  simple names, a trailing method) and the task's project path. A project whose
+  folder is not found, such as one renamed in settings, is not judged, and any
+  runner other than Gradle skips the check. Scope refuses such a file and says
+  to add a command to the scope.
+- The guided `answer` action records the owner's answers (`owner_answers`, up to
+  20 texts of 4,000 characters) in the active session after Analyze or Plan and
+  before scope. It keeps the analysis, drops the plan, and gives Plan one more
+  attempt per round, up to five rounds. Every later stage receives the answers
+  in its context, with a prompt line saying they are the owner's decisions where
+  requirement files leave a question open and grant no permission.
+- A worker answer that is not its JSON result now fails with the parser's reason
+  and the first 160 characters of the answer, instead of "No structured result;
+  upgrade CLI or inspect provider support". The old Ubuntu run's two Analyze
+  failures with that message never recurred, and their trace was lost.
+- The guided coordinator no longer asks before saving reports and running the
+  read-only Analyze and Plan: the user's command is that authorization. The scope
+  card before Fix stays the one question.
+
+Validation: the offline suite (437 tests, 6 new in `tests/test_fix_order.py` and 4 in
+`tests/test_guided_workflow.py`), `check_plugin.py` and `update_docs.py --check`
+passed locally.

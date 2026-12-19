@@ -10,7 +10,7 @@ import sys
 
 from init_repo import inspection, repository_root
 import plugin_version
-from repo_policy import build_outputs_checked, changed_names, config_checked, git, gradle_without_rerun, safe_path
+from repo_policy import build_outputs_checked, changed_names, config_checked, git, rerun_checked, safe_path, unrun_test_files
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
 from run_workflow import (PLUGIN, ORDER, compact, pipeline, policy_digest, snapshot,
                           status_checkpoint, checkpoint_results_checked, advance_reason)
@@ -253,13 +253,6 @@ def fingerprints(repo, requirements):
             for name in requirements}
 
 
-def rerun_notes(commands):
-    """One note for each Gradle test command that Test would replay from the fixer's run."""
-    return ['Gradle reports a test task UP-TO-DATE when Test runs it after Fix with the same inputs, '
-            'so Test cannot show the tests ran. Add --rerun right after the test task: ' + command
-            for command in commands if gradle_without_rerun(command)]
-
-
 def setup(repo, data, confirm=None):
     if (not isinstance(data, dict) or not {'requirements_text', 'test_commands'} <= set(data)
             or set(data) - {'requirements_text', 'test_commands', 'test_runners', 'build_output_dirs', 'timeout_seconds'}):
@@ -293,13 +286,11 @@ def setup(repo, data, confirm=None):
         raise ValueError('Unsupported existing profile version')
     for name in profile['requirements']:
         safe_path(repo, name)
+    rerun_checked(profile['test_commands'])
     proposal = {'action': 'setup', 'repository': str(repo), 'revision': git(repo, 'rev-parse', 'HEAD'),
                 'before': before, 'profile': profile, 'requirements_text': text,
                 'writes': [PROFILE_PATH, REQUIREMENTS_PATH], 'execution': 'not_run',
                 'business_acceptance': 'not_evaluated'}
-    notes = rerun_notes(profile['test_commands'])
-    if notes:
-        proposal['notes'] = notes
     proposal['digest'] = digest(proposal)
     if confirm is None:
         return proposal
@@ -338,6 +329,8 @@ def prepare(repo, issue, data, confirm=None, root=None, new=False):
     profile_path = safe_path(repo, PROFILE_PATH)
     profile = read_json(profile_path) if profile_path.is_file() else None
     config = compose(repo, profile, base) if profile else config_checked(repo, base)
+    # Refused here, before Analyze, rather than when Test finds Gradle replayed the fixer's run.
+    rerun_checked(config['test_commands'])
     protected = {PROFILE_PATH, REQUIREMENTS_PATH, source['local_path']}
     for name in config['edit_paths'] + config['artifact_paths']:
         if name in protected or any(part.startswith('.') for part in Path(name).parts):
@@ -450,14 +443,17 @@ def scope(repo, issue, data, confirm=None, root=None):
             raise ValueError('Issue inputs and hidden configuration cannot be edit scope')
     if not config['edit_paths'] or not config['test_commands']:
         raise ValueError('Exact planned files and reviewed test commands are required')
+    rerun_checked(config['test_commands'])
+    unrun = unrun_test_files(config['edit_paths'], config['test_commands'], repo)
+    if unrun:
+        raise ValueError('No test command runs ' + ', '.join(unrun) + '. Add a test command to this scope '
+                         'that runs it, for example the same Gradle command with --tests for its package, '
+                         'and keep --rerun. Scope takes extra test commands; no new session is needed')
     proposal = {'action': 'scope', 'config': config, 'repository': str(repo),
                 'checkpoint_digest': digest(state), 'workspace_digest': digest(snapshot(repo)),
                 'plan_digest': state['artifact_index']['plan']['digest'],
                 'session_digest': saved['digest'], 'execution': 'not_run',
                 'authorization': 'Fix and independent Test for these exact paths/commands only'}
-    notes = rerun_notes(config['test_commands'])
-    if notes:
-        proposal['notes'] = notes
     proposal['digest'] = digest(proposal)
     if confirm is None:
         return proposal
@@ -480,6 +476,52 @@ def scope(repo, issue, data, confirm=None, root=None):
         store.save(latest)
     return {'status': 'scope_saved', 'config': config, 'execution': 'not_run',
             'next_action': '/doforme:fix ' + issue}
+
+
+def answer(repo, issue, data, confirm=None, root=None):
+    """Record the owner's answers to questions Analyze or Plan raised, in the same session, and
+    set Plan to run again with them. Analysis stays; nothing in the checkout changes."""
+    folder, saved = session(repo, issue, root)
+    if not isinstance(data, dict) or set(data) != {'owner_answers'} or not isinstance(data['owner_answers'], list) or not data['owner_answers']:
+        raise ValueError('Give owner_answers: the owner\'s own answers, one text each')
+    store = Checkpoints(folder / 'run', resume=True)
+    state = store.load()
+    current = status_checkpoint(repo, store.root)
+    results = state['results']
+    if (not current['fresh'] or state['status'] not in ('paused', 'blocked') or not {'analyze'} <= set(results) <= {'analyze', 'plan'}
+            or results['analyze'].get('status') != 'complete' or state.get('grants', {}).get('allow_fix')
+            or state.get('owner_answer_rounds', 0) >= 5):
+        raise ValueError('Answers go in after Analyze or Plan and before scope, at most five times; '
+                         'for anything else prepare a new run')
+    previous = saved['config'].get('owner_answers', [])
+    config = config_checked(repo, {**saved['config'], 'owner_answers': previous + data['owner_answers']})
+    proposal = {'action': 'answer', 'repository': str(repo), 'owner_answers': data['owner_answers'],
+                'recorded_before': previous, 'checkpoint_digest': digest(state), 'session_digest': saved['digest'],
+                'next_stage': 'plan', 'kept': ['analyze'], 'execution': 'not_run',
+                'identity': 'caller_attested_not_authenticated'}
+    proposal['digest'] = digest(proposal)
+    if confirm is None:
+        return proposal
+    if confirm != proposal['digest']:
+        raise ValueError('Answers or state changed after preview; review again')
+    with store.locked():
+        latest = store.load()
+        if digest(latest) != proposal['checkpoint_digest']:
+            raise ValueError('Checkpoint changed during review')
+        saved['config'] = config
+        saved.pop('digest')
+        saved['digest'] = digest(saved)
+        latest['config_digest'] = digest(config)
+        latest['results'].pop('plan', None)
+        latest['artifact_index'].pop('plan', None)
+        # Each answer round grants Plan one more attempt; earlier plan reports stay in history.
+        latest['owner_answer_rounds'] = latest.get('owner_answer_rounds', 0) + 1
+        latest.update(status='paused', reason='Owner answered; Plan runs again', paused_after='analyze', stopped_stage=None)
+        write_json(store.root / 'input.json', config)
+        write_json(folder / 'session.json', saved)
+        store.save(latest)
+    return {'status': 'answers_saved', 'owner_answers': config['owner_answers'], 'execution': 'not_run',
+            'next_action': '/doforme:plan ' + issue}
 
 
 def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None, runtime='claude'):
@@ -570,7 +612,7 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('inspect', 'doctor', 'issues', 'sessions', 'setup', 'prepare', 'show', 'scope', 'run',
+    parser.add_argument('action', choices=('inspect', 'doctor', 'issues', 'sessions', 'setup', 'prepare', 'show', 'scope', 'answer', 'run',
                                            'version', 'update'))
     parser.add_argument('--repo')
     parser.add_argument('--issue')
@@ -616,6 +658,8 @@ def main():
                 result = prepare(repo, args.issue, data, args.confirm, args.storage, args.new)
             elif args.action == 'scope':
                 result = scope(repo, args.issue, data, args.confirm, args.storage)
+            elif args.action == 'answer':
+                result = answer(repo, args.issue, data, args.confirm, args.storage)
             elif args.action == 'show':
                 result = show(repo, args.issue, args.storage)
             else:

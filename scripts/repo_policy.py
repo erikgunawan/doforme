@@ -443,6 +443,95 @@ def gradle_without_rerun(command):
             and not any(part in ('--rerun', '--rerun-tasks') for part in argv))
 
 
+def rerun_checked(commands):
+    """Refuse a Gradle test command without --rerun: Test runs it again after Fix with the same inputs,
+    and Gradle would replay the earlier outcome instead of running the tests."""
+    for command in commands:
+        if gradle_without_rerun(command):
+            raise ValueError('Gradle test command needs --rerun right after the test task, because Test runs it '
+                             'again after Fix and Gradle would otherwise report it UP-TO-DATE without running '
+                             'the tests: ' + command)
+
+
+GRADLE_TEST_TASK = re.compile(r'^(:?[\w.-]+(:[\w.-]+)*:)?(test|tests|\w*Test|\w*Tests)$')
+
+
+def gradle_runs(command):
+    """The (module, filters) of each test task in a Gradle command, or None for another runner.
+    module is None for a task without a project path, which runs in every project."""
+    try:
+        argv = shlex.split(command)
+    except ValueError:
+        return None
+    start = next((i for i, part in enumerate(argv) if executable_name(part) in ('gradle', 'gradlew', 'gradlew.bat')), None)
+    if start is None:
+        return None
+    runs, index = [], start + 1
+    while index < len(argv):
+        part = argv[index]
+        if part == '--tests' and index + 1 < len(argv):
+            if runs:
+                runs[-1][1].append(argv[index + 1])
+            index += 2
+            continue
+        if part.startswith('--tests='):
+            if runs:
+                runs[-1][1].append(part.split('=', 1)[1])
+        elif not part.startswith('-') and GRADLE_TEST_TASK.match(part):
+            module = part.rsplit(':', 1)[0].strip(':') if ':' in part else None
+            runs.append((module, []))
+        index += 1
+    return runs
+
+
+def test_class(path):
+    """(module folder, fully qualified class) of a Kotlin or Java test file, or None."""
+    parts = path.split('/')
+    if not parts[-1].endswith(('.kt', '.java')) or 'src' not in parts:
+        return None
+    src = parts.index('src')
+    language = next((i for i in range(src + 2, len(parts) - 1) if parts[i] in ('kotlin', 'java')), None)
+    if language is None:
+        return None
+    name = '.'.join(parts[language + 1:-1] + [parts[-1].rsplit('.', 1)[0]])
+    return '/'.join(parts[:src]), name
+
+
+def filter_matches(pattern, name):
+    """Gradle --tests: * matches anything, a capitalized pattern matches the simple class name,
+    and a trailing .method still selects the class."""
+    candidates = [name.rsplit('.', 1)[-1]] if pattern[:1].isupper() else [name]
+    expression = '.*'.join(re.escape(piece) for piece in pattern.split('*'))
+    for candidate in candidates:
+        if re.fullmatch(expression, candidate):
+            return True
+        head = pattern.rsplit('.', 1)[0] if '.' in pattern else None
+        if head and '*' not in pattern.rsplit('.', 1)[1] and re.fullmatch('.*'.join(re.escape(p) for p in head.split('*')), candidate):
+            return True
+    return False
+
+
+def unrun_test_files(edit_paths, commands, repo=None):
+    """Kotlin or Java test files in the edit paths that no Gradle test command runs, because their
+    module or every --tests filter leaves them out. Empty when any command is not Gradle. A task
+    whose project folder is not found under repo (a renamed project) is taken to run every module."""
+    plans = [gradle_runs(command) for command in commands]
+    if not plans or any(plan is None for plan in plans):
+        return []
+    missing = []
+    for path in edit_paths:
+        found = test_class(path) if test_path(path) else None
+        if found is None:
+            continue
+        module, name = found
+        if not any((task_module is None or task_module.replace(':', '/') == module
+                    or (repo is not None and not (Path(repo) / task_module.replace(':', '/')).is_dir()))
+                   and (not filters or any(filter_matches(f, name) for f in filters))
+                   for plan in plans for task_module, filters in plan):
+            missing.append(path)
+    return missing
+
+
 def test_command_checked(command, runners=DEFAULT_TEST_RUNNERS):
     if not isinstance(command, str) or not command.strip() or re.search(r'[;&|`$<>\n\r\x00]', command):
         raise ValueError('Unsafe compound test command')
@@ -472,7 +561,7 @@ def test_command_checked(command, runners=DEFAULT_TEST_RUNNERS):
 
 def config_checked(repo, config, *, allow_existing_artifacts=False):
     expected = {'issue_ref', 'issue_text', 'requirements', 'edit_paths', 'test_commands', 'test_runners',
-                'artifact_paths', 'timeout_seconds', 'max_turns', 'max_budget_usd'}
+                'artifact_paths', 'timeout_seconds', 'max_turns', 'max_budget_usd', 'owner_answers'}
     if set(config) - expected or not isinstance(config.get('issue_text'), str) or not config['issue_text'].strip():
         raise ValueError('Config requires issue_text and only documented keys')
     if not isinstance(config.get('issue_ref'), str) or not config['issue_ref'].strip():
@@ -500,6 +589,11 @@ def config_checked(repo, config, *, allow_existing_artifacts=False):
         raise ValueError('Requirement sources must remain read-only')
     if set(config['edit_paths']) & set(config['artifact_paths']):
         raise ValueError('Edit scope and temporary artifacts must be distinct')
+    answers = config.get('owner_answers', [])
+    if (not isinstance(answers, list) or len(answers) > 20 or any(not isinstance(x, str) or not x.strip() or len(x) > 4000 for x in answers)):
+        raise ValueError('Owner answers must be up to 20 non-empty texts of at most 4000 characters')
+    if not answers:
+        config.pop('owner_answers', None)
     runners = config.setdefault('test_runners', list(DEFAULT_TEST_RUNNERS))
     if (not isinstance(runners, list) or not runners or any(not isinstance(x, str) for x in runners)
             or len(set(runners)) != len(runners)):

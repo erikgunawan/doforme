@@ -1,5 +1,13 @@
 # doforme roadmap status
 
+## Fewer new sessions per issue — v0.35.6
+
+Gradle test commands without `--rerun` are refused before any model runs, scope
+names a planned test that no command runs, the owner's answers to Analyze or
+Plan questions rerun Plan in the same session, and a worker answer that is not
+JSON shows how it began. The first confirmation before read-only Analyze and Plan
+is gone; the scope card stays. Phase 47 records the change.
+
 ## Gradle results that ran again — v0.35.5
 
 Test no longer accepts a Gradle run whose test task was UP-TO-DATE or

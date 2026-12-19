@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-19 — v0.35.6
+
+Setup, prepare and scope refuse Gradle test commands without --rerun; scope names a planned Kotlin or Java test no command runs; the owner's answers rerun Plan in the same session; a worker answer that is not JSON shows how it began; the first confirmation before read-only Analyze and Plan is gone.
+
+Change ID: `e4b6e4922d19`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/guided_workflow.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `skills/guided-workflow/SKILL.md`, `tests/test_build_outputs.py`, `tests/test_fix_order.py`, `tests/test_guided_workflow.py`.
+
 ## 2026-12-18 — v0.35.5
 
 Workers get their prompt on standard input, because Linux refuses one argument over 128 KiB and Review failed to start once the prior reports passed it.
