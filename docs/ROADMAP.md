@@ -1,5 +1,12 @@
 # doforme roadmap status
 
+## Answers after a blocked Analyze, scope after Review — v0.35.7
+
+The owner's answers also rerun a blocked Analyze in the same session, scope can
+grow after a review that asked for changes without repeating Analyze and Plan,
+and /doforme:endtoend continues through PR after the scope card. Phase 48
+records the change.
+
 ## Fewer new sessions per issue — v0.35.6
 
 Gradle test commands without `--rerun` are refused before any model runs, scope

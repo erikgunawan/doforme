@@ -3410,6 +3410,47 @@
           "blob": "996c9d1c57621823e299ebdd23976668143d8f23"
         }
       }
+    },
+    {
+      "id": "f5ce9c5e717759614d532ad6d3ef524058700ea21cd87d27328f0ca2ed27b262",
+      "base_commit": "c27fecda67fe805d45e19e6286c9743ee1324219",
+      "date": "2026-12-20",
+      "version": "0.35.7",
+      "summary": "The owner's answers also rerun an Analyze that stopped for them, in the same session; scope can grow after a review that asked for changes, rerunning Fix, Test, Review and PR without Analyze and Plan; after the scope card, endtoend continues through PR instead of pointing to /doforme:fix.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "25aa5c420bde8841246dc1eef54d376cd604f40e"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "abf4e933b6978418eb828b2fda414183cb2c9dab"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "a85a0a5d1766c00417cc2a1eed9227ad6a328ca4"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "f70f2fcfab518c97f51151a90ffc082b058511ee"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "134b470d6be6532e90056d954a2ffa7e0d3549bf"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "f762b560c9340b8c758dfac0c5d417d3b5022f25"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "b7a6abc00d827f712f3675f5b67de7d60def8a19"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "874657626f78433efd0db24b35dbdaa253c94c33"
+        }
+      }
     }
   ]
 }
