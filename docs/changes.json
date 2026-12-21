@@ -3451,6 +3451,51 @@
           "blob": "874657626f78433efd0db24b35dbdaa253c94c33"
         }
       }
+    },
+    {
+      "id": "2f552f23c3638f148f9ed3ce46e4c62811753e8b1d8ff83b1b7f1d7a910df892",
+      "base_commit": "6867e5c8895adce64532a494e9bf458ff65292c8",
+      "date": "2026-12-21",
+      "version": "0.35.8",
+      "summary": "A guided recover action puts back the files a stopped Fix or Test half changed and runs the stage again in the same session, optionally with higher limits; setup takes max_budget_usd and max_turns; init suggests a $3 cap per stage for compiled builds.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "92e8c63c08f4205bb9d9a517f43dc5d206eb0905"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "07010c2b3351ae45f2d1ff63713c7867743cdb69"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "9fb91fa14055afa305b030467d167d05bf5a9356"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "f9ae9421c92a85eba8e63f8b31717a2f101e2d19"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "09bed2c83697e0ba6b36c7c46bf54f1968e109c2"
+        },
+        "scripts/init_repo.py": {
+          "mode": "100644",
+          "blob": "579f5ece316b19fcf79feecb76736b66c403ed88"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "1754c237cb323bf056ae09a56a6a94f102d8b38e"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "9a669ba240ee7b09ab409ac2957793d83b32bc58"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "f6d6f7df45d5e39b45eca9e68c21f3ca57af5f1a"
+        }
+      }
     }
   ]
 }

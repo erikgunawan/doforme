@@ -1253,3 +1253,32 @@ Changes:
 
 Validation: the offline suite (439 tests, 2 new in `tests/test_guided_workflow.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally.
+
+## Phase 49 — Recovery after a stopped Fix, cost caps in setup (2026-12-21)
+
+The #886 replay on 0.35.7 (compose-rich-editor, font-family) stopped in Fix when
+the worker reached the $1 cap per stage. Five source files and a new test file
+were half edited; AC1 to AC6 passed and one AC7 test failed. The checkpoint was
+marked for manual recovery, so `--retry` is refused, but the coordinator offered
+it anyway, and the only way on was to revert by hand and prepare a new session,
+repeating Analyze and Plan. The cap could only be raised by editing
+`.doforme/repository.json` by hand, because setup did not take it.
+
+Changes:
+
+- The guided `recover` action takes a Fix or Test that stopped with
+  half-changed files. Every changed path must be in the approved edit or artifact
+  paths, HEAD and the plugin must be unchanged, and each file's stage-start
+  content must match HEAD. It puts those files back from HEAD, deletes files the
+  stage created, checks that the tree matches the stage start, and may raise the
+  session's `max_budget_usd`, `max_turns` or `timeout_seconds` within their
+  bounds. The stage then runs again in the same session with one more attempt,
+  at most twice.
+- Setup takes `max_turns` and `max_budget_usd` next to `timeout_seconds`.
+- Init's build-tool hints for Gradle, Maven, SwiftPM, Xcode and Cargo suggest
+  `max_budget_usd: 3`.
+- The guided skill offers `recover` instead of `--retry` for half-changed files,
+  and proposes the cost cap in setup as a cap, not a charge.
+
+Validation: the offline suite (442 tests, 3 new in `tests/test_guided_workflow.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally.

@@ -124,7 +124,10 @@ menu or ask for a repository first.
    and name that runner to the owner in the preview. When inspect returns
    `build_tool_suggestions` (Gradle, Maven, SwiftPM, Xcode, Cargo) and a reviewed
    command uses that tool, also propose its `build_output_dirs` so build output
-   does not stop Fix and Test, and name those folders in the preview. If a
+   does not stop Fix and Test, and name those folders in the preview. Propose its
+   `max_budget_usd` too (3 for builds that compile) and say it is a cap per model
+   stage, not a charge: every compile and test run costs tokens, and a $1 cap has
+   stopped a Kotlin Fix halfway. If a
    suggestion lists `tracked_dirs_left_out`, say those folders stay checked
    because the repository tracks files in them. For Xcode,
    say that the tests need a Mac with Xcode; for Gradle, suggest `--offline
@@ -209,7 +212,16 @@ preview. No --confirm means no model, source edits or tests. `needs_step` gives
 the next short command. Explain it in one sentence and offer to take that step;
 never silently execute all predecessors for an isolated /fix or /review request.
 `needs_retry_review` requires reading the stop reason, explaining recovery and
-explicit retry consent before adding --retry. Do not retry partial edits.
+explicit retry consent before adding --retry. Do not retry partial edits, and do
+not offer --retry for them: the helper refuses it. When Fix or Test stopped with
+half-changed files (for example on its cost cap or turn limit), offer `recover
+--repo <root> --issue <selector> --data-json '{}'` as a preview: it names the files
+it would put back from HEAD and the new files it would delete, and can raise
+`max_budget_usd`, `max_turns` or `timeout_seconds` for this session when the
+stop reason was a limit. Show those files and limits, and only the user's answer
+authorizes the same call with --confirm <digest>. Then continue the command they
+started; the session, Analyze and Plan are kept. Files outside the approved scope,
+or a stage-start content that HEAD does not hold, are for the user to review.
 
 When the preview is valid, use its digest only after direct authorization for
 that requested action. A direct /analyze or /plan request can authorize the

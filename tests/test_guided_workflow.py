@@ -340,6 +340,61 @@ class GuidedTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'after a review that asked for changes'):
             G.scope(self.repo, self.issue, wider, root=self.root)
 
+    def test_recover_puts_back_half_changed_files_and_reruns_fix(self):
+        self.prepare(); self.step('endtoend')
+        data = {'edit_paths': ['source.py', 'test_new.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}
+        p = G.scope(self.repo, self.issue, data, root=self.root)
+        G.scope(self.repo, self.issue, data, p['digest'], self.root)
+        def out_of_budget(stage, repo, prompt, config):
+            if stage == 'fix' and self.calls.count('fix') == 0:
+                self.calls.append(stage)
+                (repo / 'source.py').write_text('half done\n')
+                (repo / 'test_new.py').write_text('half test\n')
+                raise ValueError('Model stage stopped: cost cap reached; no automatic retry')
+            return self.executor(stage, repo, prompt, config)
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        result = G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root, executor=out_of_budget)
+        self.assertEqual(result['status'], 'failed')
+        with self.assertRaisesRegex(ValueError, 'Invalid bounded option'):
+            G.recover(self.repo, self.issue, {'max_budget_usd': 50}, root=self.root)
+        preview = G.recover(self.repo, self.issue, {'max_budget_usd': 3}, root=self.root)
+        self.assertEqual((preview['stage'], preview['restore_from_head'], preview['delete_new_files']),
+                         ('fix', ['source.py'], ['test_new.py']))
+        self.assertEqual(preview['limits']['max_budget_usd'], 3)
+        (self.repo / 'source.py').write_text('changed again\n')
+        with self.assertRaisesRegex(ValueError, 'changed after preview'):
+            G.recover(self.repo, self.issue, {'max_budget_usd': 3}, preview['digest'], self.root)
+        preview = G.recover(self.repo, self.issue, {'max_budget_usd': 3}, root=self.root)
+        done = G.recover(self.repo, self.issue, {'max_budget_usd': 3}, preview['digest'], self.root)
+        self.assertIn('endtoend runs Fix again', done['next_action'])
+        self.assertEqual((self.repo / 'source.py').read_text(), 'original\n')
+        self.assertFalse((self.repo / 'test_new.py').exists())
+        self.assertEqual(G.session(self.repo, self.issue, self.root)[1]['config']['max_budget_usd'], 3)
+        self.assertEqual(self.step('endtoend')['status'], 'complete')
+        self.assertEqual(self.calls, ['analyze', 'plan', 'fix', 'fix', 'test', 'review', 'pr'])
+
+    def test_recover_refuses_files_outside_scope_or_a_clean_run(self):
+        self.prepare(); self.step('endtoend')
+        with self.assertRaisesRegex(ValueError, 'half-changed files'):
+            G.recover(self.repo, self.issue, {}, root=self.root)
+        self.approve_scope()
+        def stray(stage, repo, prompt, config):
+            if stage == 'fix':
+                (repo / 'stray.txt').write_text('stray\n')
+                raise ValueError('Model stage stopped: turn limit reached; no automatic retry')
+            return self.executor(stage, repo, prompt, config)
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root, executor=stray)
+        with self.assertRaisesRegex(ValueError, 'outside the approved scope.*stray.txt'):
+            G.recover(self.repo, self.issue, {}, root=self.root)
+
+    def test_setup_takes_reviewed_limits(self):
+        data = {'requirements_text': 'R1 synthetic', 'test_commands': ['python3 -m unittest'], 'max_budget_usd': 3, 'max_turns': 60}
+        proposal = G.setup(self.repo, data)
+        self.assertEqual((proposal['profile']['max_budget_usd'], proposal['profile']['max_turns']), (3, 60))
+        with self.assertRaisesRegex(ValueError, 'Invalid bounded option'):
+            G.setup(self.repo, {**data, 'max_budget_usd': 11})
+
     def test_gradle_without_rerun_is_refused_before_analysis(self):
         (self.repo / '.doforme').mkdir()
         profile = {'profile_version': 1, 'requirements': ['requirements.md'], 'test_runners': ['./gradlew'],

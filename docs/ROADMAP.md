@@ -1,5 +1,12 @@
 # doforme roadmap status
 
+## Recovery after a stopped Fix, cost caps in setup — v0.35.8
+
+A Fix or Test that stops with half-changed files can be put back and run again
+in the same session, with higher limits if needed. Setup takes the cost and turn
+caps, and init suggests $3 per stage for compiled builds. Phase 49 records the
+change.
+
 ## Answers after a blocked Analyze, scope after Review — v0.35.7
 
 The owner's answers also rerun a blocked Analyze in the same session, scope can

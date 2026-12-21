@@ -10,7 +10,8 @@ import sys
 
 from init_repo import inspection, repository_root
 import plugin_version
-from repo_policy import build_outputs_checked, changed_names, config_checked, git, rerun_checked, safe_path, unrun_test_files
+from repo_policy import (SAFE_GIT_PREFIX, build_outputs_checked, changed_names, config_checked, git, git_environment,
+                         rerun_checked, safe_path, unrun_test_files)
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
 from run_workflow import (PLUGIN, ORDER, compact, pipeline, policy_digest, snapshot,
                           status_checkpoint, checkpoint_results_checked, advance_reason)
@@ -255,9 +256,9 @@ def fingerprints(repo, requirements):
 
 def setup(repo, data, confirm=None):
     if (not isinstance(data, dict) or not {'requirements_text', 'test_commands'} <= set(data)
-            or set(data) - {'requirements_text', 'test_commands', 'test_runners', 'build_output_dirs', 'timeout_seconds'}):
+            or set(data) - {'requirements_text', 'test_commands', 'test_runners', 'build_output_dirs', *LIMITS}):
         raise ValueError('Setup needs requirements_text, reviewed test_commands and optional reviewed '
-                         'test_runners, build_output_dirs and timeout_seconds')
+                         'test_runners, build_output_dirs, timeout_seconds, max_turns and max_budget_usd')
     text = data['requirements_text']
     if not isinstance(text, str) or not text.strip() or len(text) > 100_000:
         raise ValueError('Supply bounded actual requirement excerpts; do not invent confirmation')
@@ -271,8 +272,9 @@ def setup(repo, data, confirm=None):
         profile['test_runners'] = data['test_runners']
     if 'build_output_dirs' in data:
         profile['build_output_dirs'] = build_outputs_checked(data['build_output_dirs'])
-    if 'timeout_seconds' in data:
-        profile['timeout_seconds'] = data['timeout_seconds']
+    for key in LIMITS:
+        if key in data:
+            profile[key] = data[key]
     profile['requirements'] = list(dict.fromkeys([*profile.get('requirements', []), REQUIREMENTS_PATH]))
     # Validate exact commands without requiring the not-yet-created requirement file.
     if set(profile) - {'profile_version', 'requirements', 'test_commands', 'test_runners', 'artifact_paths',
@@ -513,6 +515,85 @@ def review_asked_for_changes(state):
             and not state.get('requires_manual_recovery'))
 
 
+def head_bytes(repo, path):
+    """A file's bytes in HEAD, or None when HEAD has no such file."""
+    result = subprocess.run([*SAFE_GIT_PREFIX, 'show', '--no-textconv', 'HEAD:' + path], cwd=repo, env=git_environment(),
+                            capture_output=True)
+    return result.stdout if result.returncode == 0 else None
+
+
+def recover(repo, issue, data, confirm=None, root=None):
+    """Put back the files a stopped Fix or Test left half changed, as they were when that stage
+    started, so the same session can run the stage again; optionally with higher limits."""
+    folder, saved = session(repo, issue, root)
+    if not isinstance(data, dict) or set(data) - set(LIMITS):
+        raise ValueError('Recovery takes only optional timeout_seconds, max_turns and max_budget_usd')
+    store = Checkpoints(folder / 'run', resume=True)
+    state = store.load()
+    stage = state.get('stopped_stage')
+    if (not state.get('requires_manual_recovery') or state.get('status') not in ('failed', 'blocked')
+            or stage not in ('fix', 'test') or state.get('recoveries', 0) >= 2):
+        raise ValueError('Recovery is for a Fix or Test that stopped with half-changed files, at most twice per session')
+    if state.get('revision') != git(repo, 'rev-parse', 'HEAD') or state.get('policy_digest') != policy_digest():
+        raise ValueError('HEAD or the plugin changed since the stage started; prepare a new run')
+    checkpoint_results_checked(store, state, state['revision'])
+    start, current = state['workspace'], snapshot(repo)
+    allowed = set(saved['config']['edit_paths']) | set(saved['config']['artifact_paths'])
+    changes = sorted(p for p in set(start) | set(current) if start.get(p) != current.get(p))
+    outside = [p for p in changes if p not in allowed]
+    if outside:
+        raise ValueError('Files outside the approved scope changed; review them by hand: ' + ', '.join(outside[:5]))
+    restore, delete = [], []
+    for path in changes:
+        if path not in start:
+            delete.append(path)
+            continue
+        raw = head_bytes(repo, path)
+        blob = None if raw is None else hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()
+        if blob != start[path]['git_blob_sha1']:
+            raise ValueError('The stage-start content of ' + path + ' is not in HEAD; review it by hand')
+        restore.append(path)
+    config = config_checked(repo, {**saved['config'], **data})
+    proposal = {'action': 'recover', 'repository': str(repo), 'stage': stage, 'reason': state.get('reason'),
+                'restore_from_head': restore, 'delete_new_files': delete,
+                'limits': {key: config[key] for key in LIMITS}, 'checkpoint_digest': digest(state),
+                'workspace_digest': digest(current), 'session_digest': saved['digest'], 'execution': 'not_run'}
+    proposal['digest'] = digest(proposal)
+    if confirm is None:
+        return proposal
+    if confirm != proposal['digest']:
+        raise ValueError('Files, limits or state changed after preview; review again')
+    with store.locked():
+        latest = store.load()
+        if digest(latest) != proposal['checkpoint_digest'] or digest(snapshot(repo)) != proposal['workspace_digest']:
+            raise ValueError('Checkpoint or files changed during review')
+        for path in restore:
+            raw = head_bytes(repo, path)
+            target = safe_path(repo, path)
+            target.write_bytes(raw)
+            target.chmod(start[path]['mode'])
+        for path in delete:
+            safe_path(repo, path).unlink()
+        if snapshot(repo) != latest['workspace']:
+            raise ValueError('Files still differ from the stage start; review them by hand')
+        saved['config'] = config
+        saved.pop('digest')
+        saved['digest'] = digest(saved)
+        latest['config_digest'] = digest(config)
+        latest['results'].pop(stage, None)
+        latest['artifact_index'].pop(stage, None)
+        latest.setdefault('validation_artifacts', {}).pop(stage, None)
+        latest['recoveries'] = latest.get('recoveries', 0) + 1
+        latest.update(status='paused', reason='Recovered after ' + stage + ' stopped; it runs again',
+                      requires_manual_recovery=False, partial_changed_paths=[])
+        write_json(store.root / 'input.json', config)
+        write_json(folder / 'session.json', saved)
+        store.save(latest)
+    return {'status': 'recovered', 'restored': restore, 'deleted': delete, 'execution': 'not_run',
+            'next_action': CONTINUE + 'endtoend runs ' + stage.capitalize() + ' again and continues; /doforme:'
+                           + stage + ' ' + issue + ' runs only that stage'}
+
+
 def answer(repo, issue, data, confirm=None, root=None):
     """Record the owner's answers to questions Analyze or Plan raised, in the same session. Plan runs
     again with them; a blocked Analyze runs again too. Nothing in the checkout changes."""
@@ -652,7 +733,7 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('inspect', 'doctor', 'issues', 'sessions', 'setup', 'prepare', 'show', 'scope', 'answer', 'run',
+    parser.add_argument('action', choices=('inspect', 'doctor', 'issues', 'sessions', 'setup', 'prepare', 'show', 'scope', 'answer', 'recover', 'run',
                                            'version', 'update'))
     parser.add_argument('--repo')
     parser.add_argument('--issue')
@@ -700,6 +781,8 @@ def main():
                 result = scope(repo, args.issue, data, args.confirm, args.storage)
             elif args.action == 'answer':
                 result = answer(repo, args.issue, data, args.confirm, args.storage)
+            elif args.action == 'recover':
+                result = recover(repo, args.issue, data, args.confirm, args.storage)
             elif args.action == 'show':
                 result = show(repo, args.issue, args.storage)
             else:
