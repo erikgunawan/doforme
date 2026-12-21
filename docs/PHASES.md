@@ -1339,3 +1339,33 @@ Changes:
 
 Validation: the offline suite (447 tests, 1 new in `tests/test_guided_workflow.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally.
+
+## Phase 52 — Sessions past a second attempt, Review on a higher cap (2026-12-21)
+
+An Android library run on 0.35.9 went through three rounds in one session: two
+reviews asked for changes, and scope with the same paths and commands started the
+next round each time. The third round's Fix and Test passed, and its Review ran
+out of its $1 cap before a verdict. Two gaps ended the session there:
+
+- The checkpoint reader took at most two attempts per stage, but owner answer
+  rounds, review rounds and recoveries each give a stage one more. The third
+  round saved a third attempt, so every later action, `show` included, failed
+  with "Malformed checkpoint attempt count".
+- `recover` only took a Fix or Test with half-changed files. Settings in
+  `.doforme/repository.json` do not reach a prepared session, so a Review that
+  stopped on its cap could only try again at the same cap.
+
+Changes:
+
+- `attempt_limit` in `workflow_state.py` gives the limit per stage (two, plus
+  each answer round for Analyze and Plan, each review round and each recovery for
+  the later stages), and the checkpoint reader checks each count against it and
+  the round counts against their maximums. The pipeline uses the same limit.
+- `recover` also takes a Review that stopped before its verdict with no files
+  changed: it puts back nothing, can raise `max_budget_usd`, `max_turns` or
+  `timeout_seconds`, and Review runs again in the same session. It counts as one
+  of the session's two recoveries and gives Review one more attempt.
+
+Validation: the offline suite (449 tests, 2 new in `tests/test_guided_workflow.py`;
+both fail without the change), `check_plugin.py` and `update_docs.py --check`
+passed locally.

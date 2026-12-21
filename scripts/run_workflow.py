@@ -13,7 +13,7 @@ import tempfile
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from workflow_state import Checkpoints, atomic_text, digest, write_json
+from workflow_state import Checkpoints, atomic_text, attempt_limit, digest, write_json
 from execution_runtime import ExecutionError, model_environment as execution_environment, run_process
 
 PLUGIN = Path(__file__).resolve().parents[1]
@@ -105,13 +105,6 @@ def envelope_checked(stage, result, revision):
         if stage in ('fix', 'test') and result['technical_validation'] != 'passed_scoped':
             raise ValueError('Scoped technical checks have not passed')
     return result
-
-
-def extra_attempts(state, stage):
-    """Attempts a stage gains when the owner answered questions or widened the scope after a review."""
-    if stage in ('analyze', 'plan'):
-        return state.get('owner_answer_rounds', 0)
-    return state.get('review_rounds', 0) + (state.get('recoveries', 0) if stage in ('fix', 'test') else 0)
 
 
 def advance_reason(stage, result):
@@ -674,7 +667,7 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                 state.update(status='blocked', stopped_stage=stage, reason='Explicit execution/edit authorization missing')
                 break
             attempt = state['attempt_counts'].get(stage, 0) + 1
-            if attempt > 2 + extra_attempts(state, stage):
+            if attempt > attempt_limit(state, stage):
                 state.update(status='blocked', stopped_stage=stage, reason='Explicit retry limit reached')
                 break
             state['attempt_counts'][stage] = attempt

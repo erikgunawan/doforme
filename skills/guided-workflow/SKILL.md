@@ -224,8 +224,10 @@ half-changed files (for example on its cost cap or turn limit), offer `recover
 --repo <root> --issue <selector> --data-json '{}'` as a preview: it names the files
 it would put back from HEAD and the new files it would delete, and can raise
 `max_budget_usd`, `max_turns` or `timeout_seconds` for this session when the
-stop reason was a limit. Show those files and limits, and only the user's answer
-authorizes the same call with --confirm <digest>. Then continue the command they
+stop reason was a limit. When Review stopped before its verdict, for example on
+its cost cap, offer the same `recover` preview with a higher `max_budget_usd`: it
+puts back nothing and Review runs again in the same session. Show those files and
+limits, and only the user's answer authorizes the same call with --confirm <digest>. Then continue the command they
 started; the session, Analyze and Plan are kept. Files outside the approved scope,
 or a stage-start content that HEAD does not hold, are for the user to review.
 

@@ -537,22 +537,30 @@ def head_bytes(repo, path):
 
 def recover(repo, issue, data, confirm=None, root=None):
     """Put back the files a stopped Fix or Test left half changed, as they were when that stage
-    started, so the same session can run the stage again; optionally with higher limits."""
+    started, so the same session can run the stage again; optionally with higher limits. A Review
+    that stopped before its verdict, for example on its cost cap, changed nothing: it only gets
+    the higher limits and runs again."""
     folder, saved = session(repo, issue, root)
     if not isinstance(data, dict) or set(data) - set(LIMITS):
         raise ValueError('Recovery takes only optional timeout_seconds, max_turns and max_budget_usd')
     store = Checkpoints(folder / 'run', resume=True)
     state = store.load()
     stage = state.get('stopped_stage')
-    if (not state.get('requires_manual_recovery') or state.get('status') not in ('failed', 'blocked')
-            or stage not in ('fix', 'test') or state.get('recoveries', 0) >= 2):
-        raise ValueError('Recovery is for a Fix or Test that stopped with half-changed files, at most twice per session')
+    stopped_review = (stage == 'review' and state.get('status') in ('failed', 'blocked')
+                      and state.get('results', {}).get('review', {}).get('status') != 'complete'
+                      and not state.get('requires_manual_recovery'))
+    if (not stopped_review and (not state.get('requires_manual_recovery') or state.get('status') not in ('failed', 'blocked')
+            or stage not in ('fix', 'test')) or state.get('recoveries', 0) >= 2):
+        raise ValueError('Recovery is for a Fix or Test that stopped with half-changed files, or a Review that '
+                         'stopped before its verdict, at most twice per session')
     if state.get('revision') != git(repo, 'rev-parse', 'HEAD') or state.get('policy_digest') != policy_digest():
         raise ValueError('HEAD or the plugin changed since the stage started; prepare a new run')
     checkpoint_results_checked(store, state, state['revision'])
     start, current = state['workspace'], snapshot(repo)
     allowed = set(saved['config']['edit_paths']) | set(saved['config']['artifact_paths'])
     changes = sorted(p for p in set(start) | set(current) if start.get(p) != current.get(p))
+    if stopped_review and changes:
+        raise ValueError('Files changed after Review stopped; review them by hand: ' + ', '.join(changes[:5]))
     outside = [p for p in changes if p not in allowed]
     if outside:
         raise ValueError('Files outside the approved scope changed; review them by hand: ' + ', '.join(outside[:5]))

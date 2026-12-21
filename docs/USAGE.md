@@ -266,7 +266,9 @@ When Fix or Test stops with half-changed files, such as on its cost cap, the gui
 `recover` action puts the changed files back from HEAD as they were when the stage
 started, deletes the files the stage created, and can raise `max_budget_usd`,
 `max_turns` or `timeout_seconds` for that session. The stage then runs again in the
-same session, at most twice. Setup takes `max_budget_usd`, `max_turns` and
+same session, at most twice. A Review that stops before its verdict, such as on
+its cost cap, takes the same `recover` with higher limits; nothing is put back and
+Review runs again. Setup takes `max_budget_usd`, `max_turns` and
 `timeout_seconds`, and init suggests a $3 cap per stage for Gradle, Maven, SwiftPM,
 Xcode and Cargo, whose compile and test runs cost more tokens.
 The prepare preview names the branch and counts the commits it has beyond the
