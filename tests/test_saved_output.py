@@ -37,7 +37,7 @@ class SavedOutputTests(unittest.TestCase):
 
     def note(self, path):
         return ('<persisted-output>\nOutput too large (212.4KB). Full output saved to: ' + str(path) +
-                '\n\nPreview (first 2KB):\n> Task :richeditor-compose:compileKotlinDesktop\n</persisted-output>')
+                '\n\nPreview (first 2KB):\n> Task :lib:compileKotlinDesktop\n</persisted-output>')
 
     @staticmethod
     def call(ident, name, data):
@@ -76,7 +76,7 @@ class SavedOutputTests(unittest.TestCase):
             WF.audit_calls(self.repo, rows, 'test', self.config)
 
     def test_a_named_saved_output_may_be_searched(self):
-        # compose-rich-editor #885, session-6: the fixer searched the saved Gradle output for BUILD SUCCESSFUL.
+        # A fixer searched the saved Gradle output for BUILD SUCCESSFUL.
         path = self.saved('d.txt', 'BUILD SUCCESSFUL in 44s')
         command = self.config['test_commands'][0]
         rows = [self.call('t', 'Bash', {'command': command}), self.result('t', False, self.note(path)),

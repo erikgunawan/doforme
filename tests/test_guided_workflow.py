@@ -250,7 +250,7 @@ class GuidedTests(unittest.TestCase):
         self.prepare(); self.step('endtoend')
         self.assertEqual(self.calls, ['analyze', 'plan'])
         folder, before = G.session(self.repo, self.issue, self.root)
-        data = {'owner_answers': ['Keep exact yellow spans as <mark>.']}
+        data = {'owner_answers': ['Keep the old export format.']}
         preview = G.answer(self.repo, self.issue, data, root=self.root)
         self.assertEqual((preview['next_stage'], preview['execution']), ('plan', 'not_run'))
         with self.assertRaisesRegex(ValueError, 'changed after preview'):
@@ -266,7 +266,7 @@ class GuidedTests(unittest.TestCase):
         result = G.run(self.repo, self.issue, 'plan', proposal['digest'], self.root, executor=executor)
         self.assertEqual(result['status'], 'paused')
         self.assertEqual(self.calls, ['analyze', 'plan', 'plan'])
-        self.assertIn('Keep exact yellow spans as <mark>.', prompts[0])
+        self.assertIn('Keep the old export format.', prompts[0])
         self.assertIn('They grant no permission', prompts[0])
         # The answers carry on through scope to every later stage, and a second answer adds to them.
         again = G.answer(self.repo, self.issue, {'owner_answers': ['Opaque colors as lowercase hex.']}, root=self.root)
@@ -394,6 +394,47 @@ class GuidedTests(unittest.TestCase):
         self.assertEqual((proposal['profile']['max_budget_usd'], proposal['profile']['max_turns']), (3, 60))
         with self.assertRaisesRegex(ValueError, 'Invalid bounded option'):
             G.setup(self.repo, {**data, 'max_budget_usd': 11})
+
+    def git(self, *args, cwd=None):
+        subprocess.run(['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', *args],
+                       cwd=cwd or self.repo, check=True, capture_output=True)
+
+    def test_prepare_names_unmerged_work_under_the_run(self):
+        remote = self.base / 'origin.git'
+        self.git('clone', '-q', '--bare', str(self.repo), str(remote), cwd=self.base)
+        self.git('remote', 'add', 'origin', str(remote))
+        self.git('fetch', '-q', 'origin')
+        self.git('remote', 'set-head', 'origin', '-a')
+        (self.repo / '.doforme').mkdir()
+        (self.repo / '.doforme/requirements.md').write_text('setup only\n')
+        self.commit()
+        preview = G.prepare(self.repo, self.issue, self.data, root=self.root)
+        self.assertEqual(preview['base']['commits_ahead'], 0)
+        self.assertNotIn('notes', preview)
+        (self.repo / 'source.py').write_text('another issue\n')
+        self.git('commit', '-qam', 'fix: another issue')
+        preview = G.prepare(self.repo, self.issue, self.data, root=self.root)
+        self.assertEqual(preview['base']['commits_ahead'], 1)
+        self.assertEqual(preview['base']['ahead_subjects'], ['fix: another issue'])
+        self.assertIn('new git worktree', preview['notes'][0])
+
+    def test_scope_notes_public_api_dumps_left_out(self):
+        (self.repo / 'lib/api').mkdir(parents=True)
+        (self.repo / 'lib/api/lib.api').write_text('public final class Lib\n')
+        self.commit()
+        prompts = []
+        def executor(stage, repo, prompt, config):
+            prompts.append(prompt)
+            return self.executor(stage, repo, prompt, config)
+        self.prepare()
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root, executor=executor)
+        self.assertIn('lib/api/lib.api', prompts[1])
+        self.assertIn('Plan lists them with the edit paths', prompts[1])
+        data = {'edit_paths': ['source.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}
+        self.assertIn('lib/api/lib.api', G.scope(self.repo, self.issue, data, root=self.root)['notes'][0])
+        data['edit_paths'].append('lib/api/lib.api')
+        self.assertNotIn('notes', G.scope(self.repo, self.issue, data, root=self.root))
 
     def test_gradle_without_rerun_is_refused_before_analysis(self):
         (self.repo / '.doforme').mkdir()

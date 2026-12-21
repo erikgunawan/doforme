@@ -268,6 +268,13 @@ started, deletes the files the stage created, and can raise `max_budget_usd`,
 same session, at most twice. Setup takes `max_budget_usd`, `max_turns` and
 `timeout_seconds`, and init suggests a $3 cap per stage for Gradle, Maven, SwiftPM,
 Xcode and Cargo, whose compile and test runs cost more tokens.
+The prepare preview names the branch and counts the commits it has beyond the
+remote default branch that touch more than `.doforme`; when there are any, the
+coordinator asks once whether to go on there or start from the default branch in
+a new worktree. Where Kotlin's binary-compatibility validator keeps public API
+dumps (`api/*.api`), init suggests the module's `apiCheck --rerun` command, every
+stage gets the dump paths with a line saying a public API change must update
+them, and the scope preview notes dumps left out of the edit paths.
 A worker whose last answer is not its JSON result fails with "Model stage ended
 without a JSON result", the parser's reason and the first 160 characters of that
 answer.

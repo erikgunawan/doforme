@@ -1,5 +1,12 @@
 # doforme roadmap status
 
+## The base branch and public API dumps — v0.35.9
+
+Prepare names the branch and any unmerged commits under a run, and asks before
+building on another issue's work. Repositories with public API dumps get the API
+check suggested in init, the dump paths in every stage and a scope note when they
+are left out. Phase 50 records the change.
+
 ## Recovery after a stopped Fix, cost caps in setup — v0.35.8
 
 A Fix or Test that stops with half-changed files can be put back and run again

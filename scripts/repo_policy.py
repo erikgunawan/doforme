@@ -443,6 +443,52 @@ def gradle_without_rerun(command):
             and not any(part in ('--rerun', '--rerun-tasks') for part in argv))
 
 
+API_DUMP = re.compile(r'^(?:(.+)/)?api/(?:[^/]+/)?[^/]+\.api$')
+
+
+def api_dump_files(tracked):
+    """Tracked public API dumps written by Kotlin's binary-compatibility validator (`api/*.api`)."""
+    return sorted(path for path in tracked if API_DUMP.match(path))
+
+
+def api_check_command(dumps, wrapper='./gradlew'):
+    """The Gradle API check for the modules whose dumps were found, with --rerun as doforme requires."""
+    modules = sorted({API_DUMP.match(path).group(1) or '' for path in dumps})
+    tasks = [(':' + module.replace('/', ':') + ':apiCheck') if module else 'apiCheck' for module in modules]
+    return ' '.join([wrapper, *tasks, '--rerun', '--offline', '--no-daemon'])
+
+
+def base_facts(repo):
+    """Which branch the checkout is on and how far it is from the remote default branch, counting
+    only commits that touch more than .doforme, so a run on another issue's branch shows."""
+    facts = {}
+    try:
+        facts['branch'] = git(repo, 'rev-parse', '--abbrev-ref', 'HEAD')
+    except (subprocess.CalledProcessError, OSError):
+        return facts
+    base = None
+    try:
+        base = git(repo, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD')
+    except (subprocess.CalledProcessError, OSError):
+        for name in ('origin/main', 'origin/master'):
+            try:
+                git(repo, 'rev-parse', '--verify', '--quiet', name + '^{commit}')
+                base = name
+                break
+            except (subprocess.CalledProcessError, OSError):
+                continue
+    if not base:
+        return facts
+    try:
+        ahead = git(repo, 'rev-list', '--max-count=50', base + '..HEAD', '--', '.', ':(exclude).doforme').split()
+    except (subprocess.CalledProcessError, OSError):
+        return facts
+    facts.update(base=base, commits_ahead=len(ahead))
+    if ahead:
+        facts['ahead_subjects'] = [git(repo, 'log', '-1', '--format=%s', commit)[:120] for commit in ahead[:5]]
+    return facts
+
+
 def rerun_checked(commands):
     """Refuse a Gradle test command without --rerun: Test runs it again after Fix with the same inputs,
     and Gradle would replay the earlier outcome instead of running the tests."""
