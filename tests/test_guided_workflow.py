@@ -370,6 +370,48 @@ class GuidedTests(unittest.TestCase):
         self.assertEqual(self.calls, ['analyze', 'plan', 'fix', 'test', 'review', 'fix', 'test', 'review', 'pr'])
         self.assertIn('F1: source.py misses one case', prompts[1])
 
+    def test_third_review_round_keeps_the_checkpoint_readable(self):
+        self.prepare(); self.step('endtoend')
+        self.approve_scope()
+        def changes(stage, repo, prompt, config):
+            result, rows = self.executor(stage, repo, prompt, config)
+            if stage == 'review' and self.calls.count('review') <= 2:
+                result['verdict'] = 'changes_requested'
+                result['report'] = 'F1: source.py misses one case'
+            return result, rows
+        same = {'edit_paths': ['source.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}
+        for _ in range(2):
+            proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+            self.assertEqual(G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root,
+                                   executor=changes)['status'], 'blocked')
+            preview = G.scope(self.repo, self.issue, same, root=self.root)
+            G.scope(self.repo, self.issue, same, preview['digest'], self.root)
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        result = G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root, executor=changes)
+        self.assertEqual(result['status'], 'complete')
+        self.assertEqual(self.calls.count('fix'), 3)
+        self.assertEqual(G.show(self.repo, self.issue, self.root)['status'], 'saved_run')
+
+    def test_recover_reruns_a_review_that_stopped_before_its_verdict(self):
+        self.prepare(); self.step('endtoend')
+        self.approve_scope()
+        def out_of_budget(stage, repo, prompt, config):
+            if stage == 'review' and self.calls.count('review') == 0:
+                self.calls.append(stage)
+                raise ValueError('Model stage stopped: cost cap reached; no automatic retry')
+            return self.executor(stage, repo, prompt, config)
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        self.assertEqual(G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root,
+                               executor=out_of_budget)['status'], 'failed')
+        preview = G.recover(self.repo, self.issue, {'max_budget_usd': 3}, root=self.root)
+        self.assertEqual((preview['stage'], preview['restore_from_head'], preview['delete_new_files']),
+                         ('review', [], []))
+        done = G.recover(self.repo, self.issue, {'max_budget_usd': 3}, preview['digest'], self.root)
+        self.assertIn('endtoend runs Review again', done['next_action'])
+        self.assertEqual(G.session(self.repo, self.issue, self.root)[1]['config']['max_budget_usd'], 3)
+        self.assertEqual(self.step('endtoend')['status'], 'complete')
+        self.assertEqual(self.calls, ['analyze', 'plan', 'fix', 'test', 'review', 'review', 'pr'])
+
     def test_recover_puts_back_half_changed_files_and_reruns_fix(self):
         self.prepare(); self.step('endtoend')
         data = {'edit_paths': ['source.py', 'test_new.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}

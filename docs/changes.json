@@ -3623,6 +3623,51 @@
           "blob": "4bf8bdd6d4c66b13fda093ec273eef1905a7169b"
         }
       }
+    },
+    {
+      "id": "aa73a819c334d9de25800c0296ace9c1b7d747503f4f5304d90d539250e9f088",
+      "base_commit": "4149057a4cdae55fb6ba485959388071fe4c2627",
+      "date": "2026-12-21",
+      "version": "0.35.11",
+      "summary": "The checkpoint reader accepts attempts up to each stage's real limit, so sessions with answer rounds, review rounds or recoveries stay readable past a second attempt; recover also takes a Review that stopped before its verdict and runs it again with higher limits.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "2e97f75487b71aa8cfc508ad41a4c658db622a6f"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "afbc0e319066aba254aed0a83b540a375277a6f2"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "f417dc2b2e2dcbbf0be76ecbef70013fe147e9e3"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "44c27c5bb646a4adb3070def99138b1d91ecb0fb"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "b7967f34c8831425e6acdf9f51bcbc0da36f9409"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "f866648f6c30d2dc0686212b15df2a647a256c86"
+        },
+        "scripts/workflow_state.py": {
+          "mode": "100644",
+          "blob": "1ed8c7afeeaf0829df18030c627f06844e51254e"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "e70f27b858720942caa5fe6f2c3abed2f49c5652"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "b5d461d72fbd8fc4da599ede9b364769931b2603"
+        }
+      }
     }
   ]
 }

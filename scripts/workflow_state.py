@@ -31,6 +31,18 @@ def write_json(path, value):
     atomic_text(path, json.dumps(value, indent=2) + '\n')
 
 
+# Rounds that give a stage more attempts, and the most a session takes of each.
+ROUND_LIMITS = {'owner_answer_rounds': 5, 'review_rounds': 3, 'recoveries': 2}
+
+
+def attempt_limit(state, stage):
+    """Two attempts per stage, plus one for each owner answer round (Analyze, Plan), each
+    review round (Fix, Test, Review, PR) and each recovery of that kind of stage."""
+    if stage in ('analyze', 'plan'):
+        return 2 + state.get('owner_answer_rounds', 0)
+    return 2 + state.get('review_rounds', 0) + (state.get('recoveries', 0) if stage in ('fix', 'test', 'review') else 0)
+
+
 class Checkpoints:
     def __init__(self, root, resume=False):
         raw = Path(root).absolute()
@@ -75,7 +87,12 @@ class Checkpoints:
                 raise ValueError('Malformed checkpoint identity: ' + key)
         if state.get('status') not in ('running', 'complete', 'blocked', 'failed', 'paused'):
             raise ValueError('Malformed checkpoint status')
-        if any(not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= 2 for value in state['attempt_counts'].values()):
+        for key, most in ROUND_LIMITS.items():
+            value = state.get(key, 0)
+            if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= most:
+                raise ValueError('Malformed checkpoint round count: ' + key)
+        if any(not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= attempt_limit(state, stage)
+               for stage, value in state['attempt_counts'].items()):
             raise ValueError('Malformed checkpoint attempt count')
         for record in state['artifact_index'].values():
             if not isinstance(record, dict) or set(record) != {'filename', 'digest'}:

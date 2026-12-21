@@ -1,5 +1,11 @@
 # doforme roadmap status
 
+## Sessions past a second attempt, Review on a higher cap — v0.35.11
+
+A session whose answer rounds, review rounds or recoveries took a stage past its
+second attempt stays readable and can go on. A Review that stopped on its cost cap
+runs again in the same session with a higher cap. Phase 52 records the change.
+
 ## The next round after Review — v0.35.10
 
 When Review asks for changes, retry no longer looks like it will run: the helper

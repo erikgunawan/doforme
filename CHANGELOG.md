@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-21 — v0.35.11
+
+The checkpoint reader accepts attempts up to each stage's real limit, so sessions with answer rounds, review rounds or recoveries stay readable past a second attempt; recover also takes a Review that stopped before its verdict and runs it again with higher limits.
+
+Change ID: `aa73a819c334`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/guided_workflow.py`, `scripts/run_workflow.py`, `scripts/workflow_state.py`, `skills/guided-workflow/SKILL.md`, `tests/test_guided_workflow.py`.
+
 ## 2026-12-21 — v0.35.10
 
 When Review asks for changes, run answers needs_review_round instead of a retry that would run nothing, and the guided skill offers a scope card with the same or wider paths and commands for the next round in the same session.
