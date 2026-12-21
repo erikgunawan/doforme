@@ -111,7 +111,7 @@ def extra_attempts(state, stage):
     """Attempts a stage gains when the owner answered questions or widened the scope after a review."""
     if stage in ('analyze', 'plan'):
         return state.get('owner_answer_rounds', 0)
-    return state.get('review_rounds', 0)
+    return state.get('review_rounds', 0) + (state.get('recoveries', 0) if stage in ('fix', 'test') else 0)
 
 
 def advance_reason(stage, result):

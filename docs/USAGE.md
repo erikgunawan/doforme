@@ -261,6 +261,13 @@ asks for changes, scope can grow in the same session, keeping every approved pat
 and command: Fix, Test, Review and PR run again with the earlier reports as inputs,
 at most three times. After scope, `/doforme:endtoend` continues through PR on its
 own instead of pointing to `/doforme:fix`.
+When Fix or Test stops with half-changed files, such as on its cost cap, the guided
+`recover` action puts the changed files back from HEAD as they were when the stage
+started, deletes the files the stage created, and can raise `max_budget_usd`,
+`max_turns` or `timeout_seconds` for that session. The stage then runs again in the
+same session, at most twice. Setup takes `max_budget_usd`, `max_turns` and
+`timeout_seconds`, and init suggests a $3 cap per stage for Gradle, Maven, SwiftPM,
+Xcode and Cargo, whose compile and test runs cost more tokens.
 A worker whose last answer is not its JSON result fails with "Model stage ended
 without a JSON result", the parser's reason and the first 160 characters of that
 answer.

@@ -56,6 +56,8 @@ BUILD_HINTS = {
     'rust': {'runners': ['cargo test'], 'build_output_dirs': ['target'], 'example': 'cargo test'},
 }
 
+COMPILED = ('gradle', 'maven', 'swift', 'xcode', 'rust')
+
 
 def build_hints(repo, markers, tracked=()):
     """Suggest runners and output folders; drop a folder name that holds tracked files."""
@@ -76,6 +78,9 @@ def build_hints(repo, markers, tracked=()):
     hints = []
     for kind in found:
         hint = {'tool': kind, **BUILD_HINTS[kind]}
+        if kind in COMPILED:
+            # Every compile and test run costs tokens; Fix ran out of a $1 cap on a Kotlin fix.
+            hint['max_budget_usd'] = 3.0
         if kind == 'gradle' and not (repo / 'gradlew').is_file():
             hint['runners'] = ['gradle']
             hint['example'] = 'gradle test --rerun --offline --no-daemon'
