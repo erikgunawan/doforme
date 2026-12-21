@@ -1313,3 +1313,29 @@ Changes:
 Validation: the offline suite (446 tests, 2 new in `tests/test_guided_workflow.py`,
 1 in `tests/test_build_outputs.py` and 1 in `tests/test_fix_order.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally.
+
+## Phase 51 — The next round after Review (2026-12-21)
+
+An Android library run on 0.35.9 passed Fix and Test, and Review asked for
+changes with every finding inside the approved scope. Two gaps left the owner
+with no way on in the same session:
+
+- The coordinator offered `--retry`. Its preview said it would run, but the
+  pipeline found the finished Review, stopped at it again and kept the old
+  report, so no stage ran and the findings were not fixed.
+- Scope already took the same paths and commands after such a review, but the
+  guided skill only offered a scope card for findings outside the scope. The
+  coordinator's next options were a new session or a fix by hand, both outside
+  doforme's own Fix, Test and Review.
+
+Changes:
+
+- `run` answers `needs_review_round` after a review that asked for changes, with
+  or without `--retry`, before any preview, and names scope with the same or a
+  wider card as the next step. After three rounds it answers `needs_new_run`.
+- The guided skill offers that scope card for every review that asks for
+  changes and never offers retry, a fix by hand or a new session there. The
+  saved reason now reads that scope was saved, not widened.
+
+Validation: the offline suite (447 tests, 1 new in `tests/test_guided_workflow.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally.

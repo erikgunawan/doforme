@@ -694,7 +694,7 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
             if dumps:
                 context['api_dump_files'] = dumps[:20]
             if state.get('earlier_rounds') and stage in ('fix', 'test', 'review', 'pr'):
-                # Fix, Test and Review of an earlier round whose review asked for changes outside its scope.
+                # Fix, Test and Review of an earlier round whose review asked for changes.
                 context['earlier_rounds'] = state['earlier_rounds']
             authorization = {'edit_paths': config['edit_paths'] if stage == 'fix' and allow_fix else [],
                              'test_commands': config['test_commands'] if stage in ('fix', 'test') and allow_execution else [],

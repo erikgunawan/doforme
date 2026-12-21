@@ -1,5 +1,11 @@
 # doforme roadmap status
 
+## The next round after Review — v0.35.10
+
+When Review asks for changes, retry no longer looks like it will run: the helper
+points to scope with the same paths and commands, or more, and the next round of
+Fix, Test and Review runs in the same session. Phase 51 records the change.
+
 ## The base branch and public API dumps — v0.35.9
 
 Prepare names the branch and any unmerged commits under a run, and asks before

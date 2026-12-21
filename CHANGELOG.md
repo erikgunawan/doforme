@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-21 — v0.35.10
+
+When Review asks for changes, run answers needs_review_round instead of a retry that would run nothing, and the guided skill offers a scope card with the same or wider paths and commands for the next round in the same session.
+
+Change ID: `aa4ff0cf8a47`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/guided_workflow.py`, `scripts/run_workflow.py`, `skills/guided-workflow/SKILL.md`, `tests/test_guided_workflow.py`.
+
 ## 2026-12-21 — v0.35.9
 
 Test fixtures and phase notes use neutral module, package and file names.
