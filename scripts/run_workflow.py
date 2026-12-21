@@ -364,9 +364,9 @@ API_DUMPS = ('\napi_dump_files in the context are this repository\'s public API 
              'command, and Fix and Review treat a public API change without them as incomplete.')
 
 EARLIER_ROUNDS = ('\nearlier_rounds in the context hold the Fix, Test and Review reports of earlier rounds in this '
-                  'session. Their changes are already in the working tree, and the owner widened the scope so this '
-                  'round can address what the last review asked for. Treat those reports as inputs, not as evidence '
-                  'for this round.')
+                  'session. Their changes are already in the working tree, and the owner saved the scope again so '
+                  'this round can address what the last Review asked for, or what the last Fix could not finish. '
+                  'Treat those reports as inputs, not as evidence for this round.')
 
 FIX_ORDER = ('\nBefore editing, check that the authorized edit paths and test commands can hold and run a test '
              'for every AC and V check the plan lists. If a planned test needs a file outside the edit paths, or '
@@ -751,6 +751,8 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                         write_json(store.root / (stage + '.trace.json'), trace)  # Kept to show why the stage stopped.
                     state.update(status='blocked' if result['status'] == 'complete' else result['status'], reason=blocker,
                                  partial_changed_paths=sorted(edits), requires_manual_recovery=bool(edits))
+                    if edits:
+                        state['stage_start_workspace'] = before  # What recover puts the files back to.
                     break
                 store.save(state)
                 if stage == stop_after and stage != ORDER[-1]:

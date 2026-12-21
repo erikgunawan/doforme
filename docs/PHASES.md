@@ -1369,3 +1369,33 @@ Changes:
 Validation: the offline suite (449 tests, 2 new in `tests/test_guided_workflow.py`;
 both fail without the change), `check_plugin.py` and `update_docs.py --check`
 passed locally.
+
+## Phase 53 — Scope after a stopped Fix (2026-12-21)
+
+An Android library run on 0.35.11 with a $3 cap per stage stopped in Fix. Fix
+edited the seven files in scope and a new test, and six of seven acceptance
+criteria passed. The last one needed a change in a utility file outside the
+approved scope, so Fix returned a failed result. Two gaps left no way on in the
+same session:
+
+- Scope only took a paused plan before Fix or a review that asked for changes,
+  so the missing file could not be added.
+- When a stage returned a failed result with edits, the checkpoint recorded the
+  edited files as its workspace. `recover` then found nothing to put back, so its
+  preview listed no files and offered only higher limits.
+
+Changes:
+
+- `fix_stopped` names a Fix that stopped before Test after a passing Analyze and
+  Plan. Scope then takes a card that keeps every approved path and command and may
+  add more; files changed since Fix started must be inside it. Fix's edits stay in
+  the tree, its report joins `earlier_rounds`, and Fix, Test, Review and PR run
+  again. These rounds count with the review rounds, three per session.
+- A stage that returns a stopping result with edits saves `stage_start_workspace`,
+  and `recover` puts files back to it.
+- The guided skill offers that scope card when Fix needs a file outside the scope,
+  never a fix by hand or a new session, and changes limits through `setup`.
+
+Validation: the offline suite (450 tests, 1 new in `tests/test_guided_workflow.py`;
+it fails without the change), `check_plugin.py` and `update_docs.py --check`
+passed locally.
