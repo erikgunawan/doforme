@@ -257,9 +257,10 @@ When Analyze or Plan ask the owner something, the guided `answer` action records
 the owner's answers in the session and sets Plan to run again with them, keeping
 the analysis; an Analyze that stopped for the owner's answers runs again too.
 Answers go in before scope, at most five rounds, and grant nothing. When Review
-asks for changes, scope can grow in the same session, keeping every approved path
-and command: Fix, Test, Review and PR run again with the earlier reports as inputs,
-at most three times. After scope, `/doforme:endtoend` continues through PR on its
+asks for changes, scope starts the next round in the same session, with the same
+paths and commands or more: Fix, Test, Review and PR run again with the earlier
+reports as inputs, at most three times. A retry there runs nothing, so the helper
+answers `needs_review_round` and points to scope. After scope, `/doforme:endtoend` continues through PR on its
 own instead of pointing to `/doforme:fix`.
 When Fix or Test stops with half-changed files, such as on its cost cap, the guided
 `recover` action puts the changed files back from HEAD as they were when the stage

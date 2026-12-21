@@ -275,12 +275,15 @@ commands; a single-stage run is only for a user who asked for that stage. If any
 blocks, explain the evidence gap and one next decision. Never label incomplete
 coverage, model assertions, missing browser checks, or import errors as passed.
 
-When Review asks for changes in files outside the approved scope, show its
-findings and offer a wider scope card that keeps every approved path and command
-and adds what the findings need. After the user's answer, the scope action records
-it in the same session: the earlier Fix, Test and Review stay as inputs, the edits
-stay in the tree, and `run --stage endtoend` runs Fix, Test, Review and PR again
-without repeating Analyze and Plan. Scope may grow this way three times.
+When Review asks for changes, show its findings and offer a scope card for the
+next round, even when every finding is inside the approved scope: the same paths
+and commands, or a wider card that keeps them all and adds what the findings
+need. Never offer --retry here, a fix by hand or a new session instead; the
+helper answers `needs_review_round` for a retry. After the user's answer, the scope
+action records it in the same session: the earlier Fix, Test and Review stay as
+inputs, the edits stay in the tree, uncommitted, and `run --stage endtoend` runs
+Fix, Test, Review and PR again without repeating Analyze and Plan. A session takes
+three such rounds; after that `needs_new_run` asks for a new run.
 
 For /status ISSUE, show the saved status/report paths, freshness and next step;
 no model execution. For short /doctor, use the repository-only doctor action and explain local blockers;

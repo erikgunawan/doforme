@@ -340,6 +340,36 @@ class GuidedTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'after a review that asked for changes'):
             G.scope(self.repo, self.issue, wider, root=self.root)
 
+    def test_retry_after_review_points_to_a_same_scope_round(self):
+        self.prepare(); self.step('endtoend')
+        self.approve_scope()
+        prompts = []
+        def changes(stage, repo, prompt, config):
+            result, rows = self.executor(stage, repo, prompt, config)
+            if stage == 'fix':
+                prompts.append(prompt)
+            if stage == 'review' and self.calls.count('review') == 1:
+                result['verdict'] = 'changes_requested'
+                result['report'] = 'F1: source.py misses one case'
+            return result, rows
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        self.assertEqual(G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root,
+                               executor=changes)['status'], 'blocked')
+        for retry in (False, True):
+            answer = G.run(self.repo, self.issue, 'endtoend', root=self.root, retry=retry)
+            self.assertEqual((answer['status'], answer['execution']), ('needs_review_round', 'not_run'))
+            self.assertIn('same edit paths', answer['next_action'])
+        same = {'edit_paths': ['source.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}
+        preview = G.scope(self.repo, self.issue, same, root=self.root)
+        self.assertEqual((preview['after_review']['added_edit_paths'], preview['after_review']['added_test_commands']),
+                         ([], []))
+        G.scope(self.repo, self.issue, same, preview['digest'], self.root)
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        result = G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root, executor=changes)
+        self.assertEqual(result['status'], 'complete')
+        self.assertEqual(self.calls, ['analyze', 'plan', 'fix', 'test', 'review', 'fix', 'test', 'review', 'pr'])
+        self.assertIn('F1: source.py misses one case', prompts[1])
+
     def test_recover_puts_back_half_changed_files_and_reruns_fix(self):
         self.prepare(); self.step('endtoend')
         data = {'edit_paths': ['source.py', 'test_new.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}

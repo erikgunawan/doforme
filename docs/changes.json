@@ -3582,6 +3582,47 @@
           "blob": "9d0719367d3b7da6875d95f4b375fdc552fa5acc"
         }
       }
+    },
+    {
+      "id": "aa4ff0cf8a47f21c523fc2185a110cecf8775e099be1322eca2e42099de84cfc",
+      "base_commit": "31bca01e5f7a62449316c65ffe01a97d33cba61e",
+      "date": "2026-12-21",
+      "version": "0.35.10",
+      "summary": "When Review asks for changes, run answers needs_review_round instead of a retry that would run nothing, and the guided skill offers a scope card with the same or wider paths and commands for the next round in the same session.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "60fe220bff3150b09f4694f5718501d876962e54"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "533d92822cee1aa306ced5630d5fc540f048b77c"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "1dd38f5990f4d560608d94973353baff5d89b6a2"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "69ea1e701edbcd2ee361491a79cd30ab521ebd83"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "2e83bcb4251999bcbf5684cc494390c654eaaede"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "c52bc6b2adfd85fa067d52bf5a580c6b2171f2e6"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "ab07497c8d1ecf6c6351052e17dead0177a6760f"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "4bf8bdd6d4c66b13fda093ec273eef1905a7169b"
+        }
+      }
     }
   ]
 }

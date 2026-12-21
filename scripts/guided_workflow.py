@@ -506,7 +506,7 @@ def scope(repo, issue, data, confirm=None, root=None):
                 latest['artifact_index'].pop(stage, None)
                 latest.setdefault('validation_artifacts', {}).pop(stage, None)
             latest['review_rounds'] = latest.get('review_rounds', 0) + 1
-            latest.update(status='paused', reason='Scope widened after review; Fix runs again', paused_after='plan')
+            latest.update(status='paused', reason='Scope saved after review; Fix runs again', paused_after='plan')
         # A partial I/O failure leaves a mismatch which normal readers reject.
         write_json(store.root / 'input.json', config)
         write_json(folder / 'session.json', saved)
@@ -520,7 +520,7 @@ CONTINUE = 'Continue the command the user started, never stepping through single
 
 
 def review_asked_for_changes(state):
-    """A finished round whose review asked for changes: the only point where scope may grow."""
+    """A finished round whose review asked for changes: scope starts the next round, the same or wider."""
     results = state.get('results', {})
     return (state.get('status') == 'blocked' and set(results) == {'analyze', 'plan', 'fix', 'test', 'review'}
             and results['review'].get('status') == 'complete' and bool(advance_reason('review', results['review']))
@@ -686,6 +686,17 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
                 if prior not in results or advance_reason(prior, results[prior]):
                     return {'status': 'needs_step', 'next_action': '/doforme:' + prior + ' ' + issue,
                             'message': 'Complete the prerequisite first; no model or test was run'}
+        if review_asked_for_changes(state):
+            # Retry would only stop at the finished review again; the next round starts from scope.
+            if state.get('review_rounds', 0) >= 3:
+                return {'status': 'needs_new_run', 'summary': current, 'execution': 'not_run',
+                        'next_action': 'Review asked for changes after three rounds; prepare a new run'}
+            return {'status': 'needs_review_round', 'summary': current, 'execution': 'not_run',
+                    'next_action': 'Review asked for changes and --retry would run nothing. Show its findings and '
+                                   'preview scope with the same edit paths, test commands and artifact paths, or '
+                                   'with more when a finding needs a file or command outside them. After the '
+                                   "user's answer, endtoend runs Fix, Test, Review and the PR draft again in this "
+                                   'session with the findings as input'}
         if state['status'] in ('blocked', 'failed', 'running') and not retry:
             return {'status': 'needs_retry_review', 'summary': current,
                     'next_action': 'Read the stop reason; explicit retry is required', 'execution': 'not_run'}
