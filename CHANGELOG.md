@@ -11,6 +11,14 @@ English summary translations affect presentation only; original history records 
 
 ## 2026-12-21 — v0.35.9
 
+Test fixtures and phase notes use neutral module, package and file names.
+
+Change ID: `35e916d29743`.
+
+Files: `docs/PHASES.md`, `tests/test_execution_runtime.py`, `tests/test_fix_order.py`, `tests/test_guided_workflow.py`, `tests/test_saved_output.py`.
+
+## 2026-12-21 — v0.35.9
+
 Prepare names the branch and any commits ahead of the remote default branch beyond .doforme, and the coordinator asks before building on them; repositories with public API dumps get the apiCheck command in init, the dump paths in every stage and a scope note when they are left out.
 
 Change ID: `b6794283a87f`.

@@ -3553,6 +3553,35 @@
           "blob": "4dfb1bc9024358dd7d961010e76321942ff3489c"
         }
       }
+    },
+    {
+      "id": "35e916d29743df7a6db8f614556c5ea744ee9d1e821e88a7ca802caa8b7bb298",
+      "base_commit": "e3171b8f7ee953d3fbe0245606cec527d77af810",
+      "date": "2026-12-21",
+      "version": "0.35.9",
+      "summary": "Test fixtures and phase notes use neutral module, package and file names.",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "8a2b83b3a7fc165e95dd6818639106e23d796e39"
+        },
+        "tests/test_execution_runtime.py": {
+          "mode": "100644",
+          "blob": "4745ce45d901a0bee91b96a690ec254f12c09913"
+        },
+        "tests/test_fix_order.py": {
+          "mode": "100644",
+          "blob": "93a696fa21d97c009db19ad20b9e5bcc47c93d89"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "8216c953f53219b462f74a1af642b0b2013824c6"
+        },
+        "tests/test_saved_output.py": {
+          "mode": "100644",
+          "blob": "9d0719367d3b7da6875d95f4b375fdc552fa5acc"
+        }
+      }
     }
   ]
 }
