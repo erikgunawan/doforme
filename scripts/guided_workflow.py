@@ -444,18 +444,29 @@ def scope(repo, issue, data, confirm=None, root=None):
     state = store.load()
     current = status_checkpoint(repo, store.root)
     after_review = review_asked_for_changes(state)
-    if not current['fresh'] or not after_review and (state['status'] != 'paused' or set(state['results']) != {'analyze', 'plan'}):
-        raise ValueError('Review scope after a fresh paused analysis and plan, before any fix, or after a review '
-                         'that asked for changes')
+    after_fix = fix_stopped(state)
+    if after_fix:
+        # Fix's edits stay in the tree, so only HEAD and the plugin must be unchanged here.
+        if state.get('revision') != git(repo, 'rev-parse', 'HEAD') or state.get('policy_digest') != policy_digest():
+            raise ValueError('HEAD or the plugin changed since Fix started; prepare a new run')
+    elif not current['fresh'] or not after_review and (state['status'] != 'paused' or set(state['results']) != {'analyze', 'plan'}):
+        raise ValueError('Review scope after a fresh paused analysis and plan, before any fix, after a Fix that '
+                         'stopped, or after a review that asked for changes')
     if any(advance_reason(name, state['results'][name]) for name in ('analyze', 'plan')):
         raise ValueError('Analysis/plan gates have not passed')
     config = config_checked(repo, {**saved['config'], **data})
-    if after_review:
+    if after_review or after_fix:
         old = saved['config']
         if any(not set(old[key]) <= set(config[key]) for key in ('edit_paths', 'test_commands', 'artifact_paths')):
-            raise ValueError('After a review the scope can only grow: keep every approved path and test command')
+            raise ValueError('After Fix or Review the scope can only grow: keep every approved path and test command')
         if state.get('review_rounds', 0) >= 3:
-            raise ValueError('Scope was widened after review three times; prepare a new run')
+            raise ValueError('Scope was saved after Fix or Review three times; prepare a new run')
+    if after_fix:
+        start, now = state.get('stage_start_workspace') or state['workspace'], snapshot(repo)
+        edited = sorted(p for p in set(start) | set(now) if start.get(p) != now.get(p))
+        outside = [p for p in edited if p not in set(config['edit_paths']) | set(config['artifact_paths'])]
+        if outside:
+            raise ValueError('Files outside this scope changed; review them by hand: ' + ', '.join(outside[:5]))
     for name in config['edit_paths'] + config['artifact_paths']:
         if name == saved['config']['issue_ref'] or any(p.startswith('.') for p in Path(name).parts):
             raise ValueError('Issue inputs and hidden configuration cannot be edit scope')
@@ -477,6 +488,10 @@ def scope(repo, issue, data, confirm=None, root=None):
         proposal['notes'] = ['This repository keeps public API dumps (' + ', '.join(dumps[:3])
                              + (', ...' if len(dumps) > 3 else '') + '). If the plan adds, removes or changes public '
                              'API, add those files to the edit paths and an apiCheck command with --rerun']
+    if after_fix:
+        proposal['after_fix'] = {'added_edit_paths': sorted(set(config['edit_paths']) - set(saved['config']['edit_paths'])),
+                                 'added_test_commands': [c for c in config['test_commands'] if c not in saved['config']['test_commands']],
+                                 'kept_edits': edited, 'reruns': ['fix', 'test', 'review', 'pr'], 'kept': ['analyze', 'plan']}
     if after_review:
         proposal['after_review'] = {'added_edit_paths': sorted(set(config['edit_paths']) - set(saved['config']['edit_paths'])),
                                     'added_test_commands': [c for c in config['test_commands'] if c not in saved['config']['test_commands']],
@@ -497,16 +512,26 @@ def scope(repo, issue, data, confirm=None, root=None):
         latest['grants'] = {'allow_fix': True, 'allow_execution': True}
         latest['guided_approval'] = {'proposal_digest': confirm, 'plan_digest': proposal['plan_digest'],
                                     'identity': 'caller_attested_not_authenticated'}
+        if after_fix:
+            # Fix's edits stay in the tree; its report, if any, becomes an input for the next Fix.
+            if 'fix' in latest['results']:
+                latest.setdefault('earlier_rounds', []).append({'fix': latest['results']['fix']['report']})
+            latest['workspace'] = snapshot(repo)
+            for key in ('stage_start_workspace', 'partial_changed_paths'):
+                latest.pop(key, None)
+            latest['requires_manual_recovery'] = False
         if after_review:
             # The earlier round's edits stay in the tree; its reports become inputs for the next round.
             latest.setdefault('earlier_rounds', []).append(
                 {stage: latest['results'][stage]['report'] for stage in ('fix', 'test', 'review')})
+        if after_fix or after_review:
             for stage in ('fix', 'test', 'review', 'pr'):
                 latest['results'].pop(stage, None)
                 latest['artifact_index'].pop(stage, None)
                 latest.setdefault('validation_artifacts', {}).pop(stage, None)
             latest['review_rounds'] = latest.get('review_rounds', 0) + 1
-            latest.update(status='paused', reason='Scope saved after review; Fix runs again', paused_after='plan')
+            latest.update(status='paused', reason='Scope saved after ' + ('Fix' if after_fix else 'review')
+                          + '; Fix runs again', paused_after='plan')
         # A partial I/O failure leaves a mismatch which normal readers reject.
         write_json(store.root / 'input.json', config)
         write_json(folder / 'session.json', saved)
@@ -517,6 +542,17 @@ def scope(repo, issue, data, confirm=None, root=None):
 
 
 CONTINUE = 'Continue the command the user started, never stepping through single stages unasked: '
+
+
+def fix_stopped(state):
+    """A Fix that stopped before Test, with or without half-changed files: scope may grow so the
+    next Fix can also edit a file the first one found it needed."""
+    results = state.get('results', {})
+    return (state.get('status') in ('failed', 'blocked') and state.get('stopped_stage') == 'fix'
+            and {'analyze', 'plan'} <= set(results) <= {'analyze', 'plan', 'fix'}
+            and ('fix' not in results or bool(advance_reason('fix', results['fix'])))
+            and all(not advance_reason(stage, results[stage]) for stage in ('analyze', 'plan'))
+            and bool(state.get('grants', {}).get('allow_fix')))
 
 
 def review_asked_for_changes(state):
@@ -556,7 +592,7 @@ def recover(repo, issue, data, confirm=None, root=None):
     if state.get('revision') != git(repo, 'rev-parse', 'HEAD') or state.get('policy_digest') != policy_digest():
         raise ValueError('HEAD or the plugin changed since the stage started; prepare a new run')
     checkpoint_results_checked(store, state, state['revision'])
-    start, current = state['workspace'], snapshot(repo)
+    start, current = state.get('stage_start_workspace') or state['workspace'], snapshot(repo)
     allowed = set(saved['config']['edit_paths']) | set(saved['config']['artifact_paths'])
     changes = sorted(p for p in set(start) | set(current) if start.get(p) != current.get(p))
     if stopped_review and changes:
@@ -595,8 +631,10 @@ def recover(repo, issue, data, confirm=None, root=None):
             target.chmod(start[path]['mode'])
         for path in delete:
             safe_path(repo, path).unlink()
-        if snapshot(repo) != latest['workspace']:
+        if snapshot(repo) != start:
             raise ValueError('Files still differ from the stage start; review them by hand')
+        latest['workspace'] = start
+        latest.pop('stage_start_workspace', None)
         saved['config'] = config
         saved.pop('digest')
         saved['digest'] = digest(saved)

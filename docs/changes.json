@@ -3668,6 +3668,47 @@
           "blob": "b5d461d72fbd8fc4da599ede9b364769931b2603"
         }
       }
+    },
+    {
+      "id": "7f25e6b6fa35191f48478b18cece04d7fc89e496d01ef2a3ab576f015e4c3bf0",
+      "base_commit": "1bfec51e6c1415a94928022ad85caede426de41b",
+      "date": "2026-12-21",
+      "version": "0.35.12",
+      "summary": "When Fix stops because it needs a file outside the approved scope, scope can grow in the same session and Fix runs again with its edits kept; recover puts files back to the stage start also after a failed Fix result.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "d68f7e72ecf629793d0b164aa1c89ee802eec23f"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "5a12c0c33794761fbd744951731a39932fb3c9b2"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "0670d9e3b5325e3d80df431bab6c3cb2aa57281c"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "64c1f61453a3a69bbeb3c7b794f2a2efe8d9e96d"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "d06e3fa8af616fd7d91c7af5313609b7dce42ef6"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "788994de3cd6345c1529d4f983aae50a7a016958"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "74c59c26a54d337d76073526b60e215e6641e431"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "15889917c65f8b24f9d9ef12756de2e172f2ac0f"
+        }
+      }
     }
   ]
 }

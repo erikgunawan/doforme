@@ -287,6 +287,16 @@ inputs, the edits stay in the tree, uncommitted, and `run --stage endtoend` runs
 Fix, Test, Review and PR again without repeating Analyze and Plan. A session takes
 three such rounds; after that `needs_new_run` asks for a new run.
 
+When Fix stops because it needs a file or test command outside the approved scope,
+show what it needs and offer a wider scope card that keeps every approved path and
+command and adds only that. Never offer a fix by hand or a new session instead.
+After the user's answer, the scope action records it in the same session: Fix's
+edits stay in the tree, its report becomes an input, and `run --stage endtoend`
+runs Fix, Test, Review and PR again. These rounds count with the review rounds.
+When Fix stopped for another reason, such as its cost cap, offer `recover` instead.
+Change limits for later sessions through `setup`, never by editing
+`.doforme/repository.json` by hand; a prepared session keeps its own limits.
+
 For /status ISSUE, show the saved status/report paths, freshness and next step;
 no model execution. For short /doctor, use the repository-only doctor action and explain local blockers;
 do not label this a semantic requirement approval or a full doctor pass. Advanced

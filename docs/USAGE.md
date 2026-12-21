@@ -260,7 +260,11 @@ Answers go in before scope, at most five rounds, and grant nothing. When Review
 asks for changes, scope starts the next round in the same session, with the same
 paths and commands or more: Fix, Test, Review and PR run again with the earlier
 reports as inputs, at most three times. A retry there runs nothing, so the helper
-answers `needs_review_round` and points to scope. After scope, `/doforme:endtoend` continues through PR on its
+answers `needs_review_round` and points to scope. When Fix stops because it needs
+a file outside the scope, scope can grow the same way: Fix's edits stay in the
+tree, its report becomes an input, and Fix runs again; these rounds count with the
+review rounds. `recover` puts files back to how they were when the stage started,
+also when the stage returned a failed result. After scope, `/doforme:endtoend` continues through PR on its
 own instead of pointing to `/doforme:fix`.
 When Fix or Test stops with half-changed files, such as on its cost cap, the guided
 `recover` action puts the changed files back from HEAD as they were when the stage

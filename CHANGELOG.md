@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-21 — v0.35.12
+
+When Fix stops because it needs a file outside the approved scope, scope can grow in the same session and Fix runs again with its edits kept; recover puts files back to the stage start also after a failed Fix result.
+
+Change ID: `7f25e6b6fa35`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/guided_workflow.py`, `scripts/run_workflow.py`, `skills/guided-workflow/SKILL.md`, `tests/test_guided_workflow.py`.
+
 ## 2026-12-21 — v0.35.11
 
 The checkpoint reader accepts attempts up to each stage's real limit, so sessions with answer rounds, review rounds or recoveries stay readable past a second attempt; recover also takes a Review that stopped before its verdict and runs it again with higher limits.

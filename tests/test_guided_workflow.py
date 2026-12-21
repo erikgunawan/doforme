@@ -412,6 +412,41 @@ class GuidedTests(unittest.TestCase):
         self.assertEqual(self.step('endtoend')['status'], 'complete')
         self.assertEqual(self.calls, ['analyze', 'plan', 'fix', 'test', 'review', 'review', 'pr'])
 
+    def test_scope_grows_after_a_fix_that_needs_another_file(self):
+        (self.repo / 'helper.py').write_text('helper\n')
+        self.commit()
+        self.prepare(); self.step('endtoend')
+        self.approve_scope()
+        prompts = []
+        def needs_helper(stage, repo, prompt, config):
+            result, rows = self.executor(stage, repo, prompt, config)
+            if stage == 'fix':
+                prompts.append(prompt)
+                if len(prompts) == 1:
+                    (repo / 'source.py').write_text('half done\n')
+                    result.update(status='failed', technical_validation='failed',
+                                  report='F: helper.py is outside the scope')
+            return result, rows
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        self.assertEqual(G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root,
+                               executor=needs_helper)['status'], 'failed')
+        # Recover puts the file back to how it was when Fix started, not to Fix's own edits.
+        self.assertEqual(G.recover(self.repo, self.issue, {}, root=self.root)['restore_from_head'], ['source.py'])
+        same = {'edit_paths': ['source.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}
+        with self.assertRaisesRegex(ValueError, 'can only grow'):
+            G.scope(self.repo, self.issue, {**same, 'edit_paths': ['helper.py']}, root=self.root)
+        wider = {**same, 'edit_paths': ['source.py', 'helper.py']}
+        preview = G.scope(self.repo, self.issue, wider, root=self.root)
+        self.assertEqual((preview['after_fix']['added_edit_paths'], preview['after_fix']['kept_edits']),
+                         (['helper.py'], ['source.py']))
+        G.scope(self.repo, self.issue, wider, preview['digest'], self.root)
+        self.assertEqual((self.repo / 'source.py').read_text(), 'half done\n')
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        result = G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root, executor=needs_helper)
+        self.assertEqual(result['status'], 'complete')
+        self.assertEqual(self.calls, ['analyze', 'plan', 'fix', 'fix', 'test', 'review', 'pr'])
+        self.assertIn('F: helper.py is outside the scope', prompts[1])
+
     def test_recover_puts_back_half_changed_files_and_reruns_fix(self):
         self.prepare(); self.step('endtoend')
         data = {'edit_paths': ['source.py', 'test_new.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}

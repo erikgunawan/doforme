@@ -1,5 +1,12 @@
 # doforme roadmap status
 
+## Scope after a stopped Fix — v0.35.12
+
+When Fix stops because it needs a file outside the approved scope, the scope can
+grow in the same session and Fix runs again with its edits kept. `recover` puts
+files back to the stage start also after a failed Fix result. Phase 53 records the
+change.
+
 ## Sessions past a second attempt, Review on a higher cap — v0.35.11
 
 A session whose answer rounds, review rounds or recoveries took a stage past its
