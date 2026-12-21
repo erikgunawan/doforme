@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-from repo_policy import DEFAULT_TEST_RUNNERS, SAFE_GIT_PREFIX, git_environment, safe_path
+from repo_policy import DEFAULT_TEST_RUNNERS, SAFE_GIT_PREFIX, api_check_command, api_dump_files, git_environment, safe_path
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, profile_checked, read_json
 
 REQUIREMENTS_DRAFT = '''# Requirement sources and acceptance criteria — UNCONFIRMED DRAFT
@@ -87,6 +87,12 @@ def build_hints(repo, markers, tracked=()):
         if kind == 'maven' and not (repo / 'mvnw').is_file():
             hint['runners'] = ['mvn']
             hint['example'] = 'mvn -o test'
+        if kind == 'gradle':
+            dumps = api_dump_files(tracked)
+            if dumps:
+                # Public API added or changed must update these files, or apiCheck fails in CI.
+                hint['api_dumps'] = dumps[:20]
+                hint['api_check'] = api_check_command(dumps, hint['runners'][0])
         kept = [name for name in hint['build_output_dirs'] if name not in tracked_dirs]
         if len(kept) != len(hint['build_output_dirs']):
             hint['tracked_dirs_left_out'] = [name for name in hint['build_output_dirs'] if name in tracked_dirs]

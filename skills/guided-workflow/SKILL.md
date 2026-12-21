@@ -127,7 +127,9 @@ menu or ask for a repository first.
    does not stop Fix and Test, and name those folders in the preview. Propose its
    `max_budget_usd` too (3 for builds that compile) and say it is a cap per model
    stage, not a charge: every compile and test run costs tokens, and a $1 cap has
-   stopped a Kotlin Fix halfway. If a
+   stopped a Kotlin Fix halfway. When a Gradle suggestion lists `api_dumps`,
+   propose its `api_check` command as a test command too: public API changes must
+   update those files, or the repository's API check fails. If a
    suggestion lists `tracked_dirs_left_out`, say those folders stay checked
    because the repository tracks files in them. For Xcode,
    say that the tests need a Mac with Xcode; for Gradle, suggest `--offline
@@ -190,7 +192,11 @@ explicitly selected by this coordinator, shown to the user, and read by helper;
 its defaults never grant execution. No profile is required for read-only analysis.
 
 The user's /analyze, /plan or /endtoend command is itself the authorization to
-save reports and run the read-only Analyze and Plan: do not ask first. Say in one
+save reports and run the read-only Analyze and Plan: do not ask first. The one
+exception is a preparation `notes` line saying the checkout is commits ahead of
+the remote default branch: show the branch and those commit subjects, and ask
+once whether to go on there or start the issue from the default branch in a new
+git worktree, because another issue's unmerged work would sit under this run. Say in one
 line the selected issue, the model cost caps and the private report folder under
 ~/.local/state/doforme (outside the checkout), then repeat the exact preparation
 with --confirm <digest> and continue. Ask first only when the preview differs from
@@ -242,6 +248,11 @@ Show a compact card, for example:
     Temporary artifacts: none
     Publication: none
     Continue with this scope?
+
+When the scope preview has `notes` about public API dumps and the plan adds,
+removes or changes public API, add those dump files to the card's edit paths and
+the API check command, with --rerun, to its test commands; do not add `apiDump`
+as a test command, because Test would change files with it.
 
 Scope refuses a planned Kotlin or Java test that no test command runs, naming
 the file. Add a command to the card that runs it, for example the same Gradle

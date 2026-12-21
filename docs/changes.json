@@ -3496,6 +3496,63 @@
           "blob": "f6d6f7df45d5e39b45eca9e68c21f3ca57af5f1a"
         }
       }
+    },
+    {
+      "id": "b6794283a87ffc1383dc539d53ad3fd9e8f7835b8e0c0e99e7bedc74c94cf797",
+      "base_commit": "67a8ca3eee87b42643235cc39d7dbc24073836c0",
+      "date": "2026-12-21",
+      "version": "0.35.9",
+      "summary": "Prepare names the branch and any commits ahead of the remote default branch beyond .doforme, and the coordinator asks before building on them; repositories with public API dumps get the apiCheck command in init, the dump paths in every stage and a scope note when they are left out.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "a906d8110972187c308eece6fff491349b75ba38"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "8fea0f2095381478335b6cc0ff447d0a71916266"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "c47d2c508ce3748c8541fa02bb17b5bb17c865c4"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "f4145fc7a4d3102f71f7dffa07343867e9c0fe97"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "15164304ef5c018ae796e15458e663bc04ec4e53"
+        },
+        "scripts/init_repo.py": {
+          "mode": "100644",
+          "blob": "820aaae02b2c4b2367c16f50b96503c2093157f7"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "576f44bbcc7ffca15b5071b3fd01accc99e9e074"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "023f59432643bb573118172dfb2483d4d76b513b"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "85a0af28826cbf34a11c585556e7059c2e5678f4"
+        },
+        "tests/test_build_outputs.py": {
+          "mode": "100644",
+          "blob": "931a060e6d1c539d10c3e5b1905db2a8660e8791"
+        },
+        "tests/test_fix_order.py": {
+          "mode": "100644",
+          "blob": "f934a5671ccb767736458e89e1476308b5984d54"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "4dfb1bc9024358dd7d961010e76321942ff3489c"
+        }
+      }
     }
   ]
 }

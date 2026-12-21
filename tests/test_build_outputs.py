@@ -148,6 +148,20 @@ class BuildOutputProfileTests(Fixture):
             for runner in hint['runners']:
                 P.runner_checked(runner)
 
+    def test_inspection_suggests_the_api_check_when_dumps_are_tracked(self):
+        (self.repo / 'settings.gradle.kts').write_text('rootProject.name = "lib"\n')
+        (self.repo / 'gradlew').write_text('#!/bin/sh\n')
+        for name in ('lib/api/lib.klib.api', 'lib/api/android/lib.api'):
+            (self.repo / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / name).write_text('public final class Lib\n')
+        subprocess.run(['git', 'add', '.'], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'dumps'], cwd=self.repo, check=True, capture_output=True)
+        hint = {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}['gradle']
+        self.assertEqual(hint['api_dumps'], ['lib/api/android/lib.api', 'lib/api/lib.klib.api'])
+        self.assertEqual(hint['api_check'], './gradlew :lib:apiCheck --rerun --offline --no-daemon')
+        self.assertEqual(hint['max_budget_usd'], 3.0)
+        P.rerun_checked([hint['api_check']])
+
     def test_inspection_leaves_out_a_suggested_folder_that_holds_tracked_files(self):
         (self.repo / 'Package.swift').write_text('// swift-tools-version:6.0\n')
         workspace = self.repo / '.swiftpm' / 'xcode'

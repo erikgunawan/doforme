@@ -50,7 +50,7 @@ class ExecutionRuntimeTests(unittest.TestCase):
             self.fail('Child process survived bounded invocation cleanup')
 
     def test_long_input_goes_on_stdin_and_an_overlong_argument_is_named(self):
-        # compose-rich-editor #885, session-10: the review prompt held every prior report, past
+        # A Gradle repository's review prompt held every prior report, past
         # Linux's 128 KiB limit for one argument, and Review failed twice with start_failed.
         text = 'r' * 300_000 + '\u00e9'
         result = self.run_python("import sys; data = sys.stdin.read(); print(len(data), data[-1] == '\\u00e9')",

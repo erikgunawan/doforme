@@ -10,8 +10,8 @@ import sys
 
 from init_repo import inspection, repository_root
 import plugin_version
-from repo_policy import (SAFE_GIT_PREFIX, build_outputs_checked, changed_names, config_checked, git, git_environment,
-                         rerun_checked, safe_path, unrun_test_files)
+from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, base_facts, build_outputs_checked, changed_names, config_checked,
+                         git, git_environment, rerun_checked, safe_path, unrun_test_files)
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
 from run_workflow import (PLUGIN, ORDER, compact, pipeline, policy_digest, snapshot,
                           status_checkpoint, checkpoint_results_checked, advance_reason)
@@ -343,6 +343,14 @@ def prepare(repo, issue, data, confirm=None, root=None, new=False):
                 'source_hashes': fingerprints(repo, config['requirements']),
                 'profile_digest': digest(profile) if profile else None,
                 'folder': str(folder), 'previous_active': previous, 'execution': 'not_run'}
+    base = base_facts(repo)
+    if base:
+        proposal['base'] = base
+        if base.get('commits_ahead'):
+            # Another issue's unmerged work under this run ends up in its diff and its review.
+            proposal['notes'] = ['The checkout is on ' + base['branch'] + ', ' + str(base['commits_ahead'])
+                                 + ' commit(s) ahead of ' + base['base'] + ' outside .doforme. This run builds on '
+                                 'them; for a separate issue start from ' + base['base'] + ' in a new git worktree']
     proposal['digest'] = digest(proposal)
     if confirm is None:
         return proposal
@@ -464,6 +472,11 @@ def scope(repo, issue, data, confirm=None, root=None):
                 'plan_digest': state['artifact_index']['plan']['digest'],
                 'session_digest': saved['digest'], 'execution': 'not_run',
                 'authorization': 'Fix and independent Test for these exact paths/commands only'}
+    dumps = api_dump_files(git(repo, 'ls-files').splitlines())
+    if dumps and not set(dumps) & set(config['edit_paths']):
+        proposal['notes'] = ['This repository keeps public API dumps (' + ', '.join(dumps[:3])
+                             + (', ...' if len(dumps) > 3 else '') + '). If the plan adds, removes or changes public '
+                             'API, add those files to the edit paths and an apiCheck command with --rerun']
     if after_review:
         proposal['after_review'] = {'added_edit_paths': sorted(set(config['edit_paths']) - set(saved['config']['edit_paths'])),
                                     'added_test_commands': [c for c in config['test_commands'] if c not in saved['config']['test_commands']],

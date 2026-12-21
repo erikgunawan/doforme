@@ -1003,7 +1003,7 @@ are protected, secret-like, `.git` or `.doforme` are rejected.
 `init_repo.py` now detects `settings.gradle(.kts)` and `Package.swift`, and
 returns `build_tool_suggestions` for Gradle, Maven, SwiftPM, Xcode and Cargo with
 the runner, folders and an example command that passes the runner allowlist.
-A suggested folder name that already holds tracked files (SwiftSoup commits
+A suggested folder name that already holds tracked files (a Swift package commits
 `.swiftpm/`) is left out and named in `tracked_dirs_left_out`.
 Guided setup accepts `build_output_dirs` and shows it in the preview.
 
@@ -1014,7 +1014,7 @@ and needs Gradle, and a Mac with Xcode for iOS.
 
 ## Phase 41 — Git worktrees and named changes (2026-12-16)
 
-The first real Android run (compose-rich-editor #885) stopped twice. In the
+The first real run on an Android library stopped twice. In the
 user's checkout another Claude Code plugin wrote logs into `.remember/` while the
 run was prepared, so `run` refused with "Checkout changed since preparation" and
 did not say which file changed. In a git worktree the plan stage then failed the
@@ -1036,7 +1036,7 @@ Validation: the offline suite (403 tests, 7 new in `tests/test_worktree.py`),
 
 ## Phase 42 — Long test output saved by Claude Code (2026-12-17)
 
-The first Android run that reached Fix (compose-rich-editor #885, session-4)
+The first Android library run that reached Fix
 stopped with "Read/search outside target or plugin skills" after the fixer had
 edited all seven approved files. The Gradle output was longer than Claude Code
 shows inline, so Claude Code saved it under
@@ -1056,7 +1056,7 @@ Validation: the offline suite (409 tests, 6 new in `tests/test_saved_output.py`)
 
 ## Phase 43 — Searching saved test output (2026-12-17)
 
-The next Android run (compose-rich-editor #885, session-6, on 0.35.1) stopped at
+The next Android library run (on 0.35.1) stopped at
 Fix with the same "Read/search outside target or plugin skills" reason. Its
 `fix.trace.json` showed one call outside the worktree and plugin skills: a Grep
 for `BUILD (SUCCESSFUL|FAILED)|tests completed` in the saved Gradle output that
@@ -1073,7 +1073,7 @@ Validation: the offline suite (411 tests, 2 new in `tests/test_saved_output.py`)
 
 ## Phase 44 — Tests red before source edits (2026-12-17)
 
-The third Android run (compose-rich-editor #885, session-7, on 0.35.2) passed
+The third Android library run (on 0.35.2) passed
 the audit and changed only the six approved files, and the twelve new tests
 passed. Fix still failed, by the worker's own report: it edited source and
 created a new source file first, then wrote the tests and ran them once, after
@@ -1105,7 +1105,7 @@ Validation: the offline suite (421 tests, 10 new in `tests/test_fix_order.py`),
 
 ## Phase 45 — Gradle test reports as red evidence (2026-12-17)
 
-The fourth Android run (compose-rich-editor #885, session-8, on 0.35.3) was the
+The fourth Android library run (on 0.35.3) was the
 first under the order guard, and the worker kept the order: it wrote the test,
 ran the Gradle command (exit code 1), searched the JUnit XML under
 `build/test-results/desktopTest` and found nine `<failure message` lines, then
@@ -1133,7 +1133,7 @@ Validation: the offline suite (424 tests, 3 new in `tests/test_fix_order.py`),
 
 ## Phase 46 — Gradle results that ran again, prompt on standard input (2026-12-17)
 
-The fifth Android run (compose-rich-editor #885, on 0.35.4) passed Fix for the
+The fifth Android library run (on 0.35.4) passed Fix for the
 first time: ten tests in a new test file, eight red on the old code and all
 green after the change. Test then stopped blocked. It ran the same Gradle
 command with the same inputs, Gradle reported `desktopTest UP-TO-DATE`, and the
@@ -1156,11 +1156,11 @@ paths, in a package the command's `--tests` filter does not run.
   for the red run to use the command that runs those tests (another command,
   such as an API check, also lifts the order guard but shows nothing red).
 
-The sixth run (session-10, still on 0.35.4) passed Fix and Test and then failed
+The sixth run (still on 0.35.4) passed Fix and Test and then failed
 Review twice with "Process could not start; inspect the reviewed local
 executable". The worker prompt went to `claude -p` as one argument and held
 every prior report; the Test report's host-verified snapshot lists every file
-of the repository (about 100,000 bytes for compose-rich-editor's 557 files).
+of the repository (about 100,000 bytes for a repository of 557 files).
 Linux refuses a single argument over 128 KiB, so `Popen` raised `E2BIG` and the
 host reported it as a start failure. macOS has no such limit, which is why CI
 and earlier repositories never showed it.
@@ -1178,16 +1178,16 @@ passed locally.
 
 ## Phase 47 — Fewer new sessions per issue (2026-12-19)
 
-The Android run that passed (compose-rich-editor #885, session-5 on 0.35.5, a
+The Android library run that passed (on 0.35.5, a
 fresh Ubuntu install) went through Analyze, Plan, Fix with a red run first,
 Test with `--rerun` and a passing Review. It needed five sessions for one
 issue, and each new session repeated Analyze and Plan:
 
-- session-1 and session-3 ended with owner questions from Analyze and Plan; the
+- The first and third sessions ended with owner questions from Analyze and Plan; the
   answers went into `.doforme/requirements.md`, which made the session stale.
-- session-2 stopped at Test because the test command had no `--rerun`, which the
+- The second stopped at Test because the test command had no `--rerun`, which the
   setup preview and scope card had only noted.
-- session-4 stopped at Fix because a planned test sat in the `document` package
+- The fourth stopped at Fix because a planned test sat in the `document` package
   and the only command's `--tests` filter ran `parser.html`. The test command had
   been added to `.doforme/repository.json`, although scope already takes extra
   test commands.
@@ -1223,13 +1223,13 @@ passed locally.
 
 ## Phase 48 — Answers after a blocked Analyze, scope after Review (2026-12-19)
 
-The first run on 0.35.6 (compose-rich-editor #886, font-family) passed Review in
+The first run on 0.35.6 (a second Android library issue) passed Review in
 its fourth session. Three things forced the extra sessions or steps:
 
 - Analyze stopped because the proposed AC were not yet confirmed. `answer` only
   took answers after a finished Analyze, so the owner's answers went into
   `.doforme/requirements.md` and a new session repeated Analyze.
-- Review asked for changes in `RichTextState.kt`, outside the approved scope.
+- Review asked for changes in a source file outside the approved scope.
   Scope only took a paused plan, so the fix was committed and a new session
   repeated Analyze and Plan.
 - After the scope card, the helper's next step was `/doforme:fix`, so the
@@ -1256,7 +1256,7 @@ Validation: the offline suite (439 tests, 2 new in `tests/test_guided_workflow.p
 
 ## Phase 49 — Recovery after a stopped Fix, cost caps in setup (2026-12-21)
 
-The #886 replay on 0.35.7 (compose-rich-editor, font-family) stopped in Fix when
+A replay of that issue on 0.35.7 stopped in Fix when
 the worker reached the $1 cap per stage. Five source files and a new test file
 were half edited; AC1 to AC6 passed and one AC7 test failed. The checkpoint was
 marked for manual recovery, so `--retry` is refused, but the coordinator offered
@@ -1281,4 +1281,35 @@ Changes:
   and proposes the cost cap in setup as a cap, not a charge.
 
 Validation: the offline suite (442 tests, 3 new in `tests/test_guided_workflow.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally.
+
+## Phase 50 — The base branch and public API dumps (2026-12-21)
+
+A run on 0.35.8 verified two earlier changes in a real run: `answer`
+reran a blocked Analyze in the same session, and endtoend went from Fix through
+Review without stopping after each stage. Fix and Test passed. Review asked for
+changes, and two of its causes were gaps in doforme:
+
+- The run started on another issue's branch, so it was built on that issue's
+  unmerged fix; one finding came from that code, which the default branch does
+  not have yet. Prepare only checked that the tree was clean.
+- Plan added a public resolver without the binary-compatibility validator's
+  dump files in scope, so only Review noticed that `apiCheck` would fail in CI.
+  Init never suggested the API check.
+
+Changes:
+
+- `base_facts` records the branch, the remote default branch and the commits
+  ahead of it that touch more than `.doforme`, with up to five subjects. Prepare
+  puts them in its preview, with a note when any commit is ahead; the guided
+  skill asks once whether to go on or start from the default branch in a new
+  worktree.
+- `api_dump_files` finds tracked `api/*.api` dumps and `api_check_command` builds
+  each module's `apiCheck --rerun --offline --no-daemon`. Init's Gradle hint
+  carries both, every stage gets the dump paths with a prompt line, and the scope
+  preview notes dumps left out of the edit paths. The skill keeps `apiDump` out
+  of test commands, because Test would change files with it.
+
+Validation: the offline suite (446 tests, 2 new in `tests/test_guided_workflow.py`,
+1 in `tests/test_build_outputs.py` and 1 in `tests/test_fix_order.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally.

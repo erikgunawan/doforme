@@ -1,6 +1,6 @@
 """Fix shows its regression red on the old source before it edits source.
 
-compose-rich-editor #885, session-7: the fixer edited source and created a new
+In a Gradle run the fixer edited source and created a new
 source file, then wrote the tests and ran them once, green. Nothing showed that
 the tests catch the bug, so the stage failed after all its work.
 """
@@ -18,8 +18,8 @@ import repo_policy as P
 import test_workflow as fixtures
 
 WF = fixtures.WF
-TEST = 'richeditor-compose/src/commonTest/kotlin/parser/html/Issue885MarkColorHtmlTest.kt'
-SOURCE = 'richeditor-compose/src/commonMain/kotlin/parser/html/CssDecoder.kt'
+TEST = 'lib/src/commonTest/kotlin/parser/html/MarkColorHtmlTest.kt'
+SOURCE = 'lib/src/commonMain/kotlin/parser/html/CssDecoder.kt'
 
 
 def call(ident, name, data):
@@ -30,16 +30,16 @@ def result(ident, error, content):
     return {'message': {'content': [{'type': 'tool_result', 'tool_use_id': ident, 'is_error': error, 'content': content}]}}
 
 
-RED = 'Exit code 1\nIssue885MarkColorHtmlTest > markKeepsColor FAILED\nAssertionError: expected red\nBUILD FAILED'
+RED = 'Exit code 1\nMarkColorHtmlTest > markKeepsColor FAILED\nAssertionError: expected red\nBUILD FAILED'
 GREEN = 'BUILD SUCCESSFUL in 44s'
 
 
 class TestPathTests(unittest.TestCase):
     def test_test_files_and_source_sets_are_told_apart(self):
-        for name in (TEST, 'tests/test_policy.py', 'pkg/run_test.go', 'Tests/SwiftSoupTests/NodeTests.swift',
+        for name in (TEST, 'tests/test_policy.py', 'pkg/run_test.go', 'Tests/LibTests/NodeTests.swift',
                      'src/app.test.ts', 'app/src/test/java/FooTest.java', 'app/src/androidTest/java/A.kt'):
             self.assertTrue(P.test_path(name), name)
-        for name in (SOURCE, 'Sources/SwiftSoup/Node.swift', 'scripts/run_workflow.py', 'src/Latest.kt',
+        for name in (SOURCE, 'Sources/Lib/Node.swift', 'scripts/run_workflow.py', 'src/Latest.kt',
                      'lib/contest.py', 'src/main/java/Protest.java'):
             self.assertFalse(P.test_path(name), name)
 
@@ -94,7 +94,7 @@ class OrderGuardTests(unittest.TestCase):
         self.assertEqual(self.hook('Bash', {'command': './gradlew desktopTest'}), 0)
         self.assertEqual(self.hook('Edit', {'file_path': SOURCE}), 0)
         self.assertEqual(self.hook('Edit', {'file_path': TEST}), 0)
-        self.assertEqual(self.hook('Write', {'file_path': 'richeditor-compose/src/commonMain/kotlin/New.kt'}), 0)
+        self.assertEqual(self.hook('Write', {'file_path': 'lib/src/commonMain/kotlin/New.kt'}), 0)
 
     def test_the_refusal_says_what_to_do(self):
         stderr = io.StringIO()
@@ -146,13 +146,13 @@ class FailedFixTraceTests(unittest.TestCase):
 
 
 class TestReportEvidenceTests(unittest.TestCase):
-    """compose-rich-editor #885, session-8: the red run showed only Gradle warnings inline, and the failed
+    """A Gradle red run showed only Gradle warnings inline, and the failed
     tests were in the JUnit XML that the worker searched next."""
     config = {'test_commands': ['./gradlew desktopTest']}
-    REPORT = 'richeditor-compose/build/test-results/desktopTest'
-    XML = ('TEST-Issue885MarkColorHtmlTest.xml:3:<testsuite name="Issue885MarkColorHtmlTest" tests="12" failures="9">\n'
-           'TEST-Issue885MarkColorHtmlTest.xml:5:<failure message="expected:&lt;#FF0000&gt;" type="AssertionFailedError">')
-    WARNINGS = 'Exit code 1\nw: file:///x/RichTextState.kt:12:5 Parameter never used\n> Task :richeditor-compose:compileKotlinDesktop'
+    REPORT = 'lib/build/test-results/desktopTest'
+    XML = ('TEST-MarkColorHtmlTest.xml:3:<testsuite name="MarkColorHtmlTest" tests="12" failures="9">\n'
+           'TEST-MarkColorHtmlTest.xml:5:<failure message="expected:&lt;#FF0000&gt;" type="AssertionFailedError">')
+    WARNINGS = 'Exit code 1\nw: file:///x/State.kt:12:5 Parameter never used\n> Task :lib:compileKotlinDesktop'
 
     def run_then(self, run_output, report_text, error=True):
         return [call('a', 'Bash', {'command': self.config['test_commands'][0]}), result('a', error, run_output),
@@ -170,7 +170,7 @@ class TestReportEvidenceTests(unittest.TestCase):
         self.assertIn('<failure message', evidence[0]['report_excerpt'])
 
     def test_a_compile_error_or_a_passing_run_is_not_made_red_by_a_report(self):
-        compile_error = 'Exit code 1\ne: file:///x/Issue885MarkColorHtmlTest.kt:9:5 Unresolved reference: HtmlBackgroundOrigin'
+        compile_error = 'Exit code 1\ne: file:///x/MarkColorHtmlTest.kt:9:5 Unresolved reference: HtmlBackgroundOrigin'
         for rows in (self.run_then(compile_error, self.XML), self.run_then(GREEN, self.XML, error=False),
                      self.run_then(self.WARNINGS, 'tests="12" failures="0" errors="0"')):
             with self.subTest(rows=rows[1]), self.assertRaisesRegex(ValueError, 'red-before'):
@@ -187,25 +187,25 @@ class TestReportEvidenceTests(unittest.TestCase):
 
 
 class ReusedGradleResultTests(unittest.TestCase):
-    """compose-rich-editor #885, run after 0.35.4: Fix passed, but Test ran the same Gradle command with
+    """Fix passed, but Test ran the same Gradle command with
     the same inputs and Gradle reported desktopTest UP-TO-DATE, so no test ran in the Test stage."""
-    COMMAND = './gradlew :richeditor-compose:desktopTest --offline --no-daemon'
+    COMMAND = './gradlew :lib:desktopTest --offline --no-daemon'
     config = {'test_commands': [COMMAND]}
-    REUSED = ('> Task :richeditor-compose:compileTestKotlinDesktop UP-TO-DATE\n'
-              '> Task :richeditor-compose:desktopTest UP-TO-DATE\n\nBUILD SUCCESSFUL in 3s')
+    REUSED = ('> Task :lib:compileTestKotlinDesktop UP-TO-DATE\n'
+              '> Task :lib:desktopTest UP-TO-DATE\n\nBUILD SUCCESSFUL in 3s')
 
     def gradle(self, ident, error, output):
         return [call(ident, 'Bash', {'command': self.COMMAND}), result(ident, error, output)]
 
     def test_test_stage_refuses_a_replayed_green_and_names_the_task(self):
-        with self.assertRaisesRegex(ValueError, r'reused an earlier result .*:richeditor-compose:desktopTest UP-TO-DATE.*--rerun'):
+        with self.assertRaisesRegex(ValueError, r'reused an earlier result .*:lib:desktopTest UP-TO-DATE.*--rerun'):
             WF.validation_checked(self.gradle('a', False, self.REUSED), 'test', self.config)
         cached = self.REUSED.replace('desktopTest UP-TO-DATE', 'desktopTest FROM-CACHE')
         with self.assertRaisesRegex(ValueError, 'FROM-CACHE'):
             WF.validation_checked(self.gradle('a', False, cached), 'test', self.config)
 
     def test_a_real_run_counts_and_a_later_replay_is_ignored(self):
-        ran = '> Task :richeditor-compose:compileTestKotlinDesktop UP-TO-DATE\n> Task :richeditor-compose:desktopTest\n' + GREEN
+        ran = '> Task :lib:compileTestKotlinDesktop UP-TO-DATE\n> Task :lib:desktopTest\n' + GREEN
         evidence = WF.validation_checked(self.gradle('a', False, ran), 'test', self.config)
         self.assertEqual(evidence[0]['reused_result'], [])
         rows = (self.gradle('r', True, RED) + [call('w', 'Write', {'file_path': SOURCE, 'content': 'x'})]
@@ -223,24 +223,24 @@ class ReusedGradleResultTests(unittest.TestCase):
 
 
 class TestCoverageTests(unittest.TestCase):
-    BASE = 'richeditor-compose/src/commonTest/kotlin/com/mohamedrejeb/richeditor/'
-    HTML = './gradlew :richeditor-compose:desktopTest --tests "com.mohamedrejeb.richeditor.parser.html.*" --rerun --offline'
+    BASE = 'lib/src/commonTest/kotlin/com/example/lib/'
+    HTML = './gradlew :lib:desktopTest --tests "com.example.lib.parser.html.*" --rerun --offline'
 
     def test_a_test_file_outside_every_tests_filter_is_named(self):
-        files = [self.BASE + 'parser/html/Issue885MarkColorHtmlTest.kt', self.BASE + 'document/Issue885DocumentTest.kt',
-                 'richeditor-compose/src/commonMain/kotlin/com/mohamedrejeb/richeditor/model/RichSpanStyle.kt']
+        files = [self.BASE + 'parser/html/MarkColorHtmlTest.kt', self.BASE + 'document/MarkDocumentTest.kt',
+                 'lib/src/commonMain/kotlin/com/example/lib/model/SpanStyle.kt']
         self.assertEqual(P.unrun_test_files(files, [self.HTML]), [files[1]])
         document = self.HTML.replace('parser.html.*', 'document.*')
         self.assertEqual(P.unrun_test_files(files, [self.HTML, document]), [])
 
     def test_filters_follow_gradle_matching(self):
-        path = self.BASE + 'model/Issue224AutoLinkTest.kt'
-        for filters in ('*AutoLink*', 'Issue224AutoLinkTest', 'com.mohamedrejeb.richeditor.model.Issue224AutoLinkTest.links',
-                        'com.mohamedrejeb.*'):
-            command = './gradlew :richeditor-compose:desktopTest --tests "' + filters + '" --rerun'
+        path = self.BASE + 'model/AutoLinkTest.kt'
+        for filters in ('*AutoLink*', 'AutoLinkTest', 'com.example.lib.model.AutoLinkTest.links',
+                        'com.example.*'):
+            command = './gradlew :lib:desktopTest --tests "' + filters + '" --rerun'
             self.assertEqual(P.unrun_test_files([path], [command]), [], filters)
-        for filters in ('*Shortcut*', 'com.mohamedrejeb.richeditor.parser.*', 'AutoLink'):
-            command = './gradlew :richeditor-compose:desktopTest --tests "' + filters + '" --rerun'
+        for filters in ('*Shortcut*', 'com.example.lib.parser.*', 'AutoLink'):
+            command = './gradlew :lib:desktopTest --tests "' + filters + '" --rerun'
             self.assertEqual(P.unrun_test_files([path], [command]), [path], filters)
 
     def test_modules_and_other_runners(self):
@@ -255,6 +255,14 @@ class TestCoverageTests(unittest.TestCase):
             self.assertEqual(P.unrun_test_files([path], ['./gradlew :other:test --rerun'], folder), [path])
 
 
+
+
+class ApiDumpTests(unittest.TestCase):
+    def test_dumps_and_check_command(self):
+        tracked = ['lib/api/lib.klib.api', 'lib/api/desktop/lib.api', 'api/root.api', 'lib/src/api/Api.kt', 'docs/api.md']
+        dumps = P.api_dump_files(tracked)
+        self.assertEqual(dumps, ['api/root.api', 'lib/api/desktop/lib.api', 'lib/api/lib.klib.api'])
+        self.assertEqual(P.api_check_command(dumps), './gradlew apiCheck :lib:apiCheck --rerun --offline --no-daemon')
 
 class UnparsedResultTests(unittest.TestCase):
     def test_the_reason_shows_how_the_answer_began(self):
