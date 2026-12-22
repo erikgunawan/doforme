@@ -1399,3 +1399,31 @@ Changes:
 Validation: the offline suite (450 tests, 1 new in `tests/test_guided_workflow.py`;
 it fails without the change), `check_plugin.py` and `update_docs.py --check`
 passed locally.
+
+## Phase 54 — A new session starts from the last Review (2026-12-22)
+
+An Android library run on 0.35.12 passed end to end in its second session: the
+same-scope round after Review, `--retry` after a stopped Test and a third attempt
+per stage all worked. Review passed with one advisory finding left open and an
+API check it suggested but no test command ran. Two gaps made the owner write long
+prompts:
+
+- After a passing Review, scope was refused, and nothing pointed to a next step.
+- A `--new` session started from the issue text alone, so the owner had to retype
+  the open finding and the extra command in their own words.
+
+Changes:
+
+- `earlier_review` takes the finished Review report of the issue's active session
+  when prepare makes a new one, after the checkpoint and its reports pass their
+  checks. The preview shows `earlier_review_from`; `carry_review: false` leaves it
+  out. Every stage gets it with a prompt line: Analyze checks each open finding and
+  suggested command against the code at this revision, and Plan addresses those
+  that still apply. It grants nothing.
+- `run` adds `follow_up` after a passing Review, and the guided skill offers the
+  short `--new` command when review.md leaves findings open. The skill also keeps
+  its own prompts short and never asks the owner to restate what the helper does
+  by itself.
+
+Validation: the offline suite (451 tests, 1 new in `tests/test_guided_workflow.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally.

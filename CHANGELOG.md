@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-22 — v0.35.13
+
+A new session for the same issue takes the previous session's finished Review report as input, so findings it left open need no retyping; after a passing Review the guided flow offers that follow-up.
+
+Change ID: `e173e5887cce`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/guided_workflow.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `skills/guided-workflow/SKILL.md`, `tests/test_guided_workflow.py`.
+
 ## 2026-12-21 — v0.35.12
 
 When Fix stops because it needs a file outside the approved scope, scope can grow in the same session and Fix runs again with its edits kept; recover puts files back to the stage start also after a failed Fix result.

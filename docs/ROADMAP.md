@@ -1,5 +1,12 @@
 # doforme roadmap status
 
+## A new session starts from the last Review — v0.35.13
+
+After a Review that passed with findings left open, the guided flow offers a
+follow-up, and `--new` for the same issue takes the previous session's Review
+report as input, so the owner does not retype the findings. Phase 54 records the
+change.
+
 ## Scope after a stopped Fix — v0.35.12
 
 When Fix stops because it needs a file outside the approved scope, the scope can

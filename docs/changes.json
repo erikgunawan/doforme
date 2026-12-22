@@ -3709,6 +3709,51 @@
           "blob": "15889917c65f8b24f9d9ef12756de2e172f2ac0f"
         }
       }
+    },
+    {
+      "id": "e173e5887cce7d41099af024dc109409c541be45f75aafd2a042301941a25eee",
+      "base_commit": "baf91eb6f4e723bdb159c33da3729c8f57d8c742",
+      "date": "2026-12-22",
+      "version": "0.35.13",
+      "summary": "A new session for the same issue takes the previous session's finished Review report as input, so findings it left open need no retyping; after a passing Review the guided flow offers that follow-up.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "69137b7b8e64279a7d17536c98d622f3538f9b6b"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "0b506b316a7319db3266c8338fe001e50130b463"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "7f99d0dd64169afebf6effebdd43aa89e77820f8"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "a82894b82d73e7c5e4bb19ef93bc12f38821da6f"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "7cfc5e7266b7f7515fe3e26d76608cc9d441a0b1"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "5e24cbde024b62bdda3b8083c1f82592c5b31544"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "c917d9987060c4bcfd225c10a1ccbfa31dc7163d"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "f5a6b82b1df55884392adb5576f4ec42ac2706eb"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "008f60407296fdd55aae4eea1adeaf6b9ef0982e"
+        }
+      }
     }
   ]
 }
