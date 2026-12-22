@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-22 — v0.35.14
+
+The Antigravity helper gains answer and recover and its guide covers the in-session rounds; the guard denies a doforme worker the runtime did not start; a Review is carried only when its commit is in the checkout; the base-branch note gives the worktree command.
+
+Change ID: `752fc33c2392`.
+
+Files: `.claude-plugin/plugin.json`, `docs/ANTIGRAVITY.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/agents/doforme-fixer.md`, `integrations/antigravity/agents/doforme-inspector.md`, `integrations/antigravity/agents/doforme-reader.md`, `integrations/antigravity/agents/doforme-tester.md`, `integrations/antigravity/references/coordinator.md`, `integrations/antigravity/scripts/antigravity_guard.py`, `integrations/antigravity/scripts/antigravity_workflow.py`, `scripts/guided_workflow.py`, `skills/guided-workflow/SKILL.md`, `tests/test_antigravity.py`, `tests/test_guided_workflow.py`.
+
 ## 2026-12-22 — v0.35.13
 
 A new session for the same issue takes the previous session's finished Review report as input, so findings it left open need no retyping; after a passing Review the guided flow offers that follow-up.

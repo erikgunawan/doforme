@@ -473,6 +473,16 @@ class GuidedTests(unittest.TestCase):
         self.assertIn('F2 (P3, open): audit the other style setters.', prompts[0])
         self.assertIn('Its fix is usually already in this revision', prompts[0])
 
+    def test_a_review_of_a_commit_this_checkout_lacks_is_left_out(self):
+        self.prepare(); self.step('endtoend')
+        self.approve_scope()
+        self.assertEqual(self.step('endtoend')['status'], 'complete')
+        subprocess.run(['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                        'commit', '--amend', '-qm', 'rewritten'], cwd=self.repo, check=True)
+        preview = G.prepare(self.repo, self.issue, self.data, root=self.root, new=True)
+        self.assertNotIn('earlier_review_from', preview)
+        self.assertTrue(any('does not contain' in note for note in preview['notes']))
+
     def test_recover_puts_back_half_changed_files_and_reruns_fix(self):
         self.prepare(); self.step('endtoend')
         data = {'edit_paths': ['source.py', 'test_new.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}

@@ -111,8 +111,11 @@ that the model can relabel. Normalized tool events must match both guard receipt
 and execution receipts; missing, denied, replayed, widened or ambiguous evidence
 blocks advancement. Final responses must be exactly one parsed JSON object.
 
-The guard affects only explicitly marked worker children. Ordinary sessions keep
-their usual permission policy. Existing user customizations can still participate;
+The guard checks every call of a worker the runtime started with its marker. An
+unmarked call is allowed for ordinary sessions, which keep their usual permission
+policy, and denied when the hook input names a doforme worker agent, so a worker
+launched by hand cannot run without an approved scope. Each worker agent also stops
+when its host stage policy is missing. Existing user customizations can still participate;
 use trusted repositories and reviewed local tooling. These controls are not OS
 isolation, an authentication system for human approvals or a guarantee against
 arbitrary code inside an approved runner. Audits cannot undo prior side effects.
@@ -173,3 +176,14 @@ home-directory search is requested. Custom installation roots are not supported.
 Doctor/status helpers launch no workflow workers, while the main CLI conversation
 still uses the model. See the official [plugin path guidance](https://antigravity.google/docs/build-plugins/#plugin-path-variables)
 for installer locations and the distinction between skill paths and MCP variables.
+
+## Rounds in the same session
+
+The native helper offers the same in-session rounds as the Claude Code helper:
+`answer` records the owner's answers after Analyze or Plan, `recover` puts back
+half-changed Fix or Test files or reruns a Review that stopped before its verdict,
+and `scope` starts another round after a review that asked for changes or a Fix
+that needs more scope. A `--new` session starts from the previous session's Review
+when its commit is in the checkout. Only `timeout_seconds` is enforced here, so a
+recovery that raises the dollar or turn limit changes nothing for Antigravity.
+

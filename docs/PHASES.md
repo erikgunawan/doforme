@@ -1427,3 +1427,40 @@ Changes:
 
 Validation: the offline suite (451 tests, 1 new in `tests/test_guided_workflow.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally.
+
+## Phase 55 — Antigravity parity and worker guard (2026-12-22)
+
+The owner's publish rule now covers Android and iOS on both Claude Code and
+Antigravity. Before the first Antigravity run, a check of the native package
+against 0.35.6 to 0.35.13 found the shared helper functions in place but three gaps
+around them, plus two from the latest Claude Code run:
+
+- The native helper had no `answer` or `recover` action, and its coordinator guide
+  still sent a requirement-blocked Analyze through setup, which made the session
+  stale. It did not describe scope rounds after Review or a stopped Fix,
+  `needs_review_round`, `follow_up` or a carried Review.
+- The guard allowed every call without its marker, so a doforme worker agent
+  launched by hand ran with no approved scope.
+- Antigravity does not enforce dollar or turn limits, which the guide did not say
+  for `recover`.
+- The base-branch question offered to start from the default branch, which a
+  coordinator cannot do because it cannot create a worktree.
+- A new session carried the previous Review into a checkout that lacked the
+  reviewed commit, so its findings named code that was not there.
+
+Changes:
+
+- `antigravity_workflow.py` takes `answer` and `recover`, and the native
+  coordinator guide has a section on the rounds in one session.
+- The guard denies an unmarked call whose hook input names a doforme worker agent
+  (`agent`, `agentName`, `agent_name`, `agentId` or `agent_id`, at the top level or
+  one level down), and each worker agent stops without its host stage policy.
+  Ordinary sessions are unchanged. Which field Antigravity uses has not been seen
+  in a live run yet.
+- `earlier_review` carries a Review only when its commit is an ancestor of HEAD,
+  and otherwise adds a note. The base-branch note gives the `git worktree add`
+  command, and both guides ask the coordinator to hand it to the owner.
+
+Validation: the offline suite (452 tests, 1 new in `tests/test_guided_workflow.py`,
+the guard test extended in `tests/test_antigravity.py`), `check_plugin.py` and
+`update_docs.py --check` passed locally. Not yet run in Antigravity.

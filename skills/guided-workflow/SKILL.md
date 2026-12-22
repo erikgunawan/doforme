@@ -195,8 +195,11 @@ The user's /analyze, /plan or /endtoend command is itself the authorization to
 save reports and run the read-only Analyze and Plan: do not ask first. The one
 exception is a preparation `notes` line saying the checkout is commits ahead of
 the remote default branch: show the branch and those commit subjects, and ask
-once whether to go on there or start the issue from the default branch in a new
-git worktree, because another issue's unmerged work would sit under this run. Say in one
+once whether to go on there, because another issue's unmerged work would sit under
+this run. When the commits are this issue's own earlier fix, going on is expected.
+You cannot make a worktree: if they want to start from the default branch, give the
+`git worktree add` command from the note for them to run, with the profile commit
+it needs, and continue only once they are in the new folder. Say in one
 line the selected issue, the model cost caps and the private report folder under
 ~/.local/state/doforme (outside the checkout), then repeat the exact preparation
 with --confirm <digest> and continue. Ask first only when the preview differs from

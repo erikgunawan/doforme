@@ -38,10 +38,12 @@ Explicit /doforme:init --inspect routes to helper init --inspect; explicit --wri
 routes to init --write and creates drafts only, preserving existing files. Drafts
 remain unconfirmed. Do not add --write to a plain init request.
 
-For requirement-blocked analysis, read and preserve the findings, ask one scoped
-applicability/AC question, then use the same setup preview/confirmation here. Do not
-send the user away with a long prompt. Changed sources make old sessions stale;
-offer an explicit new analysis once the owner prepares a clean baseline.
+When Analyze or Plan stops for the owner's answers, read and preserve the findings,
+ask every open question together, then record the answers with `answer --repo
+<target> --issue <selector> --data-json '{"owner_answers":["..."]}'`: preview, show
+it, and confirm with its digest. Analyze and Plan run again in the same session.
+Do not send the user away with a long prompt, and do not edit requirement files,
+which would make the session stale.
 
 ## Saved reports and stages
 
@@ -108,6 +110,34 @@ missing browser/UAT evidence and business decisions without claiming resolved.
 Commands use the namespace once: `/doforme:analyze`, `/doforme:fix`, etc. No automatic
 push, PR publication, merge, issue closure or Telegram activation/send occurs.
 
+## Rounds in the same session
+
+The helper's answer names the next step; follow it. Keep your prompts short and
+never ask the user to restate what the helper does by itself: the scope card
+before Fix, the limits from `.doforme/repository.json` and the offers below.
+
+- A preparation `notes` line about commits ahead of the default branch: show the
+  branch and subjects and ask once whether to go on there. You cannot make a
+  worktree; if they want a fresh start, give them the note's command to run.
+- Review asked for changes: offer a scope card with the same paths and commands,
+  or more when a finding needs them. `--retry` there answers `needs_review_round`.
+  After the user's yes, `scope` records it and endtoend runs Fix, Test, Review and
+  PR again with the earlier reports as input. Three such rounds per session; then
+  `needs_new_run`.
+- Fix stopped because it needs a file or command outside the scope: offer a wider
+  scope card that keeps the approved ones. Fix's edits stay in the tree.
+- Fix or Test stopped with half-changed files, or Review stopped before a verdict:
+  preview `recover --repo <target> --issue <selector> --data-json '{}'`, show the
+  files it puts back and the limits, and confirm on the user's yes. In Antigravity
+  only `timeout_seconds` is enforced, so raise that one when a worker ran out of time.
+- A finished run returns `follow_up` when Review passed: if review.md leaves
+  findings open or a suggested command did not run, offer the short
+  `/doforme:endtoend <issue> --new` once the fix is committed. Its preparation
+  shows `earlier_review_from`: the new session starts from that Review report.
+  `{"carry_review": false}` starts from the issue alone.
+
+Never offer a fix by hand or a new session where one of these rounds applies.
+
 ## Interrupted native workers
 
 Timeout, cancellation and output overflow retain bounded partial stdout, stage
@@ -115,8 +145,9 @@ policy, guard receipts and command execution receipts in the private stage trace
 before temporary runtime files are deleted. They remain diagnostics: an absent
 terminal report or incomplete audit blocks success. Inspect exact partial paths,
 command outcomes and denied calls. Preserve the failed checkpoint and partial
-source changes; never fabricate a report, reset files, or retry blindly. After a
-reviewed setup/policy change, start a fresh session on a reviewed clean baseline.
+source changes; never fabricate a report, reset files, or retry blindly. Offer
+`recover` for half-changed files. After a reviewed setup/policy change, start a
+fresh session on a reviewed clean baseline.
 
 The shared red gate recognizes complete, consistent KlikDown test-runner failure
 records (GAGAL test path, failure message and matching nonzero totals) in addition
