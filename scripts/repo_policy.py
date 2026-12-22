@@ -605,9 +605,13 @@ def test_command_checked(command, runners=DEFAULT_TEST_RUNNERS):
     return argv
 
 
+EARLIER_REVIEW_LIMIT = 20_000
+
+
 def config_checked(repo, config, *, allow_existing_artifacts=False):
     expected = {'issue_ref', 'issue_text', 'requirements', 'edit_paths', 'test_commands', 'test_runners',
-                'artifact_paths', 'timeout_seconds', 'max_turns', 'max_budget_usd', 'owner_answers'}
+                'artifact_paths', 'timeout_seconds', 'max_turns', 'max_budget_usd', 'owner_answers',
+                'earlier_review'}
     if set(config) - expected or not isinstance(config.get('issue_text'), str) or not config['issue_text'].strip():
         raise ValueError('Config requires issue_text and only documented keys')
     if not isinstance(config.get('issue_ref'), str) or not config['issue_ref'].strip():
@@ -640,6 +644,13 @@ def config_checked(repo, config, *, allow_existing_artifacts=False):
         raise ValueError('Owner answers must be up to 20 non-empty texts of at most 4000 characters')
     if not answers:
         config.pop('owner_answers', None)
+    earlier = config.get('earlier_review')
+    if earlier is not None and (not isinstance(earlier, dict) or set(earlier) != {'session', 'verdict', 'report'}
+                                or any(not isinstance(earlier[k], str) for k in earlier)
+                                or not re.fullmatch(r'session-[1-9][0-9]{0,5}', earlier['session'])
+                                or len(earlier['verdict']) > 40 or not earlier['report'].strip()
+                                or len(earlier['report']) > EARLIER_REVIEW_LIMIT):
+        raise ValueError('earlier_review must be a previous session\'s Review: session, verdict and report')
     runners = config.setdefault('test_runners', list(DEFAULT_TEST_RUNNERS))
     if (not isinstance(runners, list) or not runners or any(not isinstance(x, str) for x in runners)
             or len(set(runners)) != len(runners)):

@@ -10,7 +10,7 @@ import sys
 
 from init_repo import inspection, repository_root
 import plugin_version
-from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, base_facts, build_outputs_checked, changed_names, config_checked,
+from repo_policy import (EARLIER_REVIEW_LIMIT, SAFE_GIT_PREFIX, api_dump_files, base_facts, build_outputs_checked, changed_names, config_checked,
                          git, git_environment, rerun_checked, safe_path, unrun_test_files)
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
 from run_workflow import (PLUGIN, ORDER, compact, pipeline, policy_digest, snapshot,
@@ -325,12 +325,20 @@ def prepare(repo, issue, data, confirm=None, root=None, new=False):
         raise ValueError('An issue run is locked; ensure it has stopped before preparing a new run')
     number = 1 + len(list(base_folder.glob('session-*')))
     folder = base_folder / ('session-' + str(number))
-    if not isinstance(data, dict) or set(data) - {'edit_paths', 'test_commands', 'artifact_paths', 'requirements', *LIMITS}:
+    if not isinstance(data, dict) or set(data) - {'edit_paths', 'test_commands', 'artifact_paths', 'requirements',
+                                                  'carry_review', *LIMITS}:
         raise ValueError('Unknown preparation field; issue contents cannot grant permission')
+    data = dict(data)
+    carry = data.pop('carry_review', True)
+    if not isinstance(carry, bool):
+        raise ValueError('carry_review is true or false')
     base = {'issue_ref': source['identity'], 'issue_text': source['text'], **data}
     profile_path = safe_path(repo, PROFILE_PATH)
     profile = read_json(profile_path) if profile_path.is_file() else None
     config = compose(repo, profile, base) if profile else config_checked(repo, base)
+    earlier = earlier_review(base_folder, previous) if previous and carry else None
+    if earlier:
+        config = config_checked(repo, {**config, 'earlier_review': earlier})
     # Refused here, before Analyze, rather than when Test finds Gradle replayed the fixer's run.
     rerun_checked(config['test_commands'])
     protected = {PROFILE_PATH, REQUIREMENTS_PATH, source['local_path']}
@@ -343,6 +351,10 @@ def prepare(repo, issue, data, confirm=None, root=None, new=False):
                 'source_hashes': fingerprints(repo, config['requirements']),
                 'profile_digest': digest(profile) if profile else None,
                 'folder': str(folder), 'previous_active': previous, 'execution': 'not_run'}
+    if earlier:
+        # Shown so the owner sees what the new session starts from; it grants nothing.
+        proposal['earlier_review_from'] = {'session': earlier['session'], 'verdict': earlier['verdict'],
+                                           'characters': len(earlier['report'])}
     base = base_facts(repo)
     if base:
         proposal['base'] = base
@@ -372,6 +384,27 @@ def prepare(repo, issue, data, confirm=None, root=None, new=False):
 
 
 WORKSPACE_FILES = 'workspace-files.json'
+
+
+def earlier_review(base_folder, previous):
+    """The finished Review of the issue's previous session, so a new session can start from the
+    findings it left open. A session whose checkpoint or reports fail their checks gives nothing."""
+    name = previous.get('session') if isinstance(previous, dict) else None
+    if not isinstance(name, str) or not re.fullmatch(r'session-[1-9][0-9]{0,5}', name):
+        return None
+    try:
+        store = Checkpoints(base_folder / name / 'run', resume=True)
+        state = store.load()
+        checkpoint_results_checked(store, state, state['revision'])
+    except (ValueError, OSError, KeyError):
+        return None
+    review = state['results'].get('review', {})
+    if review.get('status') != 'complete' or not str(review.get('report', '')).strip():
+        return None
+    report = str(review['report'])
+    if len(report) > EARLIER_REVIEW_LIMIT:
+        report = report[:EARLIER_REVIEW_LIMIT - 40] + '\n\n[cut to fit; read the saved review.md]'
+    return {'session': name, 'verdict': str(review.get('verdict', ''))[:40], 'report': report}
 
 
 def changed_since_preparation(repo, folder):
@@ -796,9 +829,16 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
                       allow_execution=proposal['allow_execution'], executor=executor,
                       resume=state is not None, retry=retry,
                       stop_after=proposal['stop_after'], runtime=runtime)
-    return {'status': result['status'], 'summary': compact(result),
-            'reports': {name: str(output / (name + '.md')) for name in result['results']},
-            'folder': str(folder)}
+    answer = {'status': result['status'], 'summary': compact(result),
+              'reports': {name: str(output / (name + '.md')) for name in result['results']},
+              'folder': str(folder)}
+    if result['results'].get('review', {}).get('status') == 'complete' and not review_asked_for_changes(result):
+        # A passing Review can still leave advisory findings or a suggested command that did not run.
+        answer['follow_up'] = ('If review.md lists findings left open or a command that did not run, offer a '
+                               'follow-up: once the owner has committed this fix, /doforme:endtoend ' + issue
+                               + ' --new starts a new session that takes this Review report as input, so the '
+                               'owner does not retype the findings')
+    return answer
 
 
 def main():

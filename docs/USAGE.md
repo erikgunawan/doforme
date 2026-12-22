@@ -264,7 +264,10 @@ answers `needs_review_round` and points to scope. When Fix stops because it need
 a file outside the scope, scope can grow the same way: Fix's edits stay in the
 tree, its report becomes an input, and Fix runs again; these rounds count with the
 review rounds. `recover` puts files back to how they were when the stage started,
-also when the stage returned a failed result. After scope, `/doforme:endtoend` continues through PR on its
+also when the stage returned a failed result. A new session for the same issue
+takes the previous session's finished Review report as input, so `--new` alone
+picks up the findings it left open; prepare takes `carry_review: false` to start
+from the issue alone. After scope, `/doforme:endtoend` continues through PR on its
 own instead of pointing to `/doforme:fix`.
 When Fix or Test stops with half-changed files, such as on its cost cap, the guided
 `recover` action puts the changed files back from HEAD as they were when the stage

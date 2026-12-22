@@ -210,6 +210,19 @@ It keeps all previous sessions, selects the new active session for THIS issue,
 and never inherits old edit grants. Explain the clean-baseline requirement and
 never reset source. A lock blocks new preparation. Optional --storage is for an
 explicit alternative external location only; keep it consistent if used.
+When the previous session finished a Review, the preview shows
+`earlier_review_from`: the new session takes that Review report as input, so
+Analyze checks the findings it left open and the commands it suggested. Say so in
+one line; the user does not need to retype those findings. Pass
+`{"carry_review": false}` only when they ask to start from the issue alone.
+
+After `run --stage endtoend` finishes with a `follow_up`, read review.md. If it
+lists findings left open or a suggested command that did not run, name them in a
+line or two and offer that follow-up: once the user has committed the fix, the
+short `/doforme:endtoend <issue> --new` is the whole command. Never offer a fix by
+hand instead. Keep your own prompts to the user short, and never ask them to
+restate what the helper does by itself: the scope card before Fix, the limits from
+`.doforme/repository.json`, and the offer to grow scope after Fix or Review.
 
 ## Run one stage, or end-to-end
 

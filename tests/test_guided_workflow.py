@@ -447,6 +447,32 @@ class GuidedTests(unittest.TestCase):
         self.assertEqual(self.calls, ['analyze', 'plan', 'fix', 'fix', 'test', 'review', 'pr'])
         self.assertIn('F: helper.py is outside the scope', prompts[1])
 
+    def test_a_new_session_starts_from_the_last_review(self):
+        self.prepare(); self.step('endtoend')
+        self.approve_scope()
+        def advisory(stage, repo, prompt, config):
+            result, rows = self.executor(stage, repo, prompt, config)
+            if stage == 'review':
+                result['report'] = 'Verdict pass. F2 (P3, open): audit the other style setters.'
+            return result, rows
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        result = G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root, executor=advisory)
+        self.assertEqual(result['status'], 'complete')
+        self.assertIn('--new', result['follow_up'])
+        kept = G.prepare(self.repo, self.issue, {'carry_review': False}, root=self.root, new=True)
+        self.assertNotIn('earlier_review_from', kept)
+        preview = G.prepare(self.repo, self.issue, self.data, root=self.root, new=True)
+        self.assertEqual(preview['earlier_review_from']['session'], 'session-1')
+        G.prepare(self.repo, self.issue, self.data, preview['digest'], self.root, new=True)
+        prompts = []
+        def analyze(stage, repo, prompt, config):
+            prompts.append(prompt)
+            return self.executor(stage, repo, prompt, config)
+        proposal = G.run(self.repo, self.issue, 'analyze', root=self.root)
+        G.run(self.repo, self.issue, 'analyze', proposal['digest'], self.root, executor=analyze)
+        self.assertIn('F2 (P3, open): audit the other style setters.', prompts[0])
+        self.assertIn('Its fix is usually already in this revision', prompts[0])
+
     def test_recover_puts_back_half_changed_files_and_reruns_fix(self):
         self.prepare(); self.step('endtoend')
         data = {'edit_paths': ['source.py', 'test_new.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}
