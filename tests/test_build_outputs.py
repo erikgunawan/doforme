@@ -173,6 +173,32 @@ class BuildOutputProfileTests(Fixture):
         self.assertEqual(hints['swift']['build_output_dirs'], ['.build'])
         self.assertEqual(hints['swift']['tracked_dirs_left_out'], ['.swiftpm'])
 
+    def test_inspection_suggests_runners_and_folders_for_other_stacks(self):
+        (self.repo / 'go.mod').write_text('module example.com/lib\n\ngo 1.21\n')
+        (self.repo / 'pyproject.toml').write_text('[project]\nname = "lib"\n')
+        (self.repo / '.venv/bin').mkdir(parents=True)
+        (self.repo / '.venv/bin/python').write_text('')
+        (self.repo / 'package.json').write_text('{"devDependencies": {"vitest": "^3"}}\n')
+        (self.repo / 'pubspec.yaml').write_text('name: app\ndependencies:\n  flutter:\n    sdk: flutter\n')
+        hints = {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}
+        self.assertEqual((hints['go']['runners'], hints['go']['build_output_dirs']), (['go test'], []))
+        self.assertEqual(hints['python']['build_output_dirs'], ['__pycache__', '.pytest_cache', '.venv'])
+        self.assertEqual(hints['python']['runners'], ['.venv/bin/python -m pytest'])
+        self.assertEqual(hints['node']['runners'], ['./node_modules/.bin/vitest'])
+        self.assertIn('node_modules', hints['node']['build_output_dirs'])
+        self.assertIn('npx are refused', hints['node']['notes'][0])
+        self.assertEqual(hints['flutter']['build_output_dirs'], ['.dart_tool', 'build'])
+        self.assertEqual(hints['flutter']['max_budget_usd'], 3.0)
+        self.assertNotIn('max_budget_usd', hints['python'])
+        for hint in hints.values():
+            P.build_outputs_checked(hint['build_output_dirs'])
+            for runner in hint['runners']:
+                P.runner_checked(runner)
+            P.test_command_checked(hint['example'], hint['runners'])
+        (self.repo / 'pubspec.yaml').write_text('name: pkg\ndev_dependencies:\n  test: any\n')
+        hints = {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}
+        self.assertEqual((hints['dart']['runners'], 'flutter' in hints), (['dart test'], False))
+
     def test_suggested_example_commands_pass_their_own_runner_allowlist(self):
         for hint in init_repo.BUILD_HINTS.values():
             command = hint['example'].replace('<Scheme>', 'Lib').replace('<device>', 'iPhone 16')

@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-22 — v0.35.15
+
+Init suggests runners and build folders for Go, Flutter, Dart, Python and Node, and recognises Flutter and Dart packages, so these repositories do not stop at prepare on node_modules or at Test on Python caches.
+
+Change ID: `c9f6913859fc`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `scripts/init_repo.py`, `skills/guided-workflow/SKILL.md`, `tests/test_build_outputs.py`.
+
 ## 2026-12-22 — v0.35.14
 
 The Antigravity helper gains answer and recover and its guide covers the in-session rounds; the guard denies a doforme worker the runtime did not start; a Review is carried only when its commit is in the checkout; the base-branch note gives the worktree command.

@@ -1464,3 +1464,38 @@ Changes:
 Validation: the offline suite (452 tests, 1 new in `tests/test_guided_workflow.py`,
 the guard test extended in `tests/test_antigravity.py`), `check_plugin.py` and
 `update_docs.py --check` passed locally. Not yet run in Antigravity.
+
+## Phase 56 — Init suggestions beyond mobile builds (2026-12-22)
+
+Before testing repositories that are neither Android nor iOS, a check of how
+doforme treats other stacks found the test-command policy ready (`pytest`, `go
+test`, `node --test`, tools under `node_modules/.bin`, `pnpm exec`, `yarn exec`,
+`flutter test` and `dart test` pass; `npm test`, `npm run` and `npx` stay refused)
+but init's suggestions limited to compiled mobile and JVM builds:
+
+- Init named runners and build folders only for Gradle, Maven, SwiftPM, Xcode and
+  Cargo, and did not recognise a Flutter or Dart package at all.
+- The workspace snapshot walks every folder but the listed build folders and
+  refuses symlinks, so a Node checkout stopped at prepare on `node_modules`, and a
+  Python run stopped at Test because `__pycache__` and `.pytest_cache` appeared
+  as changes. Listing those folders in setup already worked, but nothing proposed
+  them.
+
+Changes:
+
+- `pubspec.yaml` is a marker; a pubspec with `sdk: flutter` gets the Flutter hint
+  (`flutter test`, `.dart_tool` and `build`), any other the Dart hint (`dart test`,
+  `.dart_tool`).
+- Go gets `go test` with no folders. Go, Flutter and Dart join the $3 cap
+  suggestion for compiled builds.
+- Python gets `python3 -m pytest` with `__pycache__` and `.pytest_cache`, plus
+  `.venv`, `venv` or `.tox` when present; a `.venv/bin/python` becomes the runner.
+- Node gets `node --test`, or the first of vitest, jest, mocha, ava, tap or uvu
+  that `package.json` declares as `./node_modules/.bin/<tool>`, with
+  `node_modules` and `coverage`, and a note on refused npm commands and on tests
+  that import built output.
+- Both guides propose these folders and say each suggestion's note.
+
+Validation: the offline suite (453 tests, 1 new in `tests/test_build_outputs.py`;
+every suggested example passes its own runner allowlist), `check_plugin.py` and
+`update_docs.py --check` passed locally.

@@ -1,5 +1,11 @@
 # doforme roadmap status
 
+## Init suggestions beyond mobile builds — v0.35.15
+
+Init suggests runners and build folders for Go, Flutter, Dart, Python and Node
+too, so a repository of any of these stacks does not stop at prepare on
+`node_modules` or at Test on Python caches. Phase 56 records the change.
+
 ## Antigravity parity and worker guard — v0.35.14
 
 The Antigravity helper gains `answer` and `recover`, and its coordinator guide
