@@ -40,7 +40,7 @@ MARKERS = {
     'python': ('pyproject.toml', 'requirements.txt', 'pytest.ini', 'setup.cfg', 'tox.ini'),
     'node': ('package.json',), 'go': ('go.mod',), 'rust': ('Cargo.toml',),
     'jvm': ('pom.xml', 'build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts'),
-    'swift': ('Package.swift',),
+    'swift': ('Package.swift',), 'dart': ('pubspec.yaml',),
 }
 # Suggestions only: a runner or folder named here still needs the owner's review in setup.
 # Build tools that write inside the repository need those folders in build_output_dirs,
@@ -54,9 +54,23 @@ BUILD_HINTS = {
               'example': 'xcodebuild test -scheme <Scheme> -destination "platform=iOS Simulator,name=<device>" '
                          '-derivedDataPath DerivedData'},
     'rust': {'runners': ['cargo test'], 'build_output_dirs': ['target'], 'example': 'cargo test'},
+    'go': {'runners': ['go test'], 'build_output_dirs': [], 'example': 'go test ./...'},
+    'flutter': {'runners': ['flutter test'], 'build_output_dirs': ['.dart_tool', 'build'],
+                'example': 'flutter test'},
+    'dart': {'runners': ['dart test'], 'build_output_dirs': ['.dart_tool'], 'example': 'dart test'},
+    # Test runs write caches into the checkout, and a virtual environment there holds symlinks.
+    'python': {'runners': ['python3 -m pytest'], 'build_output_dirs': ['__pycache__', '.pytest_cache'],
+               'example': 'python3 -m pytest tests -q'},
+    # node_modules holds symlinks and many files; a test that imports built output needs the build too.
+    'node': {'runners': ['node --test'], 'build_output_dirs': ['node_modules', 'coverage'],
+             'example': 'node --test'},
 }
+NODE_TOOLS = ('vitest', 'jest', 'mocha', 'ava', 'tap', 'uvu')
+NODE_NOTE = ('npm test, npm run and npx are refused: run the test tool itself, for example ./node_modules/.bin/vitest '
+             'run, node --test, pnpm exec or yarn exec. Install dependencies before the run. When tests import built '
+             'output, add the build command as a test command and its output folder to build_output_dirs')
 
-COMPILED = ('gradle', 'maven', 'swift', 'xcode', 'rust')
+COMPILED = ('gradle', 'maven', 'swift', 'xcode', 'rust', 'go', 'flutter', 'dart')
 
 
 def build_hints(repo, markers, tracked=()):
@@ -75,6 +89,18 @@ def build_hints(repo, markers, tracked=()):
         found.append('xcode')
     if 'Cargo.toml' in names:
         found.append('rust')
+    if 'go.mod' in names:
+        found.append('go')
+    if 'pubspec.yaml' in names:
+        try:
+            pubspec = (repo / 'pubspec.yaml').read_text(errors='replace')[:200_000]
+        except OSError:
+            pubspec = ''
+        found.append('flutter' if re.search(r'^\s+sdk:\s*flutter\s*$', pubspec, re.M) else 'dart')
+    if names & set(MARKERS['python']):
+        found.append('python')
+    if 'package.json' in names:
+        found.append('node')
     hints = []
     for kind in found:
         hint = {'tool': kind, **BUILD_HINTS[kind]}
@@ -87,6 +113,25 @@ def build_hints(repo, markers, tracked=()):
         if kind == 'maven' and not (repo / 'mvnw').is_file():
             hint['runners'] = ['mvn']
             hint['example'] = 'mvn -o test'
+        if kind == 'python':
+            hint = {**hint, 'build_output_dirs': list(hint['build_output_dirs'])}
+            for folder in ('.venv', 'venv', '.tox'):
+                if (repo / folder).is_dir() and not (repo / folder).is_symlink():
+                    hint['build_output_dirs'].append(folder)
+            if (repo / '.venv/bin/python').exists():
+                hint['runners'] = ['.venv/bin/python -m pytest']
+                hint['example'] = '.venv/bin/python -m pytest tests -q'
+        if kind == 'node':
+            hint['notes'] = [NODE_NOTE]
+            try:
+                manifest = read_json(repo / 'package.json')
+                declared = {**(manifest.get('dependencies') or {}), **(manifest.get('devDependencies') or {})}
+            except (ValueError, OSError, AttributeError, TypeError):
+                declared = {}
+            tools = [tool for tool in NODE_TOOLS if tool in declared]
+            if tools:
+                hint['runners'] = ['./node_modules/.bin/' + tools[0]]
+                hint['example'] = './node_modules/.bin/' + tools[0] + (' run' if tools[0] == 'vitest' else '')
         if kind == 'gradle':
             dumps = api_dump_files(tracked)
             if dumps:

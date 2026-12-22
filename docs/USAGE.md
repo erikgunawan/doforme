@@ -278,7 +278,12 @@ same session, at most twice. A Review that stops before its verdict, such as on
 its cost cap, takes the same `recover` with higher limits; nothing is put back and
 Review runs again. Setup takes `max_budget_usd`, `max_turns` and
 `timeout_seconds`, and init suggests a $3 cap per stage for Gradle, Maven, SwiftPM,
-Xcode and Cargo, whose compile and test runs cost more tokens.
+Xcode, Cargo, Go, Flutter and Dart, whose compile and test runs cost more tokens.
+Init also suggests runners and `build_output_dirs` for Go, Flutter, Dart, Python
+(`__pycache__`, `.pytest_cache` and an in-repository virtual environment) and Node
+(`node_modules` and `coverage`, with the local test tool from `node_modules/.bin`).
+`npm test`, `npm run` and `npx` stay refused; a test that imports built output also
+needs its build command and output folder.
 The prepare preview names the branch and counts the commits it has beyond the
 remote default branch that touch more than `.doforme`; when there are any, the
 coordinator asks once whether to go on there or start from the default branch in

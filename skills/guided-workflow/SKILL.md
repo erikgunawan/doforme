@@ -122,9 +122,11 @@ menu or ask for a repository first.
 5. Build JSON internally with exactly `requirements_text` and `test_commands`. Add
    `test_runners` only when a reviewed command needs a runner outside the defaults,
    and name that runner to the owner in the preview. When inspect returns
-   `build_tool_suggestions` (Gradle, Maven, SwiftPM, Xcode, Cargo) and a reviewed
-   command uses that tool, also propose its `build_output_dirs` so build output
-   does not stop Fix and Test, and name those folders in the preview. Propose its
+   `build_tool_suggestions` (Gradle, Maven, SwiftPM, Xcode, Cargo, Go, Flutter,
+   Dart, Python, Node) and a reviewed command uses that tool, also propose its
+   `build_output_dirs` so build output, caches, `node_modules` or a virtual
+   environment do not stop prepare, Fix and Test, and name those folders in the
+   preview. Say each suggestion's `notes` in a line. Propose its
    `max_budget_usd` too (3 for builds that compile) and say it is a cap per model
    stage, not a charge: every compile and test run costs tokens, and a $1 cap has
    stopped a Kotlin Fix halfway. When a Gradle suggestion lists `api_dumps`,

@@ -3827,6 +3827,47 @@
           "blob": "326c3d13ac669f62fdac13814e928e96a6e5e484"
         }
       }
+    },
+    {
+      "id": "c9f6913859fc56e0a30598d5d03d79c8ac01fa423218a19d3a77f162585eb29c",
+      "base_commit": "bd7d466f599119d486171288f37e2258661c2b1c",
+      "date": "2026-12-22",
+      "version": "0.35.15",
+      "summary": "Init suggests runners and build folders for Go, Flutter, Dart, Python and Node, and recognises Flutter and Dart packages, so these repositories do not stop at prepare on node_modules or at Test on Python caches.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "97c2654512a98feadf834f630148a27cf57f7e9e"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "d163b9897499f197a06edc1b90c01a9ee8a0b9c4"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "6cadd3924c9679f6b3a5bcd933564c16a4abc08b"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "9e090b9c2da4b4493e93cb74465294d73436063d"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "793ac4688a27aeee2d5687b7b0a387b2d7c6daa5"
+        },
+        "scripts/init_repo.py": {
+          "mode": "100644",
+          "blob": "c6618f8bf58b1362b47a36b852ab3eb04185b0c7"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "bc29b1e919e204a52778ea603f2bf50fc8a762c6"
+        },
+        "tests/test_build_outputs.py": {
+          "mode": "100644",
+          "blob": "45b8d3a6d059406fbdada14e6baa40773e827871"
+        }
+      }
     }
   ]
 }
