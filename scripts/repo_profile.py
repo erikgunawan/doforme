@@ -10,6 +10,10 @@ REQUIREMENTS_PATH = '.doforme/requirements.md'
 LIMITS = {'timeout_seconds': 180, 'max_turns': 45, 'max_budget_usd': 1.0}
 PROFILE_KEYS = {'profile_version', 'requirements', 'test_commands', 'test_runners', 'artifact_paths',
                 'build_output_dirs', *LIMITS}
+# Folders that build tools and test runners write inside a checkout. Used only to explain
+# a stopped snapshot; only the committed profile's build_output_dirs are ever skipped.
+KNOWN_BUILD_DIRS = ('build', '.gradle', '.kotlin', 'target', '.build', '.swiftpm', 'DerivedData', '.dart_tool',
+                    '__pycache__', '.pytest_cache', '.venv', 'venv', '.tox', 'node_modules', 'coverage')
 ISSUE_KEYS = {'issue_ref', 'issue_text', 'requirements', 'edit_paths', 'test_commands', 'artifact_paths', *LIMITS}
 
 
@@ -103,3 +107,24 @@ def committed_build_outputs(repo):
     except ValueError:
         return []  # An unreadable profile skips nothing; profile checks report it elsewhere.
     return build_outputs_checked(data.get('build_output_dirs', []))
+
+
+def build_dir_hint(repo, relative, committed):
+    """Explain a path in a build folder that the committed profile does not skip; empty when none."""
+    parts = Path(relative).parts
+    saved = []
+    try:
+        saved = build_outputs_checked(read_json(Path(repo) / PROFILE_PATH).get('build_output_dirs', []))
+    except (ValueError, OSError, AttributeError):
+        pass
+    for index, part in enumerate(parts[:-1] if len(parts) > 1 else parts):
+        folder = '/'.join(parts[:index + 1])
+        if folder in committed or part in committed:
+            continue
+        if folder in saved or part in saved:
+            return ('; ' + folder + ' is in build_output_dirs in ' + PROFILE_PATH +
+                    ' but that file is not committed yet: commit it, because only the committed profile is read')
+        if part in KNOWN_BUILD_DIRS:
+            return ('; ' + folder + ' looks like build output: add "' + part + '" to build_output_dirs in ' +
+                    PROFILE_PATH + ' and commit that file, because only the committed profile is read')
+    return ''

@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-22 — v0.35.16
+
+Setup fills in the runner, build folders, 600-second stage time and $3 cap for the build tool a reviewed test command uses; a stopped snapshot names the symlink or the largest folders and points to build_output_dirs and the commit; issues --issue reads one issue even when it is closed.
+
+Change ID: `3c4362a929c6`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `integrations/antigravity/scripts/antigravity_workflow.py`, `scripts/guided_workflow.py`, `scripts/init_repo.py`, `scripts/repo_profile.py`, `scripts/run_workflow.py`, `skills/guided-workflow/SKILL.md`, `tests/test_build_outputs.py`, `tests/test_guided_workflow.py`.
+
 ## 2026-12-22 — v0.35.15
 
 Init suggests runners and build folders for Go, Flutter, Dart, Python and Node, and recognises Flutter and Dart packages, so these repositories do not stop at prepare on node_modules or at Test on Python caches.

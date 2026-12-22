@@ -77,6 +77,25 @@ class GuidedTests(unittest.TestCase):
         self.assertEqual(call.call_args.args[0], ['gh', 'api', '--hostname', 'github.com',
                                                 'repos/owner/project/issues?state=open&per_page=30'])
 
+    def test_a_named_issue_is_read_even_when_closed(self):
+        issue = {'number': 7, 'title': 'Parser drops a node', 'body': 'Steps', 'state': 'closed'}
+        response = subprocess.CompletedProcess([], 0, json.dumps(issue), '')
+        with patch.object(G, 'github_repo', return_value='owner/project'), patch.object(G.subprocess, 'run', return_value=response) as call:
+            result = G.list_issues(self.repo, 'auto', '#7')
+        self.assertEqual(call.call_args.args[0], ['gh', 'api', '--hostname', 'github.com', 'repos/owner/project/issues/7'])
+        self.assertEqual(result['status'], 'issue_found')
+        self.assertEqual(result['issues'][0]['state'], 'closed')
+        self.assertEqual(result['issues'][0]['selector'], '#7')
+        self.assertIn('Parser drops a node', result['issue_text'])
+        self.assertIn('closed, which prepare still accepts', result['next_action'])
+
+    def test_the_open_issue_list_says_how_to_read_a_closed_one(self):
+        response = subprocess.CompletedProcess([], 0, '[]', '')
+        with patch.object(G, 'github_repo', return_value='owner/project'), patch.object(G.subprocess, 'run', return_value=response):
+            result = G.list_issues(self.repo)
+        self.assertEqual(result['status'], 'no_open_issues')
+        self.assertIn("issues --issue '#<number>'", result['next_action'])
+
     def test_github_failure_never_silently_uses_local_ticket(self):
         response = subprocess.CompletedProcess([], 1, '', 'do not expose credentials')
         with patch.object(G, 'github_repo', return_value='owner/project'), patch.object(G.subprocess, 'run', return_value=response):

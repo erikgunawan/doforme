@@ -108,6 +108,42 @@ class BuildOutputWorkflowTests(Fixture):
         with self.assertRaisesRegex(ValueError, 'Symlink in target'):
             WF.snapshot(self.repo)
 
+    def test_a_symlink_in_an_unlisted_build_folder_names_the_path_and_the_fix(self):
+        with open(self.repo / '.git/info/exclude', 'a') as stream:
+            stream.write('.build/\n')
+        (self.repo / '.build/arm64').mkdir(parents=True)
+        try:
+            os.symlink('arm64', self.repo / '.build/debug')
+        except (OSError, NotImplementedError):
+            self.skipTest('symlinks unavailable')
+        with self.assertRaisesRegex(ValueError, r'Symlink in target: \.build/debug; \.build looks like build output: '
+                                                r'add "\.build" to build_output_dirs'):
+            WF.snapshot(self.repo)
+        (self.repo / '.doforme').mkdir(exist_ok=True)
+        (self.repo / '.doforme/repository.json').write_text(json.dumps({'profile_version': 1,
+                                                                        'build_output_dirs': ['.build']}))
+        with self.assertRaisesRegex(ValueError, 'is in build_output_dirs .* but that file is not committed yet'):
+            WF.snapshot(self.repo)
+        self.commit_profile(['.build'])
+        self.assertNotIn('.build/arm64', WF.snapshot(self.repo))
+
+    def test_a_symlink_outside_build_folders_keeps_the_isolated_checkout_advice(self):
+        try:
+            os.symlink('other.py', self.repo / 'alias.py')
+        except (OSError, NotImplementedError):
+            self.skipTest('symlinks unavailable')
+        with self.assertRaisesRegex(ValueError, 'Symlink in target: alias.py; use an isolated regular-file checkout'):
+            WF.snapshot(self.repo)
+
+    def test_a_full_snapshot_names_its_largest_folders(self):
+        (self.repo / 'node_modules/pkg').mkdir(parents=True)
+        for number in range(30):
+            (self.repo / 'node_modules/pkg' / ('f%d.js' % number)).write_text('x')
+        message = WF.size_message(self.repo, ['node_modules/pkg/f1.js', 'node_modules/pkg/f2.js', 'a.py'],
+                                  {'node_modules': 2_500_000, '.': 10}, [])
+        self.assertIn('largest folders so far: node_modules (2 files, 2 MB), . (1 files, 0 MB)', message)
+        self.assertIn('add "node_modules" to build_output_dirs', message)
+
     def test_an_invalid_committed_entry_stops_with_a_clear_reason(self):
         self.commit_profile(['../outside'])
         with self.assertRaisesRegex(ValueError, 'Invalid build output folder'):
@@ -198,6 +234,30 @@ class BuildOutputProfileTests(Fixture):
         (self.repo / 'pubspec.yaml').write_text('name: pkg\ndev_dependencies:\n  test: any\n')
         hints = {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}
         self.assertEqual((hints['dart']['runners'], 'flutter' in hints), (['dart test'], False))
+
+    def test_compiled_builds_suggest_the_longest_stage_time(self):
+        (self.repo / 'Package.swift').write_text('// swift-tools-version:6.0\n')
+        (self.repo / 'pyproject.toml').write_text('[project]\nname = "lib"\n')
+        hints = {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}
+        self.assertEqual((hints['swift']['timeout_seconds'], hints['swift']['max_budget_usd']), (600, 3.0))
+        self.assertNotIn('timeout_seconds', hints['python'])
+        P.config_checked(self.repo, {'issue_ref': 'x', 'issue_text': 'x', 'timeout_seconds': 600})
+
+    def test_setup_fills_in_the_suggestions_for_the_reviewed_command(self):
+        (self.repo / 'Package.swift').write_text('// swift-tools-version:6.0\n')
+        data = {'requirements_text': 'R1 synthetic', 'test_commands': ['swift test --filter ParserTests']}
+        proposal = G.setup(self.repo, data)
+        self.assertEqual(proposal['from_build_suggestions'],
+                         {'test_runners': [*P.DEFAULT_TEST_RUNNERS, 'swift test'],
+                          'build_output_dirs': ['.build', '.swiftpm'], 'timeout_seconds': 600, 'max_budget_usd': 3.0})
+        self.assertEqual(proposal['profile']['timeout_seconds'], 600)
+        self.assertIn('swift test', proposal['profile']['test_runners'])
+        given = G.setup(self.repo, {**data, 'test_runners': ['swift test'], 'build_output_dirs': ['.build'],
+                                    'timeout_seconds': 300, 'max_budget_usd': 2.0})
+        self.assertNotIn('from_build_suggestions', given)
+        self.assertEqual((given['profile']['test_runners'], given['profile']['timeout_seconds']), (['swift test'], 300))
+        plain = G.setup(self.repo, {'requirements_text': 'R1 synthetic', 'test_commands': ['python3 -m unittest']})
+        self.assertNotIn('from_build_suggestions', plain)
 
     def test_suggested_example_commands_pass_their_own_runner_allowlist(self):
         for hint in init_repo.BUILD_HINTS.values():

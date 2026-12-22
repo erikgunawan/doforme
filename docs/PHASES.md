@@ -1499,3 +1499,37 @@ Changes:
 Validation: the offline suite (453 tests, 1 new in `tests/test_build_outputs.py`;
 every suggested example passes its own runner allowlist), `check_plugin.py` and
 `update_docs.py --check` passed locally.
+
+## Phase 57 — Setup that fits compiled builds and closed issues (2026-12-22)
+
+A SwiftPM run showed four gaps in the setup before the first stage:
+
+- Init suggested the $3 cap for compiled builds but left the 180-second stage
+  time, which a first compile plus a test run can pass; Fix stopped on it.
+- Init named `swift test` as the runner, but setup kept the default runner list
+  unless the coordinator added it, so the first preview refused the reviewed
+  command.
+- Prepare reads `build_output_dirs` only from the committed profile. A saved but
+  uncommitted profile still walked `.build`, and the stop said only "Symlink in
+  target" or "exceeds bounded snapshot size", with no path or folder.
+- The issue list reads open issues only, so a closed issue named by number was
+  not found during setup, although prepare accepts it.
+
+Changes:
+
+- Compiled build hints suggest `timeout_seconds` 600, the most a stage may take.
+- Setup fills in, for the build tool a reviewed test command uses, the runner,
+  the build folders, the stage time and the cap that the owner left out and the
+  profile still holds at the plain default. The preview lists them under
+  `from_build_suggestions`; nothing is written before the owner confirms.
+- A snapshot stopped by a symlink names its path. When the path sits in a known
+  build folder, the message says to list it in `build_output_dirs` and commit the
+  profile, or that the folder is listed but the profile is not committed yet. A
+  snapshot over 20000 files or 100 MB names its three largest folders so far.
+- `issues --issue '#<number>'` reads one issue, open or closed, with its state
+  and text, on Claude Code and Antigravity. The open-issue list says so.
+- Both guides name the filled-in values and the commit step.
+
+Validation: the offline suite (460 tests, 7 new in `tests/test_build_outputs.py`
+and `tests/test_guided_workflow.py`), `check_plugin.py` and `update_docs.py
+--check` passed locally.
