@@ -3754,6 +3754,79 @@
           "blob": "008f60407296fdd55aae4eea1adeaf6b9ef0982e"
         }
       }
+    },
+    {
+      "id": "752fc33c23921a300e8d3279e271f353a88d5cdb98727603f3bef171ae7681c1",
+      "base_commit": "de655b83bcace9c9fbfb0f94da66cf7a97153b0a",
+      "date": "2026-12-22",
+      "version": "0.35.14",
+      "summary": "The Antigravity helper gains answer and recover and its guide covers the in-session rounds; the guard denies a doforme worker the runtime did not start; a Review is carried only when its commit is in the checkout; the base-branch note gives the worktree command.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "f167dc2f049126eeb460bda36c02ce4dfa95b76b"
+        },
+        "docs/ANTIGRAVITY.md": {
+          "mode": "100644",
+          "blob": "6c76d5a3d242ac1977f34ff84845b773eb926ec2"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "8086af5b2c6bd49f491410bdb20dc77fe921834e"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "19423b20735812c2f48714899ebd61747427572b"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "aac1dc3e08da868ca4b8f37b9a0c6163ba05461c"
+        },
+        "integrations/antigravity/agents/doforme-fixer.md": {
+          "mode": "100644",
+          "blob": "ff1138987a2677ae7c3d3436f71e0ac9f70371c2"
+        },
+        "integrations/antigravity/agents/doforme-inspector.md": {
+          "mode": "100644",
+          "blob": "2020b6aba2058f1606c4bc10edf4d2b03a072663"
+        },
+        "integrations/antigravity/agents/doforme-reader.md": {
+          "mode": "100644",
+          "blob": "93743f4fc7dd8cb1f9e3961aa5d9e1c7e179efe8"
+        },
+        "integrations/antigravity/agents/doforme-tester.md": {
+          "mode": "100644",
+          "blob": "d9800a31924f1ce8ca0fdfd06323b16322a67900"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "5b304d56d304a7e009260960c6ba71c81b26f456"
+        },
+        "integrations/antigravity/scripts/antigravity_guard.py": {
+          "mode": "100644",
+          "blob": "cc8b6b986c4363aebc79173690e328fd8bcdbfad"
+        },
+        "integrations/antigravity/scripts/antigravity_workflow.py": {
+          "mode": "100644",
+          "blob": "8ddd254cf061f749dc28cf648f744024d6dc4496"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "d7bc10630fcbd471b50b9cfc3e8e06186ebf685b"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "05ff4081da20d6f35e12adebf341bf2d16ce7c3c"
+        },
+        "tests/test_antigravity.py": {
+          "mode": "100644",
+          "blob": "d6c555c068eb58c28cbf3e8cf1dd3347fe3b8b1a"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "326c3d13ac669f62fdac13814e928e96a6e5e484"
+        }
+      }
     }
   ]
 }

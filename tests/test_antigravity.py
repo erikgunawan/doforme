@@ -117,7 +117,7 @@ class AntigravityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             A.normalize(rows)
 
-    def test_guard_script_is_inert_outside_worker_and_records_worker_decisions(self):
+    def test_guard_script_denies_unmarked_workers_and_records_worker_decisions(self):
         import subprocess
         bundle = self.base / 'bundle'; B.build(bundle)
         helper = bundle / 'scripts/antigravity_guard.py'
@@ -125,6 +125,13 @@ class AntigravityTests(unittest.TestCase):
         plain = subprocess.run([sys.executable, '-B', str(helper)], input='', text=True,
                                capture_output=True, env=env, check=True)
         self.assertEqual(json.loads(plain.stdout)['decision'], 'allow')
+        ordinary = {'stepIdx': 1, 'agent': 'default', 'toolCall': {'name': 'run_command', 'args': {}}}
+        for event, expected in [(ordinary, 'allow'), ({**ordinary, 'agent': 'doforme-fixer'}, 'deny'),
+                                ({**ordinary, 'agent': None, 'conversation': {'agentName': 'doforme-reader'}}, 'deny'),
+                                ({**ordinary, 'agent': {'name': 'Doforme-Tester'}}, 'deny')]:
+            unmarked = subprocess.run([sys.executable, '-B', str(helper)], input=json.dumps(event), text=True,
+                                      capture_output=True, env=env, check=True)
+            self.assertEqual(json.loads(unmarked.stdout)['decision'], expected, event)
         receipts = self.base / 'receipts'; receipts.mkdir()
         env['DOFORME_AGY_GUARD'] = json.dumps({'repo': str(self.repo), 'skills': str(ROOT / 'skills'), 'receipts': str(receipts)})
         for name, args, expected in [('read_file', {'Path': str(self.repo / 'source.py')}, 'allow'),

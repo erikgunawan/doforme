@@ -15,7 +15,8 @@ from antigravity_runtime import runtime_identity
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action', choices=('init', 'setup', 'doctor', 'status', 'issues', 'prepare', 'scope', *G.ORDER, 'endtoend',
+    p.add_argument('action', choices=('init', 'setup', 'doctor', 'status', 'issues', 'prepare', 'scope', 'answer',
+                                      'recover', *G.ORDER, 'endtoend',
                                       'version', 'update'))
     p.add_argument('--repo')
     p.add_argument('--issue')
@@ -61,7 +62,7 @@ def main():
             result = G.show(repo, a.issue, a.storage) if a.issue else G.list_sessions(repo, a.storage)
         elif a.action == 'issues':
             result = G.list_issues(repo, a.source)
-        elif a.action in ('prepare', 'scope'):
+        elif a.action in ('prepare', 'scope', 'answer', 'recover'):
             if not a.issue:
                 raise ValueError('Choose an explicit issue before preparing analysis')
             if a.data_json and len(a.data_json) > 150000:
@@ -69,6 +70,10 @@ def main():
             data = G.proposal_json(a.data_json or '{}')
             if a.action == 'scope':
                 result = G.scope(repo, a.issue, data, a.confirm, a.storage)
+            elif a.action == 'answer':
+                result = G.answer(repo, a.issue, data, a.confirm, a.storage)
+            elif a.action == 'recover':
+                result = G.recover(repo, a.issue, data, a.confirm, a.storage)
             else:
                 result = G.prepare(repo, a.issue, data, a.confirm, a.storage, a.new)
         else:

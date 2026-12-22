@@ -1,5 +1,13 @@
 # doforme roadmap status
 
+## Antigravity parity and worker guard — v0.35.14
+
+The Antigravity helper gains `answer` and `recover`, and its coordinator guide
+covers the same in-session rounds as Claude Code. The guard denies a doforme
+worker that the runtime did not start. A Review is carried into a new session
+only when its commit is in the checkout, and the base-branch question gives the
+worktree command instead of offering to make one. Phase 55 records the change.
+
 ## A new session starts from the last Review — v0.35.13
 
 After a Review that passed with findings left open, the guided flow offers a

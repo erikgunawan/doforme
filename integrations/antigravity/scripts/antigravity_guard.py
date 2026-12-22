@@ -1,4 +1,6 @@
-"""PreToolUse gate for explicitly marked doforme worker children only."""
+"""PreToolUse gate for doforme worker children. A marked worker gets the full check. An unmarked
+call is allowed for ordinary sessions, but denied when the hook input names a doforme worker
+agent: a worker the runtime did not start has no approved scope."""
 import json
 import os
 from pathlib import Path
@@ -11,10 +13,32 @@ from antigravity_runtime import guard_call
 from workflow_state import write_json
 
 
+WORKERS = {'doforme-reader', 'doforme-fixer', 'doforme-tester', 'doforme-inspector'}
+AGENT_KEYS = ('agent', 'agentName', 'agent_name', 'agentId', 'agent_id')
+
+
+def named_agents(event):
+    """Agent names in the hook input, at the top level or one level down."""
+    found = set()
+    for holder in [event, *(v for v in event.values() if isinstance(v, dict))] if isinstance(event, dict) else []:
+        for key in AGENT_KEYS:
+            value = holder.get(key)
+            if isinstance(value, dict):
+                value = value.get('name')
+            if isinstance(value, str):
+                found.add(value.strip().lower())
+    return found
+
+
 def main():
     marker = os.environ.get('DOFORME_AGY_GUARD')
     if marker is None:
-        print('{"decision":"allow"}')
+        try:
+            event = json.loads(sys.stdin.read(150001) or '{}')
+        except ValueError:
+            event = {}
+        # An ordinary session keeps its own policy; a worker launched by hand does not run.
+        print(json.dumps({'decision': 'deny' if named_agents(event) & WORKERS else 'allow'}))
         return 0
     decision = 'deny'
     try:

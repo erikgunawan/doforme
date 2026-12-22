@@ -336,7 +336,7 @@ def prepare(repo, issue, data, confirm=None, root=None, new=False):
     profile_path = safe_path(repo, PROFILE_PATH)
     profile = read_json(profile_path) if profile_path.is_file() else None
     config = compose(repo, profile, base) if profile else config_checked(repo, base)
-    earlier = earlier_review(base_folder, previous) if previous and carry else None
+    earlier, earlier_note = earlier_review(repo, base_folder, previous) if previous and carry else (None, None)
     if earlier:
         config = config_checked(repo, {**config, 'earlier_review': earlier})
     # Refused here, before Analyze, rather than when Test finds Gradle replayed the fixer's run.
@@ -355,14 +355,17 @@ def prepare(repo, issue, data, confirm=None, root=None, new=False):
         # Shown so the owner sees what the new session starts from; it grants nothing.
         proposal['earlier_review_from'] = {'session': earlier['session'], 'verdict': earlier['verdict'],
                                            'characters': len(earlier['report'])}
+    if earlier_note:
+        proposal.setdefault('notes', []).append(earlier_note)
     base = base_facts(repo)
     if base:
         proposal['base'] = base
         if base.get('commits_ahead'):
             # Another issue's unmerged work under this run ends up in its diff and its review.
-            proposal['notes'] = ['The checkout is on ' + base['branch'] + ', ' + str(base['commits_ahead'])
+            proposal.setdefault('notes', []).append('The checkout is on ' + base['branch'] + ', ' + str(base['commits_ahead'])
                                  + ' commit(s) ahead of ' + base['base'] + ' outside .doforme. This run builds on '
-                                 'them; for a separate issue start from ' + base['base'] + ' in a new git worktree']
+                                 'them; for a separate issue the owner can start from ' + base['base'] + ' in a new '
+                                 'git worktree with: git worktree add -b <branch> ../<folder> ' + base['base'])
     proposal['digest'] = digest(proposal)
     if confirm is None:
         return proposal
@@ -386,25 +389,32 @@ def prepare(repo, issue, data, confirm=None, root=None, new=False):
 WORKSPACE_FILES = 'workspace-files.json'
 
 
-def earlier_review(base_folder, previous):
+def earlier_review(repo, base_folder, previous):
     """The finished Review of the issue's previous session, so a new session can start from the
-    findings it left open. A session whose checkpoint or reports fail their checks gives nothing."""
+    findings it left open, and a note when it is left out. A session whose checkpoint or reports
+    fail their checks gives nothing."""
     name = previous.get('session') if isinstance(previous, dict) else None
     if not isinstance(name, str) or not re.fullmatch(r'session-[1-9][0-9]{0,5}', name):
-        return None
+        return None, None
     try:
         store = Checkpoints(base_folder / name / 'run', resume=True)
         state = store.load()
         checkpoint_results_checked(store, state, state['revision'])
     except (ValueError, OSError, KeyError):
-        return None
+        return None, None
     review = state['results'].get('review', {})
     if review.get('status') != 'complete' or not str(review.get('report', '')).strip():
-        return None
+        return None, None
+    # Its findings describe the reviewed commit; on a checkout without that commit they mislead.
+    reviewed = subprocess.run([*SAFE_GIT_PREFIX, 'merge-base', '--is-ancestor', state['revision'], 'HEAD'],
+                              cwd=repo, env=git_environment(), capture_output=True)
+    if reviewed.returncode != 0:
+        return None, ('The last Review (' + name + ') was made on a commit this checkout does not contain, so '
+                      'it is left out; prepare on that branch to start from its findings')
     report = str(review['report'])
     if len(report) > EARLIER_REVIEW_LIMIT:
         report = report[:EARLIER_REVIEW_LIMIT - 40] + '\n\n[cut to fit; read the saved review.md]'
-    return {'session': name, 'verdict': str(review.get('verdict', ''))[:40], 'report': report}
+    return {'session': name, 'verdict': str(review.get('verdict', ''))[:40], 'report': report}, None
 
 
 def changed_since_preparation(repo, folder):
