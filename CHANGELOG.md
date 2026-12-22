@@ -11,6 +11,14 @@ English summary translations affect presentation only; original history records 
 
 ## 2026-12-22 — v0.35.16
 
+Correct the test count in the phase history.
+
+Change ID: `43b8e25bbacb`.
+
+Files: `docs/PHASES.md`.
+
+## 2026-12-22 — v0.35.16
+
 Setup fills in the runner, build folders, 600-second stage time and $3 cap for the build tool a reviewed test command uses; a stopped snapshot names the symlink or the largest folders and points to build_output_dirs and the commit; issues --issue reads one issue even when it is closed.
 
 Change ID: `3c4362a929c6`.

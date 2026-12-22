@@ -3929,6 +3929,19 @@
           "blob": "9f1fb4698e401d62a3479b9c3b1e60ebed71863d"
         }
       }
+    },
+    {
+      "id": "43b8e25bbacb21378f11bc1fa84d50162534f1afccce9e879cf18e814c2d9c98",
+      "base_commit": "beb097aecaf09dd8ff6cad8084aca85c1fabc6a4",
+      "date": "2026-12-22",
+      "version": "0.35.16",
+      "summary": "Correct the test count in the phase history.",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "b9bf5044eb5c3e999cc53093b0740bf67dc51b13"
+        }
+      }
     }
   ]
 }
