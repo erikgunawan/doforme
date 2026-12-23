@@ -1,5 +1,13 @@
 # doforme roadmap status
 
+## Setup that fits compiled builds and closed issues — v0.35.16
+
+Setup fills in the runner, build folders, a 600-second stage time and a $3 cap
+for the build tool a reviewed test command uses. A stopped snapshot names the
+symlink or the largest folders and says when a build folder is not listed in the
+committed profile, and the issue list can read one named issue even when it is
+closed. Phase 57 records the change.
+
 ## Init suggestions beyond mobile builds — v0.35.15
 
 Init suggests runners and build folders for Go, Flutter, Dart, Python and Node

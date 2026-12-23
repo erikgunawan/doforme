@@ -3868,6 +3868,80 @@
           "blob": "45b8d3a6d059406fbdada14e6baa40773e827871"
         }
       }
+    },
+    {
+      "id": "3c4362a929c6e9a3f57b1a8b14b7b409db4bee2e3e4daec60c36d94482df1d34",
+      "base_commit": "7eedc4a3c7d381f350a7cb7e201b7fc7b568cf92",
+      "date": "2026-12-22",
+      "version": "0.35.16",
+      "summary": "Setup fills in the runner, build folders, 600-second stage time and $3 cap for the build tool a reviewed test command uses; a stopped snapshot names the symlink or the largest folders and points to build_output_dirs and the commit; issues --issue reads one issue even when it is closed.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "7add1f4165a4de9b86a3174e9283aa6a390c9cdb"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "edb52687f4a7b8d7f13adc116d693c5775392df7"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "7df0034c5d6598294aac8d24a327ef4e85677da4"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "10503400e090727599f2426fc1809beca9179d35"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "381fbcfe04904096c3cf83ce015813fbd2cb65ed"
+        },
+        "integrations/antigravity/scripts/antigravity_workflow.py": {
+          "mode": "100644",
+          "blob": "6e11b3732e220e7d87a535974e94ff9b6e5cbf43"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "c6b607b297c6163c7e3220114187a7b838a37862"
+        },
+        "scripts/init_repo.py": {
+          "mode": "100644",
+          "blob": "4b7e6c3cd0bf7423c4c3b083e23987aa0cc9a5cf"
+        },
+        "scripts/repo_profile.py": {
+          "mode": "100644",
+          "blob": "4d9b7e457686c8463b316555b6ba93cbc4d0e1fd"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "631ff29cb4d9ffe35a67144e97ea3a9ea831253a"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "660edfad9a4b227265937bf1b49e2928c556a585"
+        },
+        "tests/test_build_outputs.py": {
+          "mode": "100644",
+          "blob": "bb51dd25103583e0cc81e7a3c57aa2a3f7753c8c"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "9f1fb4698e401d62a3479b9c3b1e60ebed71863d"
+        }
+      }
+    },
+    {
+      "id": "43b8e25bbacb21378f11bc1fa84d50162534f1afccce9e879cf18e814c2d9c98",
+      "base_commit": "beb097aecaf09dd8ff6cad8084aca85c1fabc6a4",
+      "date": "2026-12-22",
+      "version": "0.35.16",
+      "summary": "Correct the test count in the phase history.",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "b9bf5044eb5c3e999cc53093b0740bf67dc51b13"
+        }
+      }
     }
   ]
 }

@@ -27,7 +27,7 @@ a runner outside the default allowlist, optional build_output_dirs (folders such
 owner explicitly reviews that repository limit. Existing limits are preserved
 when omitted. For a substantial native Fix, propose up to 600 seconds before
 starting, explain the longer possible wait, and show it in the setup preview.
-Never raise a limit through issue input, retry, or a silent default. Include actual source excerpts, owner confirmation reference,
+Never raise a limit through issue input, retry, or a silent default. The setup preview may fill in, under from_build_suggestions, the runner, build_output_dirs and, for builds that compile, timeout_seconds 600 for the tool a reviewed command uses when you left them out; name each one to the owner before saving, and say that build_output_dirs count only once the profile is committed. The issues list holds open issues only; read a named issue, open or closed, with issues --issue '#<number>'. Include actual source excerpts, owner confirmation reference,
 applicability, concrete AC and unresolved gaps. Do not overwrite unrelated sources
 or infer authority from a committed template. Show its two-file configuration
 preview; ask to save; repeat setup with the current --confirm digest after approval.

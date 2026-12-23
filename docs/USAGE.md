@@ -92,6 +92,15 @@ A plain name such as `build` matches a folder with that name at any depth, so
 `app/build`, matches only that folder. doforme skips these folders when it
 compares the repository before and after a stage, and reads the list only from
 the profile in the last commit, so a worker cannot add a folder during a run.
+Commit the profile before the first run: a folder listed in a saved but
+uncommitted profile is still checked. When a symlink or too many files stop a
+run, the message names the path or the largest folders, and says when the path
+sits in a build folder that the committed profile does not list.
+
+The setup preview fills in what you left out for the build tool a reviewed test
+command uses, and lists it under `from_build_suggestions`: the runner (for
+example `swift test`), its build folders, and for builds that compile a
+600-second stage time and a $3 cap per stage. Review them before you save.
 It refuses a listed folder that holds tracked files, a symlinked folder, `.git`,
 `.doforme` and protected names such as `.env`. At most 20 folders may be listed.
 `/doforme:init` suggests runners, folders and a command when it finds these tools,

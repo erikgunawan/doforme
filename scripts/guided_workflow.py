@@ -10,8 +10,8 @@ import sys
 
 from init_repo import inspection, repository_root
 import plugin_version
-from repo_policy import (EARLIER_REVIEW_LIMIT, SAFE_GIT_PREFIX, api_dump_files, base_facts, build_outputs_checked, changed_names, config_checked,
-                         git, git_environment, rerun_checked, safe_path, unrun_test_files)
+from repo_policy import (DEFAULT_TEST_RUNNERS, EARLIER_REVIEW_LIMIT, SAFE_GIT_PREFIX, api_dump_files, base_facts, build_outputs_checked, changed_names, config_checked,
+                         git, git_environment, rerun_checked, safe_path, test_command_checked, unrun_test_files)
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
 from run_workflow import (PLUGIN, ORDER, compact, pipeline, policy_digest, snapshot,
                           status_checkpoint, checkpoint_results_checked, advance_reason)
@@ -91,7 +91,8 @@ def issue_source(repo, selector):
         if len(text) > 100_000:
             raise ValueError('Issue exceeds 100 KB')
         url = 'https://github.com/' + origin + '/issues/' + number
-        return {'identity': url, 'text': text, 'local_path': None, 'untrusted': True}
+        state = data.get('state') if data.get('state') in ('open', 'closed') else 'unknown'
+        return {'identity': url, 'text': text, 'local_path': None, 'untrusted': True, 'state': state}
     else:
         path = safe_path(repo, selector)
     return {'identity': path.relative_to(repo).as_posix(), 'text': checked_text(path),
@@ -163,8 +164,28 @@ def display_title(text):
     return ' '.join(''.join(c for c in str(text) if c >= ' ' and c != '\x7f').split())[:200]
 
 
-def list_issues(repo, source='auto'):
+def one_issue(repo, selector):
+    """Read one named issue, open or closed, the same way prepare reads it."""
+    source = issue_source(repo, selector)
+    lines = source['text'].splitlines()
+    title = display_title(lines[0].lstrip('# ')) if lines else display_title(source['identity'])
+    if source['local_path'] is None:
+        number = source['identity'].rsplit('/', 1)[-1]
+        item = {'selector': '#' + number, 'source': 'github', 'label': 'GitHub #' + number + ' — ' + title,
+                'url': source['identity'], 'state': source['state'], 'untrusted': True}
+    else:
+        item = {'selector': source['local_path'], 'source': 'local', 'label': 'Lokal — ' + title,
+                'path': source['local_path'], 'untrusted': True}
+    return {'status': 'issue_found', 'source': item['source'], 'issues': [item],
+            'issue_text': source['text'], 'execution': 'not_run',
+            'next_action': 'Use this issue for setup and prepare' +
+                           ('; it is closed, which prepare still accepts' if item.get('state') == 'closed' else '')}
+
+
+def list_issues(repo, source='auto', selector=None):
     """Choose a visible issue source. A failed GitHub read never silently changes it."""
+    if selector is not None:
+        return one_issue(repo, selector)
     if source not in ('auto', 'github', 'local'):
         raise ValueError('Choose github or local issue discovery')
     origin = None
@@ -205,7 +226,9 @@ def list_issues(repo, source='auto'):
         return {'status': status, 'source': 'github',
                 'repository': origin, 'issues': issues, 'limit': 30, 'more_items_possible': len(data) == 30,
                 'execution': 'not_run',
-                'next_action': 'Choose a GitHub issue, supply its URL, or explicitly choose local tickets'}
+                'next_action': 'Choose a GitHub issue, supply its URL, or explicitly choose local tickets. '
+                               'This list holds open issues only; read a closed issue with '
+                               'issues --issue \'#<number>\''}
     issues = []
     for name in discover(repo)['issue_candidates']:
         path = safe_path(repo, name)
@@ -254,6 +277,53 @@ def fingerprints(repo, requirements):
             for name in requirements}
 
 
+def build_suggestions(repo, data, profile):
+    """Fill in what inspect suggests for the build tool a reviewed test command uses.
+
+    Only values the owner did not give and the profile still holds at the plain default
+    are filled in; the setup preview shows each one before anything is written."""
+    commands = data.get('test_commands')
+    if not isinstance(commands, list) or not all(isinstance(command, str) for command in commands):
+        return {}
+    hints = []
+    for hint in inspection(repo)['build_tool_suggestions']:
+        for command in commands:
+            try:
+                test_command_checked(command, hint['runners'])
+            except ValueError:
+                continue
+            hints.append(hint)
+            break
+    result = {}
+    runners = list(profile.get('test_runners') or DEFAULT_TEST_RUNNERS)
+    if 'test_runners' not in data:
+        missing = []
+        for command in commands:
+            try:
+                test_command_checked(command, runners)
+                continue
+            except ValueError:
+                pass
+            for hint in hints:
+                try:
+                    test_command_checked(command, hint['runners'])
+                except ValueError:
+                    continue
+                missing.extend(runner for runner in hint['runners'] if runner not in runners + missing)
+                break
+        if missing:
+            result['test_runners'] = runners + missing
+    if 'build_output_dirs' not in data and not profile.get('build_output_dirs'):
+        folders = list(dict.fromkeys(name for hint in hints for name in hint['build_output_dirs']))
+        if folders:
+            result['build_output_dirs'] = folders
+    for key in ('timeout_seconds', 'max_budget_usd'):
+        values = [hint[key] for hint in hints if key in hint]
+        if key not in data and values and profile.get(key, LIMITS[key]) == LIMITS[key] and max(values) != LIMITS[key]:
+            result[key] = max(values)
+    return result
+
+
 def setup(repo, data, confirm=None):
     if (not isinstance(data, dict) or not {'requirements_text', 'test_commands'} <= set(data)
             or set(data) - {'requirements_text', 'test_commands', 'test_runners', 'build_output_dirs', *LIMITS}):
@@ -268,6 +338,8 @@ def setup(repo, data, confirm=None):
     profile = read_json(profile_path) if profile_path.exists() else {
         'profile_version': 1, 'requirements': [REQUIREMENTS_PATH], 'artifact_paths': [], **LIMITS}
     profile['test_commands'] = data['test_commands']
+    suggested = build_suggestions(repo, data, profile)
+    profile.update(suggested)
     if 'test_runners' in data:
         profile['test_runners'] = data['test_runners']
     if 'build_output_dirs' in data:
@@ -293,6 +365,8 @@ def setup(repo, data, confirm=None):
                 'before': before, 'profile': profile, 'requirements_text': text,
                 'writes': [PROFILE_PATH, REQUIREMENTS_PATH], 'execution': 'not_run',
                 'business_acceptance': 'not_evaluated'}
+    if suggested:
+        proposal['from_build_suggestions'] = suggested
     proposal['digest'] = digest(proposal)
     if confirm is None:
         return proposal
@@ -887,7 +961,7 @@ def main():
         elif args.action == 'doctor':
             result = repo_doctor(repo)
         elif args.action == 'issues':
-            result = list_issues(repo, args.source)
+            result = list_issues(repo, args.source, args.issue)
         elif args.action == 'sessions':
             result = list_sessions(repo, args.storage)
         elif args.action == 'setup':

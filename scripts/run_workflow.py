@@ -34,7 +34,7 @@ SCHEMA = {'type': 'object', 'additionalProperties': False, 'properties': {
 SCHEMA['required'] = list(SCHEMA['properties'])
 from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, build_output_match, changed_names, config_checked, git, git_environment,
                          git_metadata_read, safe_path, claude_tool_results, saved_output_paths, test_path)
-from repo_profile import committed_build_outputs
+from repo_profile import build_dir_hint, committed_build_outputs
 
 GIT_INSPECTIONS = ('rev-parse --show-toplevel', 'rev-parse HEAD', 'status --porcelain',
                    'diff --no-ext-diff --no-textconv', 'diff --no-ext-diff --no-textconv --check')
@@ -51,6 +51,7 @@ def snapshot(repo):
     """Bounded full file scan, excluding Git metadata and committed build output folders; fail on symlinks."""
     result = {}
     total = 0
+    sizes = {}
     repo = Path(repo)
     outputs = committed_build_outputs(repo)
     tracked = git(repo, 'ls-files', '-z').split('\0') if outputs else []
@@ -58,7 +59,10 @@ def snapshot(repo):
         folders[:] = sorted(x for x in folders if x != '.git')
         for name in [*folders, *files]:
             if (Path(directory) / name).is_symlink():
-                raise ValueError('Symlink in target; use an isolated regular-file checkout')
+                relative = (Path(directory) / name).relative_to(repo).as_posix()
+                raise ValueError('Symlink in target: ' + relative +
+                                 (build_dir_hint(repo, relative, outputs) or
+                                  '; use an isolated regular-file checkout'))
         kept = []
         for name in folders:
             relative = (Path(directory) / name).relative_to(repo).as_posix()
@@ -78,11 +82,28 @@ def snapshot(repo):
                 raise ValueError('Snapshot requires a regular file: ' + relative)
             size = metadata.st_size
             total += size
+            top = relative.split('/', 1)[0] if '/' in relative else '.'
+            sizes[top] = sizes.get(top, 0) + size
             if len(result) >= 20000 or total > 100_000_000:
-                raise ValueError('Target exceeds bounded snapshot size; use a smaller isolated checkout')
+                raise ValueError(size_message(repo, [*result, relative], sizes, outputs))
             raw = path.read_bytes()
             result[relative] = {'sha256': hashlib.sha256(raw).hexdigest(), 'git_blob_sha1': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest(), 'mode': path.stat().st_mode & 0o777}
     return result
+
+
+def size_message(repo, paths, sizes, outputs):
+    """Name the folders that fill a stopped snapshot, so the owner can see what to skip."""
+    counts = {}
+    for path in paths:
+        top = path.split('/', 1)[0] if '/' in path else '.'
+        counts[top] = counts.get(top, 0) + 1
+    largest = sorted(counts, key=lambda top: (-sizes.get(top, 0), -counts[top], top))[:3]
+    named = ', '.join(top + ' (' + str(counts[top]) + ' files, ' + str(sizes.get(top, 0) // 1_000_000) + ' MB)'
+                      for top in largest)
+    hint = next((build_dir_hint(repo, top + '/x', outputs) for top in largest if top != '.'
+                 and build_dir_hint(repo, top + '/x', outputs)), '')
+    return ('Target exceeds bounded snapshot size (20000 files or 100 MB); largest folders so far: ' + named +
+            (hint or '; use a smaller isolated checkout'))
 
 
 def changed(before, after):

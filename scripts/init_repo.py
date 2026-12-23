@@ -107,6 +107,8 @@ def build_hints(repo, markers, tracked=()):
         if kind in COMPILED:
             # Every compile and test run costs tokens; Fix ran out of a $1 cap on a Kotlin fix.
             hint['max_budget_usd'] = 3.0
+            # A first compile plus a test run can pass the 180 s default; 600 s is the most a stage may take.
+            hint['timeout_seconds'] = 600
         if kind == 'gradle' and not (repo / 'gradlew').is_file():
             hint['runners'] = ['gradle']
             hint['example'] = 'gradle test --rerun --offline --no-daemon'

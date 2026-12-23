@@ -61,7 +61,7 @@ def main():
         elif a.action == 'status':
             result = G.show(repo, a.issue, a.storage) if a.issue else G.list_sessions(repo, a.storage)
         elif a.action == 'issues':
-            result = G.list_issues(repo, a.source)
+            result = G.list_issues(repo, a.source, a.issue)
         elif a.action in ('prepare', 'scope', 'answer', 'recover'):
             if not a.issue:
                 raise ValueError('Choose an explicit issue before preparing analysis')
