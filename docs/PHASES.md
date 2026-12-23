@@ -1533,3 +1533,37 @@ Changes:
 Validation: the offline suite (460 tests, 7 new in `tests/test_build_outputs.py`
 and `tests/test_guided_workflow.py`), `check_plugin.py` and `update_docs.py
 --check` passed locally.
+
+## Phase 58 — Antigravity CLI 1.6 (2026-12-23)
+
+A run on Antigravity CLI 1.6.3 stopped right after prepare: the adapter accepted
+only `>=1.5.14,<1.6.0`, so a newer CLI that the owner could not downgrade ended
+every model stage before it started.
+
+Checked on 1.6.3 before widening:
+
+- Every flag the executor passes still exists: `-p`, `--agent`, `--mode
+  accept-edits`, `--add-dir`, `--output-format stream-json`, `--settings` and
+  `--print-timeout`.
+- The stream keeps the shape `normalize()` reads: an `init` event naming the
+  stage agent and a tool list (still the whole platform catalog),
+  `step_update` events of type `user_input` and `agent_response`, and a
+  `result` event with status `SUCCESS`. New fields (conversation id, text
+  deltas, timing, token usage) are ignored.
+- A worker started without the host's stage policy refused and made no tool
+  call, so the worker guard behaves as on 1.5.
+
+Not seen yet on 1.6: a tool step event and its PreToolUse hook receipt.
+
+Changes:
+
+- `runtime_identity` accepts 1.5.14 and later 1.5 releases, and 1.6.x; the
+  error names the found version.
+- `normalize()` is unchanged, so an unknown step type or a tool event with
+  another shape still stops the stage.
+- ANTIGRAVITY.md names the range and what was checked.
+
+Validation: the offline suite (461 tests, 1 new and 1 widened in
+`tests/test_antigravity.py`), `check_plugin.py` and `update_docs.py --check`
+passed locally.
+

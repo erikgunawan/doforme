@@ -1,5 +1,11 @@
 # doforme roadmap status
 
+## Antigravity CLI 1.6 — v0.35.17
+
+The Antigravity adapter accepts CLI 1.6.x as well as 1.5.14 and later 1.5
+releases, after its flags and stream events were checked on 1.6.3. Phase 58
+records the change.
+
 ## Setup that fits compiled builds and closed issues — v0.35.16
 
 Setup fills in the runner, build folders, a 600-second stage time and a $3 cap

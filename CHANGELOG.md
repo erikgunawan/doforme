@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-23 — v0.35.17
+
+The Antigravity adapter accepts CLI 1.6.x as well as 1.5.14 and later, after its flags and stream events were checked on 1.6.3; unknown event shapes still stop the stage and the version error names the found version.
+
+Change ID: `73002d49542a`.
+
+Files: `.claude-plugin/plugin.json`, `docs/ANTIGRAVITY.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `scripts/antigravity_runtime.py`, `tests/test_antigravity.py`.
+
 ## 2026-12-22 — v0.35.16
 
 Correct the test count in the phase history.
