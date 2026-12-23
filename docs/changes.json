@@ -3942,6 +3942,39 @@
           "blob": "b9bf5044eb5c3e999cc53093b0740bf67dc51b13"
         }
       }
+    },
+    {
+      "id": "73002d49542a350a8d2aa431119a7c64cb817e66a456e563b9955f1d09555134",
+      "base_commit": "d7d14818b3115f4e5507fa5d8c590fdcb43df717",
+      "date": "2026-12-23",
+      "version": "0.35.17",
+      "summary": "The Antigravity adapter accepts CLI 1.6.x as well as 1.5.14 and later, after its flags and stream events were checked on 1.6.3; unknown event shapes still stop the stage and the version error names the found version.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "be96e36fad9e0b622bf934899a4156e5966362bd"
+        },
+        "docs/ANTIGRAVITY.md": {
+          "mode": "100644",
+          "blob": "6bc95b2089acc078bf9fbb56601e31fb50b49543"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "f83475adc8fe12c624b2341dc0151229820d1bfb"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "179c25e9e9aacd106d4cd01d472ca5a99176d561"
+        },
+        "scripts/antigravity_runtime.py": {
+          "mode": "100644",
+          "blob": "ab75012b01bc1bd9f1e1eff2a14ca3a8e4ca4544"
+        },
+        "tests/test_antigravity.py": {
+          "mode": "100644",
+          "blob": "cb96a4d5dab2bf6d6dcc1c2ac9f856157864f91f"
+        }
+      }
     }
   ]
 }

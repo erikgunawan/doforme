@@ -9,7 +9,9 @@ isolation or completion of a real business issue.
 ## Install or upgrade
 
 Prerequisites: a POSIX host (Linux/macOS), Python 3.9+, Git, an existing Antigravity
-CLI sign-in and CLI `>=1.5.14,<1.6.0`. GitHub issue discovery additionally uses
+CLI sign-in and CLI `>=1.5.14,<1.7.0` (checked on 1.5.14 and 1.6.3; on 1.6.3 the
+flags and stream events without tool calls were seen in a real run, and an
+unknown tool event still stops the stage). GitHub issue discovery additionally uses
 an authenticated `gh`. No extra model API key or MCP credential is required.
 
 From a doforme clone, choose a **new** build destination outside that checkout:

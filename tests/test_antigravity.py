@@ -174,11 +174,32 @@ class AntigravityTests(unittest.TestCase):
                 A.AntigravityExecutor()('analyze', self.repo, '', {'timeout_seconds': 30})
 
     def test_version_gate_rejects_unreviewed_major_minor_and_old_versions(self):
-        for version in ('1.5.13', '1.6.0', '2.0.0', 'not a version'):
-            with patch.object(A, 'run_process', return_value=ExecutionResult(0, version, '', 10)), self.assertRaises(ValueError):
+        for version in ('1.5.13', '1.4.99', '1.7.0', '1.60.0', '1.6', '1.6.3-beta', '2.0.0', 'not a version'):
+            with self.subTest(version=version), patch.object(A, 'run_process', return_value=ExecutionResult(0, version, '', 10)), \
+                    self.assertRaisesRegex(ValueError, '>=1.5.14 and <1.7.0'):
                 A.runtime_identity()
-        with patch.object(A, 'run_process', return_value=ExecutionResult(0, '1.5.14\n', '', 7)), patch.object(A, 'installation_identity', return_value='fixture'):
-            self.assertEqual(A.runtime_identity()['cli_version'], '1.5.14')
+        for version in ('1.5.14', '1.5.20', '1.6.0', '1.6.3', '1.6.12'):
+            with self.subTest(version=version), patch.object(A, 'run_process', return_value=ExecutionResult(0, version + '\n', '', 7)), \
+                    patch.object(A, 'installation_identity', return_value='fixture'):
+                self.assertEqual(A.runtime_identity()['cli_version'], version)
+
+    def test_a_cli_1_6_stream_without_tool_calls_is_read_and_unknown_steps_still_stop(self):
+        # Shape seen from CLI 1.6.3: extra conversation, text, timing and usage fields.
+        rows = [{'event': 'init', 'conversation_id': 'c', 'init': {
+                    'cwd': '/repo', 'agent': A.AGENT, 'tools': list(A.TOOLS), 'permission_mode': 'request-review'}},
+                {'event': 'step_update', 'step_update': {'conversation_id': 'c', 'step_index': 0, 'state': 'DONE',
+                                                         'step_type': 'user_input'}},
+                {'event': 'step_update', 'step_update': {'conversation_id': 'c', 'step_index': 1, 'state': 'DONE',
+                                                         'step_type': 'agent_response', 'text_delta': 'status: blocked',
+                                                         'duration_seconds': 2.6, 'usage': {'input_tokens': 1}}},
+                {'event': 'result', 'result': {'conversation_id': 'c', 'status': 'SUCCESS', 'response': 'status: blocked',
+                                               'num_turns': 1, 'usage': {'input_tokens': 1}}}]
+        self.assertEqual(A.normalize(rows), [])
+        for step in ({'step_type': 'tool_call', 'state': 'DONE'},
+                     {'step_type': 'tool', 'state': 'DONE', 'step_index': 2, 'tool_name': 'view_file',
+                      'tool_info': {'tool': 'view_file', 'args': {}}}):
+            with self.subTest(step=step), self.assertRaises(ValueError):
+                A.normalize([*rows[:-1], {'event': 'step_update', 'step_update': step}, rows[-1]])
 
     def test_full_runtime_still_requires_the_shared_execution_grant(self):
         def native(stage, repo, prompt, config):

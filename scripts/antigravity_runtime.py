@@ -102,8 +102,11 @@ def runtime_identity():
     from run_workflow import PLUGIN
     result = run_process(['agy', '--version'], cwd=PLUGIN, env=model_environment(), timeout_seconds=10)
     version = result.stdout.strip()
-    if result.returncode or not re.fullmatch(r'1\.5\.(?:1[4-9]|[2-9][0-9]|[1-9][0-9]{2,})', version):
-        raise ValueError('Antigravity requires a reviewed CLI version: >=1.5.14 and <1.6.0')
+    # Reviewed range: 1.5.14 and later 1.5 releases, and 1.6.x, whose flags and stream-json
+    # events were checked against 1.6.3. normalize() still refuses any event shape it does not know.
+    if result.returncode or not re.fullmatch(r'1\.5\.(?:1[4-9]|[2-9][0-9]|[1-9][0-9]{2,})|1\.6\.(?:0|[1-9][0-9]{0,3})', version):
+        raise ValueError('Antigravity requires a reviewed CLI version: >=1.5.14 and <1.7.0; found ' +
+                         (version[:40] if re.fullmatch(r'[0-9A-Za-z.+-]{1,40}', version) else 'an unreadable version'))
     definition = PLUGIN / 'integrations/antigravity/agents/doforme-reader.md'
     installation = Path.home() / '.gemini/config/plugins/doforme'
     expected = {'agents/' + name + '.md': PLUGIN / 'integrations/antigravity/agents' / (name + '.md')
@@ -140,7 +143,7 @@ def normalize(rows, policy=None, execution_receipts=()):
     initial = rows[0].get('init', {})
     if not isinstance(initial, dict) or initial.get('agent') != STAGE_AGENTS.get((policy or {}).get('stage', 'analyze')) or not isinstance(initial.get('tools'), list):
         raise ValueError('Antigravity did not attest the requested stage agent')
-    # CLI 1.5.14 reports the whole platform catalog here, not the effective
+    # CLI 1.5.14 and 1.6.3 report the whole platform catalog here, not the effective
     # custom-agent allowlist. PreToolUse receipts enforce actual calls instead.
     normalized, calls, completed, used = [], {}, set(), set()
     if not isinstance(execution_receipts, (list, tuple)) or any(not isinstance(item, dict) or not isinstance(item.get('receipt_id'), str) for item in execution_receipts):
