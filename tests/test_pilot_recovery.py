@@ -26,7 +26,7 @@ class PilotRecoveryTests(unittest.TestCase):
                 executor = A.AntigravityExecutor()
                 observed = {}
 
-                def aborted(argv, *, cwd, env, timeout_seconds):
+                def aborted(argv, *, cwd, env, timeout_seconds, input_text=None):
                     scope = json.loads(env['DOFORME_AGY_GUARD'])
                     folder = Path(scope['receipts'])
                     observed['folder'] = folder

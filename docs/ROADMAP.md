@@ -1,5 +1,11 @@
 # doforme roadmap status
 
+## Long Antigravity prompts on Linux — v0.35.18
+
+The Antigravity adapter sends the stage policy and prompt on standard input as
+one stream-json message, so a later stage whose prompt carries an earlier report
+no longer fails to start on Linux. Phase 59 records the change.
+
 ## Antigravity CLI 1.6 — v0.35.17
 
 The Antigravity adapter accepts CLI 1.6.x as well as 1.5.14 and later 1.5

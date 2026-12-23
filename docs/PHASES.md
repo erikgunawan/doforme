@@ -1567,3 +1567,37 @@ Validation: the offline suite (461 tests, 1 new and 1 widened in
 `tests/test_antigravity.py`), `check_plugin.py` and `update_docs.py --check`
 passed locally.
 
+## Phase 59 — Antigravity prompt on standard input (2026-12-23)
+
+Problem: the Antigravity executor passed the stage policy and prompt as the
+value of `-p`. Plan and later stages carry earlier reports in their prompt, and
+Linux refuses any single argument over 128 KiB, so on Linux the process could
+not start (`argument_too_long`) once Analyze wrote a long enough report. The
+Claude Code executor already sends its prompt on standard input.
+
+Checked on CLI 1.6.3 before the change:
+
+- `-p` takes the next token as its prompt, so every other flag must come
+  before it, or the prompt must be attached as `-p=`.
+- With `--input-format stream-json` and a bare `-p=`, standard input of one
+  line `{"event":"user","message":{"role":"user","content":"..."}}` runs the
+  prompt and returns `SUCCESS`. Other shapes are refused or ignored: a string
+  `message`, a `message` without `content`, and the events `user_input` and
+  `message`.
+- The output stream is unchanged: `init`, `step_update` and `result`.
+- A real run on 1.6.3 completed Analyze, so tool step events and PreToolUse
+  hook receipts work on 1.6.
+
+Changes:
+
+- `stream_input()` builds the one stream-json `user` message and refuses an
+  empty prompt.
+- The executor passes `--input-format stream-json`, puts every flag before a
+  bare `-p=` and sends policy plus prompt through `run_process(input_text=...)`.
+  No argument holds prompt text.
+- `normalize()`, the `init` agent check and the worker guard are unchanged.
+
+Validation: the offline suite (462 tests, 1 new and 1 extended in
+`tests/test_antigravity.py`), `check_plugin.py` and `update_docs.py --check`
+passed locally.
+
