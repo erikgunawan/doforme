@@ -3975,6 +3975,43 @@
           "blob": "cb96a4d5dab2bf6d6dcc1c2ac9f856157864f91f"
         }
       }
+    },
+    {
+      "id": "1a9b3a9db9963d5fdb01fab80cde1b026c7adca5e2225d02508fd57237593d96",
+      "base_commit": "25a2b99954d8355b8248970331a1ef9cd95c13ff",
+      "date": "2026-12-23",
+      "version": "0.35.18",
+      "summary": "Antigravity sends the stage prompt on standard input as one stream-json message, so a long prompt starts on Linux",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "e5a74447d56a9593d9feca05a3f2c18655d2b7dc"
+        },
+        "docs/ANTIGRAVITY.md": {
+          "mode": "100644",
+          "blob": "6ce7302b5d9524acdbacacaa24f8ace3518c45a5"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "dac059c075ce5ca650ec76fa2ca6984539829922"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "4f303c0351901484b0e719d1b383713050c7333f"
+        },
+        "scripts/antigravity_runtime.py": {
+          "mode": "100644",
+          "blob": "d8b643d72d39020cc943a200eb42a102c3840812"
+        },
+        "tests/test_antigravity.py": {
+          "mode": "100644",
+          "blob": "76b84a4b603eacaa2e088bc60a3959b612b43c70"
+        },
+        "tests/test_pilot_recovery.py": {
+          "mode": "100644",
+          "blob": "6b6e9f181891a4e8ad15389bf95f3d59c7b19db9"
+        }
+      }
     }
   ]
 }

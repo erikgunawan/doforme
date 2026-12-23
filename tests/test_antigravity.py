@@ -166,6 +166,34 @@ class AntigravityTests(unittest.TestCase):
         self.assertIn('write_file(*)', settings['permissions']['deny'])
         self.assertIn('command(*)', settings['permissions']['deny'])
         self.assertEqual(process.call_args.kwargs['timeout_seconds'], 30)
+        self.assertEqual(argv[-1], '-p=')
+        self.assertNotIn('-p', argv)
+        self.assertEqual(argv[argv.index('--input-format') + 1], 'stream-json')
+        message = json.loads(process.call_args.kwargs['input_text'])
+        self.assertEqual(set(message), {'event', 'message'})
+        self.assertEqual((message['event'], message['message']['role']), ('user', 'user'))
+        self.assertTrue(message['message']['content'].startswith('You are the doforme analyze worker.'))
+        self.assertTrue(message['message']['content'].endswith('fixture'))
+        self.assertFalse(any('fixture' in value or 'doforme analyze worker' in value for value in argv))
+
+    def test_a_long_prompt_goes_on_standard_input_not_in_an_argument(self):
+        expected, _ = self.executor('plan', self.repo, '', self.config)
+        rows = events(self.repo / 'source.py', expected)
+        rows[0]['init']['agent'] = A.STAGE_AGENTS['plan']
+        stdout = '\n'.join(json.dumps(row) for row in rows)
+        def observed_process(*args, **kwargs):
+            policy = json.loads(kwargs['env']['DOFORME_AGY_GUARD'])
+            Path(policy['receipts'], 'guard-observed.json').write_text(json.dumps(audited(rows)[0]['guard_receipts'][0]))
+            return ExecutionResult(0, stdout, '', len(stdout))
+        report = 'Analyze report line with \u00e9 and "quotes"\n' * 6000
+        with patch.object(A, 'run_process', side_effect=observed_process) as process:
+            A.AntigravityExecutor()('plan', self.repo, report, {**self.config, 'timeout_seconds': 30})
+        argv = process.call_args.args[0]
+        self.assertGreater(len(report.encode()), 200_000)
+        self.assertLess(max(len(value.encode()) for value in argv), 128 * 1024)
+        self.assertTrue(json.loads(process.call_args.kwargs['input_text'])['message']['content'].endswith(report))
+        with self.assertRaisesRegex(ValueError, 'Empty Antigravity prompt'):
+            A.stream_input('  ')
 
     def test_missing_structured_output_and_non_json_output_fail(self):
         for stdout in ('not json', '\n'.join(json.dumps(row) for row in events('source.py')[:-1] + [
