@@ -4,21 +4,22 @@
 
 <p align="center">
   <b>Hand it the bug. Get back a fix you can actually review.</b><br>
-  A guided bug-fixing workflow for <b>Claude Code</b> and <b>Antigravity CLI</b>: from issue to a
-  reviewable PR draft, with evidence at every step and your approval before any edit.
+  A guided bug-fixing workflow for <b>Claude Code</b>, with experimental support for <b>Antigravity CLI</b>:
+  from issue to a reviewable PR draft, with evidence at every step and your approval before any edit.
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="docs/GETTING-STARTED.md">Step-by-step guide</a> ·
-  <a href="docs/ANTIGRAVITY.md">Antigravity</a> ·
+  <a href="#support-status">Support status</a> ·
+  <a href="docs/ANTIGRAVITY.md">Antigravity (experimental)</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
   <img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-ff8a4c">
-  <img alt="Antigravity CLI preview" src="https://img.shields.io/badge/Antigravity%20CLI-preview-8b5cf6">
+  <img alt="Antigravity CLI experimental" src="https://img.shields.io/badge/Antigravity%20CLI-experimental-8b5cf6">
   <img alt="Python 3.9+, standard library only" src="https://img.shields.io/badge/python-3.9%2B%20%C2%B7%20stdlib%20only-34d399">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-93a0bf">
 </p>
@@ -125,9 +126,21 @@ Details: [operations and limits](docs/OPERATIONS.md) · [phase history and test 
 - **Notifications:** optional [Telegram updates](docs/TELEGRAM.md) for new bugs and resolutions.
 - **No extra dependencies:** the helpers use the Python standard library only.
 
-## Antigravity CLI (preview)
+## Support status
 
-The same workflow runs natively in Antigravity CLI. From a doforme checkout:
+| Runtime | Status | Tested so far |
+| --- | --- | --- |
+| **Claude Code** | Supported | Complete runs (Analyze, Plan, Fix, Test and Review) on real open-source repositories: an Android library (Kotlin Multiplatform, Gradle) and an iOS library (Swift package, SwiftPM). |
+| **Antigravity CLI** | Experimental | Analyze has completed in a real run on CLI 1.6.3. Plan through PR draft has not yet run end to end on CLI 1.6 or on a real Android or iOS repository. Only the per-stage time limit is enforced; doforme's dollar and turn caps are not. |
+
+Use Claude Code for real work today. Antigravity is there for early testing: expect rough
+edges, and please open an issue for what you find. The experimental label comes off once a full run
+passes on Antigravity for Android and iOS repositories.
+
+## Antigravity CLI (experimental)
+
+The same workflow is built to run natively in Antigravity CLI, but it is not yet tested as
+fully as on Claude Code (see [support status](#support-status)). From a doforme checkout:
 
 ```bash
 python3 -B scripts/build_antigravity.py --output /tmp/doforme-antigravity
@@ -136,7 +149,7 @@ agy plugin install /tmp/doforme-antigravity
 
 Then start `agy` in your project and type `/doforme:doforme #42`. Antigravity lists doforme's
 commands with the `doforme:` prefix. See the [Antigravity guide](docs/ANTIGRAVITY.md) for
-requirements and limits.
+requirements, limits and what has been verified.
 
 ## Learn more
 

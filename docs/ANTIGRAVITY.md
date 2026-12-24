@@ -1,5 +1,13 @@
 # doforme on Antigravity CLI
 
+> **Status: experimental.** Claude Code is the supported runtime. On Antigravity CLI 1.6.3,
+> Analyze has completed in a real run; Plan, Fix, Test, Review and the PR draft have not yet
+> run end to end on CLI 1.6 or on a real Android or iOS repository. Earlier adapter versions
+> completed all six stages on CLI 1.5 against a pilot project and a synthetic repository
+> ([PHASES.md](PHASES.md) has the details). Only the per-stage time limit is enforced here;
+> doforme's dollar and turn caps are not, so a stage can use more of your CLI quota than its
+> preview's cap suggests. Use it for early testing, and expect rough edges.
+
 Antigravity supports the same `doforme` front door, twelve public commands and six-stage workflow as
 Claude Code: guided setup, analysis, planning, scoped repair, independent testing,
 review and a local PR draft. Runtime-specific limits remain documented below.

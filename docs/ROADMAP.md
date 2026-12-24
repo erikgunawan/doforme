@@ -1,5 +1,12 @@
 # doforme roadmap status
 
+## Support status before publishing
+
+Claude Code is the supported runtime, with complete runs on real Android and iOS
+repositories. Antigravity CLI is labelled experimental until a full run passes
+there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
+and only the per-stage time limit is enforced. Phase 60 records the status.
+
 ## Long Antigravity prompts on Linux — v0.35.18
 
 The Antigravity adapter sends the stage policy and prompt on standard input as

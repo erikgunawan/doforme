@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-24 — v0.35.18
+
+Label Antigravity CLI experimental: README support status table, tagline, badge, banner and section, plus ANTIGRAVITY.md, INSTALLATION.md, USAGE.md and manifest descriptions; Claude Code stays the supported runtime. No behavior change.
+
+Change ID: `54995240023e`.
+
+Files: `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `README.md`, `docs/ANTIGRAVITY.md`, `docs/INSTALLATION.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `docs/media/build_brand.py`, `docs/media/doforme-banner.svg`.
+
 ## 2026-12-23 — v0.35.18
 
 Antigravity sends the stage prompt on standard input as one stream-json message, so a long prompt starts on Linux
