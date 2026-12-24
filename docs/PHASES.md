@@ -1670,3 +1670,54 @@ unchanged.
 Validation: the offline suite (470 tests, 8 new in `tests/test_guided_workflow.py`
 and `tests/test_workflow.py`), `check_plugin.py` and `update_docs.py --check`
 passed locally. No model run was made for this change.
+
+
+## Phase 62 — Slow and long test runs stay readable (2026-12-24)
+
+On a small JavaScript repository whose spec suite includes deliberately slow
+regression tests, each test run on the unchanged source took about 45 seconds and
+printed a long log. A Fix worker then searched a command-output file under `/tmp`
+and the path guard refused it, which ended the attempt with a guard stop. A later
+attempt left source edits but no red-before evidence, so the session failed, though
+the owner showed by hand that the new tests failed before the change and passed
+after it.
+
+Claude Code writes each shell command's output to
+`<temp>/claude-<uid>/<project>/<session>/tasks/<id>.output`. It moves a command
+that runs longer than its Bash timeout (two minutes by default), or one started
+with `run_in_background`, to the background and answers at once with a note
+naming that file; a long result can also name it. The guard allowed only the
+`tool-results` folder under the configuration folder, the audit and the evidence
+check followed only that folder, and a moved command's answer, which has no exit
+code and no error flag, would have been read as a passing run.
+
+Changes:
+
+- `repo_policy.claude_task_output` recognises a command-output file under
+  `CLAUDE_CODE_TMPDIR` or the system temp folder, in Claude Code's own layout
+  (`claude` or `claude-<uid>`, project, session, `tasks`, `<id>.output`), and,
+  given a session id, only that session's. `saved_output_paths` finds these
+  paths too, so the evidence check judges a red or green run from that file.
+- The path guard allows Read and Grep of such a file only for the session id
+  in its hook input. Saved output, in either folder, is now open to Read and
+  Grep only; Edit, Write and Glob there are refused.
+- The audit takes the worker's session id from its stream's init event and
+  allows a Read or Grep of a command-output file only when an earlier result in
+  the stage named it and it belongs to that session.
+- Claude Code workers run with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` and
+  `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS` set to the stage's
+  `timeout_seconds`, so test commands stay in the foreground.
+- A validation result for a command that was moved to the background, or run
+  with `run_in_background`, is recorded as `backgrounded`, counts as neither red
+  nor green, and when it is a command's latest run the stage fails with a reason
+  that names the command.
+
+Not covered: Antigravity workers are unchanged. No real model run has shown the
+note Claude Code writes for a moved command under `--no-session-persistence`, or
+confirmed that the hook's `session_id` names the temp folder's session; the
+changes follow the folder layout and notes seen in Claude Code 2.1. Windows
+paths are not matched, as before.
+
+Validation: the offline suite (477 tests, 7 new in `tests/test_saved_output.py`,
+`tests/test_repo_policy.py` and `tests/test_workflow.py`), `check_plugin.py` and
+`update_docs.py --check` passed locally. No model run was made for this change.

@@ -1,4 +1,4 @@
-"""Claude Code saves a long tool result (a Gradle run) to a file and names it.
+"""Claude Code saves a long tool result (a Gradle run, a long test log) to a file and names it.
 
 The worker may read that file when an earlier result in the same stage named it,
 and the validation evidence is judged from the saved output.
@@ -26,7 +26,12 @@ class SavedOutputTests(unittest.TestCase):
         self.results = self.config_dir / 'projects/-target/session/tool-results'
         self.results.mkdir(parents=True)
         (self.config_dir / '.credentials.json').write_text('CANARY')
-        environment = patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': str(self.config_dir)})
+        self.temp_root = (self.base / 'claude-temp').resolve()
+        owner = 'claude-' + str(os.getuid()) if hasattr(os, 'getuid') else 'claude'
+        self.tasks = self.temp_root / owner / '-target' / 'worker-session' / 'tasks'
+        self.tasks.mkdir(parents=True)
+        environment = patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': str(self.config_dir),
+                                              'CLAUDE_CODE_TMPDIR': str(self.temp_root)})
         environment.start()
         self.addCleanup(environment.stop)
 
@@ -34,6 +39,21 @@ class SavedOutputTests(unittest.TestCase):
         path = self.results / name
         path.write_text(text)
         return path
+
+    def task(self, name, text):
+        path = self.tasks / name
+        path.write_text(text)
+        return path
+
+    @staticmethod
+    def task_note(path):
+        # Claude Code's note on a long shell result whose whole output stayed in the command's own output file.
+        return ('Exit code 1\n(output truncated: the command printed 412KB; the whole output is in the file '
+                + str(path) + '.)\nTAP version 13\n')
+
+    @staticmethod
+    def init(session):
+        return {'type': 'system', 'subtype': 'init', 'session_id': session}
 
     def note(self, path):
         return ('<persisted-output>\nOutput too large (212.4KB). Full output saved to: ' + str(path) +
@@ -109,6 +129,62 @@ class SavedOutputTests(unittest.TestCase):
         evidence = WF.validation_evidence(rows, self.config)
         self.assertEqual(evidence[0]['exit_code'], 1)
         self.assertTrue(evidence[0]['assertion_failure'])
+
+    def test_command_output_under_the_temp_folder_counts_only_for_its_session(self):
+        path = self.task('b7k.output', 'x')
+        self.assertTrue(P.claude_task_output(path))
+        self.assertTrue(P.claude_task_output(path, 'worker-session'))
+        self.assertFalse(P.claude_task_output(path, 'another-session'))
+        self.assertTrue(P.claude_saved_output(path, 'worker-session'))
+        self.assertEqual(P.saved_output_paths(self.task_note(path)), [str(path)])
+        self.assertEqual(P.saved_output_paths(self.task_note(path), 'another-session'), [])
+        for other in (self.tasks / 'b7k.txt', self.tasks.parent / 'b7k.output', self.tasks / 'deeper/b7k.output',
+                      self.temp_root / 'someone/-target/worker-session/tasks/b7k.output',
+                      self.base / 'elsewhere/claude/-target/worker-session/tasks/b7k.output'):
+            with self.subTest(path=other):
+                self.assertFalse(P.claude_task_output(other))
+        self.assertEqual(P.saved_output_paths('written to /tmp/tasks/b7k.output'), [])
+
+    def test_a_named_command_output_may_be_read_and_searched(self):
+        path = self.task('b8k.output', 'not ok 3 - table\n')
+        command = self.config['test_commands'][0]
+        rows = [self.init('worker-session'), self.call('t', 'Bash', {'command': command}),
+                self.result('t', True, self.task_note(path)), self.call('r', 'Read', {'file_path': str(path)}),
+                self.call('g', 'Grep', {'path': str(path), 'pattern': 'not ok'})]
+        WF.audit_calls(self.repo, rows, 'fix', self.config)
+        with self.assertRaisesRegex(ValueError, 'outside target'):
+            WF.audit_calls(self.repo, [self.init('another-session'), *rows[1:]], 'fix', self.config)
+        with self.assertRaisesRegex(ValueError, 'outside target'):
+            WF.audit_calls(self.repo, [rows[0], rows[3]], 'fix', self.config)  # Not named by an earlier result.
+
+    def test_evidence_is_judged_from_the_command_output_file(self):
+        path = self.task('b9k.output', 'TAP version 13\n' + 'ok\n' * 50000
+                         + 'not ok 2 - quadratic table\n  AssertionError [ERR_ASSERTION]: took too long\n')
+        command = self.config['test_commands'][0]
+        rows = [self.call('a', 'Bash', {'command': command}), self.result('a', True, self.task_note(path))]
+        evidence = WF.validation_evidence(rows, self.config)
+        self.assertEqual(evidence[0]['exit_code'], 1)
+        self.assertTrue(evidence[0]['assertion_failure'])
+
+    def test_a_command_moved_to_the_background_is_not_a_run(self):
+        command = self.config['test_commands'][0]
+        moved = ('Command exceeded its 120s timeout and was moved to the background (ID: b2x). Output is being '
+                 'written to: ' + str(self.tasks / 'b2x.output'))
+        started = 'Command running in background with ID: b3x. Output is being written to: ' + str(self.tasks / 'b3x.output')
+        for data, text in (({'command': command}, moved), ({'command': command, 'run_in_background': True}, started),
+                           ({'command': command, 'run_in_background': True}, '')):
+            with self.subTest(text=text[:30], data=data):
+                rows = [self.call('a', 'Bash', data), self.result('a', False, text)]
+                evidence = WF.validation_evidence(rows, self.config)
+                self.assertTrue(evidence[0]['backgrounded'])
+                self.assertFalse(evidence[0]['success'])
+                self.assertIsNone(evidence[0]['exit_code'])
+                with self.assertRaisesRegex(ValueError, 'moved to the background'):
+                    WF.validation_checked(rows, 'test', self.config)
+        # A finished run that printed the words is still a run.
+        rows = [self.call('a', 'Bash', {'command': command}),
+                self.result('a', True, 'Exit code 1\nworker moved to the background\nAssertionError: no\n')]
+        self.assertFalse(WF.validation_evidence(rows, self.config)[0].get('backgrounded', False))
 
     def test_fix_passes_when_the_red_run_was_saved_and_read(self):
         red = self.saved('fix-red.txt', 'SyntheticTest > check FAILED\nAssertionError: synthetic mismatch\nBUILD FAILED\n')

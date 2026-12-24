@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-24 — v0.35.20
+
+Let workers read and search their own command output that Claude Code left in its temp folder, judge evidence from it, keep test commands in the foreground until the stage time limit, and stop counting a command moved to the background as a run
+
+Change ID: `0e8f0317e193`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/claude_path_guard.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `tests/test_repo_policy.py`, `tests/test_saved_output.py`, `tests/test_workflow.py`.
+
 ## 2026-12-24 — v0.35.19
 
 Add a guided accept action that keeps the edits of a Fix stopped by its time, turn or cost limit when the host sees its tests fail before and pass after the last edit, so Test, Review and the PR draft can run without recovering

@@ -33,7 +33,7 @@ SCHEMA = {'type': 'object', 'additionalProperties': False, 'properties': {
 }}
 SCHEMA['required'] = list(SCHEMA['properties'])
 from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, build_output_match, changed_names, config_checked, git, git_environment,
-                         git_metadata_read, safe_path, claude_tool_results, saved_output_paths, test_path)
+                         git_metadata_read, safe_path, claude_saved_output, saved_output_paths, test_path)
 from repo_profile import build_dir_hint, committed_build_outputs
 
 GIT_INSPECTIONS = ('rev-parse --show-toplevel', 'rev-parse HEAD', 'status --porcelain',
@@ -145,13 +145,22 @@ def tool_result_text(item):
     return content if isinstance(content, str) else ''
 
 
+def trace_session(rows):
+    """The worker's own session id, from the init event of its stream, or None."""
+    for row in rows:
+        if row.get('type') == 'system' and row.get('subtype') == 'init' and isinstance(row.get('session_id'), str):
+            return row['session_id'] or None
+    return None
+
+
 def audit_calls(repo, rows, stage, config, runtime='claude'):
     readonly = [('git', *shlex.split(item)) for item in GIT_INSPECTIONS]
     saved = set()  # Saved outputs that an earlier tool result in this stage named.
+    session = trace_session(rows)
     for row in rows:
         for item in row.get('message', {}).get('content', []):
             if item.get('type') == 'tool_result':
-                saved.update(os.path.realpath(path) for path in saved_output_paths(tool_result_text(item)))
+                saved.update(os.path.realpath(path) for path in saved_output_paths(tool_result_text(item), session))
             if item.get('type') != 'tool_use':
                 continue
             name, data = item.get('name'), item.get('input', {})
@@ -183,8 +192,9 @@ def audit_calls(repo, rows, stage, config, runtime='claude'):
                 if path:
                     resolved = (repo / path).resolve()
                     git_metadata = git_metadata_read(repo, resolved)
-                    if name in ('Read', 'Grep') and runtime == 'claude' and str(resolved) in saved and claude_tool_results(resolved):
-                        continue  # This stage's own output, saved by Claude Code because it was too long.
+                    if (name in ('Read', 'Grep') and runtime == 'claude' and str(resolved) in saved
+                            and claude_saved_output(resolved, session)):
+                        continue  # This stage's own output, saved by Claude Code because it was long.
                     native_metadata = False
                     if runtime == 'antigravity' and name == 'Read' and stage in ('fix', 'test', 'review', 'pr'):
                         from antigravity_runtime import broker_schema_path
@@ -241,6 +251,17 @@ ENVIRONMENT_ERROR = re.compile(r'ModuleNotFoundError|ImportError|ReferenceError|
                                r'^e: (file:|/|[A-Za-z]:)', re.I | re.M)
 
 
+# Claude Code answers at once for a command it moved to the background (it outlived its Bash timeout, or the
+# worker asked for run_in_background); that answer says where output is being written, not how the run ended.
+BACKGROUNDED = re.compile(r'\bmoved to the background\b|\brunning in (?:the )?background with ID\b', re.I)
+
+
+def moved_to_background(data, output):
+    if data.get('run_in_background') is True:
+        return True
+    return not re.match(r'Exit code [0-9]+', output) and bool(BACKGROUNDED.search(output[:2000]))
+
+
 def test_report(data):
     """Whether a Read or Grep looks at a JUnit XML report folder or file (Gradle build/test-results, Maven reports)."""
     for value in (data.get('file_path'), data.get('path'), data.get('glob')):
@@ -267,6 +288,12 @@ def validation_evidence(rows, config):
                 output = part.get('content', '')
                 if not isinstance(error, bool) or not isinstance(output, str):
                     raise ValueError('Validation tool result has no observed status/output')
+                if moved_to_background(data, output):
+                    # Not a finished run: neither a red nor a green result.
+                    evidence.append({'command': command, 'exit_code': None, 'success': False, 'assertion_failure': False,
+                                     'environment_error': False, 'reused_result': [], 'backgrounded': True,
+                                     'output': output[:100000], 'output_truncated': len(output) > 100000})
+                    continue
                 output = saved_output(output)
                 code = re.search(r'^Exit code ([0-9]+)', output)
                 exit_code = int(code.group(1)) if code else 0 if not error else None
@@ -309,6 +336,10 @@ def validation_checked(rows, stage, config, repo=None):
         raise ValueError('Gradle reused an earlier result instead of running the tests (' + ', '.join(reused[missing[0]])
                          + '). Add --rerun right after the test task in test_commands, for example '
                          './gradlew :module:desktopTest --rerun, then start a new run')
+    moved = [command for command, items in outcomes.items() if items and items[-1].get('backgrounded')]
+    if moved:
+        raise ValueError('The last run of ' + moved[0] + ' was moved to the background before it finished, so its '
+                         'result was never seen; start a new run')
     if not outcomes or any(not items or not items[-1]['success'] or items[-1]['exit_code'] != 0 for items in outcomes.values()):
         raise ValueError('No actual final successful tool result for every authorized validation command')
     if stage == 'fix' and not any(item['assertion_failure'] for items in outcomes.values() for item in items[:-1]):
@@ -539,6 +570,17 @@ def model_environment(source=None):
     return execution_environment(source)
 
 
+def worker_environment(environment, config):
+    """Keep every worker shell command in the foreground until the stage's own time limit.
+
+    Claude Code otherwise moves a command that outlives its Bash timeout (two minutes by default) to
+    the background and answers at once, so the worker never sees the run's result in the trace and the
+    host cannot judge it; a slow test suite then leaves no red or green evidence."""
+    milliseconds = str(int(config['timeout_seconds']) * 1000)
+    return {**environment, 'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS': '1',
+            'BASH_DEFAULT_TIMEOUT_MS': milliseconds, 'BASH_MAX_TIMEOUT_MS': milliseconds}
+
+
 class StageLimit(ValueError):
     """A worker that a limit stopped before its result: limit is 'turn_limit' or 'cost_cap'."""
     def __init__(self, message, limit):
@@ -598,7 +640,7 @@ class ClaudeExecutor:
 
     def run(self, stage, repo, prompt, config, denials, tools, gate):
         command = ['claude', '-p', '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN), gate)), '--allowedTools', *tools]
-        environment = model_environment()
+        environment = worker_environment(model_environment(), config)
         try:
             # The prompt carries every prior report; on Linux one argument may not pass 128 KiB, so it goes on stdin.
             executed = run_process(command, cwd=repo, env=environment,

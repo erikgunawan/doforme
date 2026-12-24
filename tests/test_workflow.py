@@ -90,6 +90,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(bounded.call_args.kwargs['input_text'], 'synthetic prompt')
         self.assertNotIn('synthetic prompt', bounded.call_args.args[0])
         self.assertEqual(bounded.call_args.args[0][:3], ['claude', '-p', '--agent'])
+        environment = bounded.call_args.kwargs['env']
+        # Slow test runs stay in the foreground, so their result is in the trace.
+        self.assertEqual(environment['CLAUDE_CODE_DISABLE_BACKGROUND_TASKS'], '1')
+        self.assertEqual(environment['BASH_DEFAULT_TIMEOUT_MS'], '30000')
+        self.assertEqual(environment['BASH_MAX_TIMEOUT_MS'], '30000')
 
     def test_model_adapter_retains_bounded_partial_trace_without_secret_diagnostic(self):
         from unittest.mock import patch

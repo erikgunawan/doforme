@@ -8,9 +8,13 @@ as `repo_policy.safe_path` to every path a file tool names.
 Called with one or more `--root DIR` arguments (the target repository and the
 plugin), it also refuses any path that resolves outside those folders, after
 following symlinks, so a worker cannot read `~/.claude/.credentials.json`,
-`~/.config/gh/hosts.yml` or another credential that no name list covers. The one
-exception is Claude Code's own tool-results folder under its configuration
-folder, where it saves tool output too large to show inline.
+`~/.config/gh/hosts.yml` or another credential that no name list covers. The
+exceptions are read-only (Read and Grep) and cover output Claude Code saved for
+the worker: its tool-results folder under the configuration folder, where it
+saves tool output too large to show inline, and the worker session's own
+command-output files under Claude Code's temp folder
+(`<temp>/claude-<uid>/<project>/<session>/tasks/<id>.output`). The session is
+the `session_id` of the hook input; without one, only tool-results count.
 
 It reads one JSON object from standard input and exits 2 with a reason to
 block; 0 to continue.
@@ -21,7 +25,7 @@ from pathlib import Path, PureWindowsPath
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from repo_policy import claude_tool_results, secret_part  # noqa: E402
+from repo_policy import claude_task_output, claude_tool_results, secret_part  # noqa: E402
 
 PATH_FIELDS = {'Read': ('file_path',), 'Edit': ('file_path',), 'MultiEdit': ('file_path',),
                'Write': ('file_path',), 'NotebookEdit': ('notebook_path',), 'NotebookRead': ('notebook_path',),
@@ -29,6 +33,8 @@ PATH_FIELDS = {'Read': ('file_path',), 'Edit': ('file_path',), 'MultiEdit': ('fi
 # Fields holding a glob filter rather than a location: only an absolute one is placed.
 PATTERN_FIELDS = {('Glob', 'pattern'), ('Grep', 'glob')}
 GLOB_CHARACTERS = '*?[{'
+# Tools that may open output Claude Code saved for the worker; never Edit, Write or Glob.
+SAVED_OUTPUT_TOOLS = ('Read', 'Grep')
 
 
 def secret_named(value):
@@ -43,11 +49,16 @@ def inside(path, folder):
         return False
 
 
-def tool_results(path):
-    return claude_tool_results(path)
+def saved_output(tool, path, session):
+    """A Read or Grep of output Claude Code saved for this worker session."""
+    if tool not in SAVED_OUTPUT_TOOLS:
+        return False
+    if claude_tool_results(path):
+        return True
+    return isinstance(session, str) and bool(session) and claude_task_output(path, session)
 
 
-def placed(tool, field, value, roots, base):
+def placed(tool, field, value, roots, base, session=None):
     """Why a value resolving outside the roots, or through a link to a credential, is refused."""
     if not roots:
         return None
@@ -61,10 +72,10 @@ def placed(tool, field, value, roots, base):
         if inside(path, root):
             # A symlink such as notes.md -> .env resolves to a credential name.
             return 'credential path refused: ' + value if secret_named(os.path.relpath(path, root)) else None
-    return None if tool_results(path) else 'path outside the repository and plugin refused: ' + value
+    return None if saved_output(tool, path, session) else 'path outside the repository and plugin refused: ' + value
 
 
-def refused(tool, tool_input, roots=(), base=None):
+def refused(tool, tool_input, roots=(), base=None, session=None):
     """Return why a path the file tool would touch is refused, or None."""
     if not isinstance(tool_input, dict):
         return 'unreadable tool input'
@@ -77,7 +88,7 @@ def refused(tool, tool_input, roots=(), base=None):
             return 'unreadable ' + field
         if secret_named(value):
             return 'credential path refused: ' + value
-        reason = placed(tool, field, value, roots, base)
+        reason = placed(tool, field, value, roots, base, session)
         if reason is not None:
             return reason
     return None
@@ -103,13 +114,15 @@ def main(argv=None, stream=sys.stdin):
     try:
         event = json.load(stream)
         tool, tool_input = event['tool_name'], event.get('tool_input', {})
-        base = event.get('cwd')
+        base, session = event.get('cwd'), event.get('session_id')
         if base is not None and not isinstance(base, str):
             raise TypeError('cwd')
+        if session is not None and not isinstance(session, str):
+            raise TypeError('session_id')
     except (ValueError, KeyError, TypeError):
         print('doforme path guard: unreadable hook input', file=sys.stderr)
         return 2
-    reason = refused(tool, tool_input, roots, base)
+    reason = refused(tool, tool_input, roots, base, session)
     if reason is not None:
         print('doforme path guard: ' + reason, file=sys.stderr)
         return 2

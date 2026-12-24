@@ -7,6 +7,16 @@ repositories. Antigravity CLI is labelled experimental until a full run passes
 there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
 and only the per-stage time limit is enforced. Phase 60 records the status.
 
+## Slow and long test runs stay readable — v0.35.20
+
+A worker may read and search its own command output that Claude Code left in its
+temp folder, and the evidence check reads that file too. Workers keep every test
+command in the foreground until the stage's time limit, so a slow suite is no
+longer moved to the background, where its result never reaches the trace; a run
+that was still moved there counts as neither red nor green. Before, a slow test
+suite with long output stopped Fix at the path guard, or left no red-before
+evidence. Phase 62 records the change.
+
 ## Keep a finished Fix that ran out of time — v0.35.19
 
 When a time, turn or cost limit stops Fix before its report, but its own tool calls

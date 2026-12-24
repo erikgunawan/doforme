@@ -4110,6 +4110,55 @@
           "blob": "4fb0c21319ddc30a6f8384181fb45919543973d3"
         }
       }
+    },
+    {
+      "id": "0e8f0317e1935f007d04af4f31063695103f40214013409bc4d979e7d0c5726e",
+      "base_commit": "9472341e166e8142cb848ea644da04124f3cdfcf",
+      "date": "2026-12-24",
+      "version": "0.35.20",
+      "summary": "Let workers read and search their own command output that Claude Code left in its temp folder, judge evidence from it, keep test commands in the foreground until the stage time limit, and stop counting a command moved to the background as a run",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "bec394faeafaf824db05c30acea0f773696a1887"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "18a63f2d7d2da0a2ef43b1d83b5c1744b4cdd8b8"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "7a5ad3d78c08d5804b14f3bd707f77b769d09d63"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "ea8f0ff294fc7b06f13ca5354637e6b0aa465fa4"
+        },
+        "scripts/claude_path_guard.py": {
+          "mode": "100644",
+          "blob": "d8a373d6c0fb1dca1ad91a2116e623f1553d7e1d"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "96c109e0ac1d1bd7e06a01cab4daf45070b1ded2"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "30e35b8a92e4082cd3364b7a5480d0cd01e6e55d"
+        },
+        "tests/test_repo_policy.py": {
+          "mode": "100644",
+          "blob": "407d835b9513f7ff0a937be3ad7bf9adef37361f"
+        },
+        "tests/test_saved_output.py": {
+          "mode": "100644",
+          "blob": "c62f2f151f698e26535df557466a2eff648016d4"
+        },
+        "tests/test_workflow.py": {
+          "mode": "100644",
+          "blob": "a1057c028d3241dbd94c0c3620c56b607ae68f37"
+        }
+      }
     }
   ]
 }

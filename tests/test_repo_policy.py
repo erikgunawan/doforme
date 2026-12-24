@@ -237,13 +237,20 @@ class PathGuardRootTests(unittest.TestCase):
             folder.mkdir(parents=True)
         (self.home / ".claude/.credentials.json").write_text("CANARY")
         (self.home / ".config/gh/hosts.yml").write_text("CANARY")
+        self.temp_root = base / "temp"
+        self.task_output = self.temp_root / ("claude-" + str(os.getuid()) if hasattr(os, "getuid") else "claude")
+        self.task_output = self.task_output / "-repo" / "worker-session" / "tasks" / "b1x2.output"
+        self.task_output.parent.mkdir(parents=True)
+        self.task_output.write_text("not ok 1 - check\n")
         self.environment = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home),
-                                CLAUDE_CONFIG_DIR=str(self.home / ".claude"))
+                                CLAUDE_CONFIG_DIR=str(self.home / ".claude"), CLAUDE_CODE_TMPDIR=str(self.temp_root))
 
-    def run_guard(self, tool, tool_input, cwd=None):
+    def run_guard(self, tool, tool_input, cwd=None, session="worker-session"):
         import json
         import subprocess
         event = {"tool_name": tool, "tool_input": tool_input, "cwd": str(cwd or self.repo)}
+        if session is not None:
+            event["session_id"] = session
         return subprocess.run([sys.executable, "-I", "-B", str(ROOT / "scripts/claude_path_guard.py"),
                                "--root", str(self.repo), "--root", str(self.plugin)],
                               input=json.dumps(event), capture_output=True, text=True, timeout=30,
@@ -274,6 +281,40 @@ class PathGuardRootTests(unittest.TestCase):
             with self.subTest(tool_input=tool_input):
                 result = self.run_guard(tool, tool_input)
                 self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_own_command_output_may_be_read_or_searched(self):
+        # Claude Code writes each shell command's output under its temp folder; a long or moved
+        # command's result names that file.
+        for tool, tool_input in (("Read", {"file_path": str(self.task_output)}),
+                                 ("Grep", {"pattern": "not ok", "path": str(self.task_output)})):
+            with self.subTest(tool=tool):
+                result = self.run_guard(tool, tool_input)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_other_command_output_and_writes_refused(self):
+        other = self.task_output.parents[1] / "another-session/tasks/b1x2.output"
+        other.parent.mkdir(parents=True)
+        other.write_text("x")
+        results = self.home / ".claude/projects/p/tool-results/out.txt"
+        cases = (("Read", {"file_path": str(other)}, "worker-session"),
+                 ("Read", {"file_path": str(self.task_output)}, None),
+                 ("Read", {"file_path": str(self.task_output)}, ""),
+                 ("Read", {"file_path": str(self.task_output.parent / "notes.txt")}, "worker-session"),
+                 ("Grep", {"pattern": "x", "path": str(self.task_output.parent)}, "worker-session"),
+                 ("Glob", {"pattern": "*", "path": str(self.task_output.parent)}, "worker-session"),
+                 ("Write", {"file_path": str(self.task_output)}, "worker-session"),
+                 ("Edit", {"file_path": str(self.task_output)}, "worker-session"),
+                 ("Write", {"file_path": str(results)}, "worker-session"))
+        for tool, tool_input, session in cases:
+            with self.subTest(tool=tool, tool_input=tool_input, session=session):
+                result = self.run_guard(tool, tool_input, session=session)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("outside the repository", result.stderr)
+
+    def test_unreadable_session_blocks(self):
+        result = self.run_guard("Read", {"file_path": str(self.task_output)}, session=3)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("unreadable hook input", result.stderr)
 
     def test_symlink_out_of_repository_refused(self):
         link = self.repo / "notes.md"

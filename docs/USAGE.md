@@ -151,11 +151,22 @@ worktree has the same `origin`, so a GitHub issue still resolves.
 
 When a test command prints more than Claude Code shows inline (a Gradle run
 often does), Claude Code saves the whole output under its configuration folder
-(`~/.claude/projects/.../tool-results/`) and shows a short note naming that file.
-A worker may read or search (Grep) that file only when an earlier result in the
-same stage named it, and the red-before and green-after evidence is judged from
-the saved output. When the audit refuses a read or search, the reason names the
-tool and the path.
+(`~/.claude/projects/.../tool-results/`) or leaves it in the command's own output
+file under its temp folder (`/tmp/claude-<uid>/<project>/<session>/tasks/<id>.output`),
+and shows a short note naming that file. A worker may read or search (Grep) that
+file only when an earlier result in the same stage named it, and a temp output
+file only when it belongs to the worker's own session; the red-before and
+green-after evidence is judged from the saved output. When the audit refuses a
+read or search, the reason names the tool and the path.
+
+Workers run with Claude Code's background tasks turned off
+(`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`) and with a shell command timeout equal
+to the stage's `timeout_seconds`, so a slow test suite finishes in the foreground
+and its result is in the trace. Without this, Claude Code moves a command that
+runs longer than two minutes to the background, and the run's result never
+reaches the trace. If a test command's latest run was still moved to the
+background, the host does not count it as a red or a green run, and the stage
+fails with a reason that says so.
 
 The earlier denylist still applies to every command and every program a runner
 starts: shells and command wrappers (`env`, `timeout`, `nice`, `xargs`, `find`,
@@ -175,7 +186,9 @@ any case or Unicode form, in addition to Claude Code's own deny rules. The hook
 also keeps these tools inside the target repository and the doforme plugin
 folder, after following symlinks, so a worker cannot open a credential that no
 name list covers, such as `~/.claude/.credentials.json` or `~/.config/gh/hosts.yml`.
-Claude Code's own folder for oversized tool output stays readable. Scope and requirement paths are
+Claude Code's own folder for oversized tool output, and the worker session's own
+command-output files in Claude Code's temp folder, stay readable with Read and
+Grep only; Edit, Write and Glob there are refused. Scope and requirement paths are
 compared case- and Unicode-insensitively, so `.ENV` or `.Ssh` count as the
 protected names; private SSH keys, `.netrc`, `.kube`, `.docker`, `.gnupg`,
 `.git-credentials`, `.pgpass` and key stores are refused like `.env`.
