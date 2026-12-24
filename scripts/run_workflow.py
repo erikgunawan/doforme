@@ -321,6 +321,103 @@ def validation_checked(rows, stage, config, repo=None):
 
 
 EDIT_TOOLS = ('Edit', 'MultiEdit', 'Write', 'NotebookEdit')
+STOPPED_TRACE_LIMIT = 40_000_000
+LIMIT_NAMES = {'time_limit': 'time limit', 'turn_limit': 'turn limit', 'cost_cap': 'cost cap'}
+
+
+def green_after_last_edit(rows, config):
+    """Every authorized command's latest real run, started after the worker's last edit call, passed.
+
+    An edit and a test call in one message count as unordered, so that run does not count."""
+    last = max((index for index, row in enumerate(rows) for part in row.get('message', {}).get('content', [])
+                if part.get('type') == 'tool_use' and part.get('name') in EDIT_TOOLS), default=-1)
+    outcomes = {command: [] for command in config['test_commands']}
+    for item in validation_evidence(rows[last + 1:], config):
+        if not (item.get('reused_result') and item['success']):
+            outcomes[item['command']].append(item)
+    missing = [command for command, items in outcomes.items()
+               if not items or not items[-1]['success'] or items[-1]['exit_code'] != 0]
+    if missing:
+        raise ValueError('Fix edited files after its last passing run of ' + missing[0]
+                         + ', or that run did not pass; recover and run Fix again')
+
+
+def stopped_fix_checked(repo, store, state, config):
+    """Check, with no model, that a Fix a limit stopped did its work: every call stayed in scope, a test
+    failed on the old code before any source edit, every authorized command passed after the last edit,
+    and the files are as the stage left them. Returns (limit, kept edits, validation evidence)."""
+    stopped = state.get('stopped_fix')
+    results = state.get('results', {})
+    if (not isinstance(stopped, dict) or state.get('status') != 'failed' or state.get('stopped_stage') != 'fix'
+            or 'fix' in results or not state.get('requires_manual_recovery')):
+        raise ValueError('Accept is for a Fix that a time, turn or cost limit stopped before its report, '
+                         'with its edits still in the tree')
+    if state.get('runtime', {}).get('name', 'claude') != 'claude':
+        raise ValueError('Accept is not available for this runtime yet; use recover')
+    if stopped.get('limit') not in LIMIT_NAMES or set(stopped) != {'limit', 'attempt', 'trace', 'workspace'}:
+        raise ValueError('Malformed stopped Fix record')
+    if git(repo, 'rev-parse', 'HEAD') != state['revision'] or state['policy_digest'] != policy_digest():
+        raise ValueError('HEAD or the plugin changed since Fix started; prepare a new run')
+    current = snapshot(repo)
+    if current != stopped['workspace']:
+        raise ValueError('Files changed after Fix stopped; review them by hand or recover. Changed: '
+                         + changed_names(stopped['workspace'], current))
+    record = stopped['trace']
+    rows = store.result(record['filename'], record['digest'], STOPPED_TRACE_LIMIT)
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise ValueError('Malformed stopped Fix trace')
+    start = state.get('stage_start_workspace') or state['workspace']
+    edits = changed(start, current)
+    allowed = set(config['edit_paths']) | set(config['artifact_paths'])
+    if not edits or edits - allowed:
+        raise ValueError('Fix left no edits to accept' if not edits else
+                         'Files outside the approved scope changed; review them by hand: '
+                         + changed_names({p: 0 for p in sorted(edits - allowed)}, {}))
+    audit_calls(repo, rows, 'fix', config)
+    evidence = validation_checked(rows, 'fix', config, repo)
+    green_after_last_edit(rows, config)
+    return stopped['limit'], sorted(edits), evidence
+
+
+def accepted_fix_report(limit, edits, evidence, config, revision):
+    """The host's own Fix report for edits it accepted after a limit stopped the worker."""
+    rows = ''
+    for command in config['test_commands']:
+        runs = [item for item in evidence if item['command'] == command]
+        red = [item for item in runs if item['assertion_failure']]
+        before = ('assertion failure, exit ' + str(red[0]['exit_code'])) if red else 'no assertion failure observed'
+        rows += '| ' + command + ' | ' + before + ' | pass, exit ' + str(runs[-1]['exit_code']) + ' | see Test |\n'
+    return ('# doforme fix report\n\n'
+            'Written by the doforme host, not the Fix worker: the worker reached its ' + LIMIT_NAMES[limit]
+            + ' before it returned its report, and the owner accepted the edits it left. The host checked the '
+            'worker\'s tool calls instead: every call stayed in the approved scope, a test failed on the old code '
+            'before any source edit, and every authorized test command passed after the last edit.\n\n'
+            '## Context\n\n- contract_version: 1\n- stage: fix\n- fix_status: complete\n'
+            '- report_author: host (worker stopped at its ' + LIMIT_NAMES[limit] + ')\n'
+            '- revision_before: ' + revision + '\n- revision_after: ' + revision + '\n'
+            '- issue_ref: ' + config['issue_ref'] + '\n\n'
+            '## Authorization and prerequisite gates\n\n'
+            '- authorized_edit_paths: ' + ', '.join(config['edit_paths']) + '\n'
+            '- authorized_validation_commands: ' + ', '.join(config['test_commands']) + '\n'
+            '- authorized_generated_artifacts: ' + (', '.join(config['artifact_paths']) or 'none') + '\n'
+            '- requirements: carried from the Plan; the worker did not restate them\n\n'
+            '## Validation evidence\n\n'
+            '| Command | Before fix | After last edit | AC coverage |\n| --- | --- | --- | --- |\n' + rows + '\n'
+            '## Diff boundaries and remaining work\n\n'
+            '- changed_paths: ' + ', '.join(edits) + '\n- unexpected_changes: none\n'
+            '- technical_validation: passed_scoped\n- business_acceptance: not_evaluated\n'
+            '- resolution_status: not_established\n- review_status: pending\n'
+            '- limitations: no worker summary of which AC each change covers; Test runs every command again '
+            'and Review reads the diff against the plan and requirements\n\n'
+            '## State and handoff\n\n- stage: fix\n- status: complete\n- downstream_invoked: none\n'
+            '- remote_actions: none\n\nNo business acceptance, issue closure, commit, push, or PR is implied.\n')
+
+
+def accepted_fix_result(limit, edits, evidence, config, revision):
+    return {'stage': 'fix', 'status': 'complete', 'verdict': 'not_applicable', 'requirements_status': 'verified_for_scope',
+            'technical_validation': 'passed_scoped', 'business_acceptance': 'not_evaluated',
+            'resolution_status': 'not_established', 'revision': revision,
+            'report': accepted_fix_report(limit, edits, evidence, config, revision)}
 
 
 def first_source_edit(rows, repo=None):
@@ -442,6 +539,20 @@ def model_environment(source=None):
     return execution_environment(source)
 
 
+class StageLimit(ValueError):
+    """A worker that a limit stopped before its result: limit is 'turn_limit' or 'cost_cap'."""
+    def __init__(self, message, limit):
+        self.limit = limit
+        super().__init__(message)
+
+
+def stopped_limit(error):
+    """Which limit stopped a worker, from the host's own error: time_limit, turn_limit, cost_cap or None."""
+    if isinstance(error, ExecutionError) and error.reason == 'timeout':
+        return 'time_limit'
+    return getattr(error, 'limit', None) if isinstance(error, StageLimit) else None
+
+
 def failure_reason(result, returncode=0):
     """Say why a worker stopped (sign-in, budget, turns, denial) without echoing long model text."""
     reason = 'Model stage failed or permission denied'
@@ -513,7 +624,12 @@ class ClaudeExecutor:
         self.last_trace = rows
         results = [row for row in rows if row.get('type') == 'result']
         if executed.returncode or not results or results[-1].get('is_error') or results[-1].get('permission_denials'):
-            raise ValueError(failure_reason(results[-1] if results else None, executed.returncode))
+            last = results[-1] if results else None
+            subtype = last.get('subtype') if isinstance(last, dict) and not last.get('permission_denials') else None
+            limit = {'error_max_turns': 'turn_limit', 'error_max_budget_usd': 'cost_cap'}.get(subtype)
+            if limit:
+                raise StageLimit(failure_reason(last, executed.returncode), limit)
+            raise ValueError(failure_reason(last, executed.returncode))
         result = results[-1].get('structured_output')
         if result is None:
             text = results[-1].get('result', '')
@@ -702,6 +818,7 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
             results.pop(stage, None)
             state['artifact_index'].pop(stage, None)
             state.update(status='running', stopped_stage=stage, reason=None)
+            state.pop('stopped_fix', None)
             store.save(state)
             context = {'issue_ref': config['issue_ref'], 'issue_text': config['issue_text'], 'requirement_files': config['requirements'],
                        'requested_edit_paths': config['edit_paths'], 'available_validation_commands': config['test_commands'],
@@ -798,6 +915,22 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                              requires_manual_recovery=bool(partial))
                 if getattr(executor, 'last_trace', None):
                     write_json(store.root / (stage + '.trace.json'), executor.last_trace)
+                state.pop('stopped_fix', None)
+                limit = stopped_limit(error)
+                if (stage == 'fix' and limit and runtime == 'claude' and partial
+                        and partial != ['unreadable or symlinked target; inspect manually']
+                        and getattr(executor, 'last_trace', None)):
+                    # A limit cut Fix off before its result. Keep what it did, bound to this checkpoint,
+                    # so the owner can accept edits whose tests the host saw pass (guided accept).
+                    trace_name = stage + '-' + str(attempt) + '.stopped-trace.json'
+                    write_json(store.root / 'history' / trace_name, executor.last_trace)
+                    try:
+                        state['stopped_fix'] = {'limit': limit, 'attempt': attempt,
+                                                'trace': {'filename': trace_name, 'digest': digest(executor.last_trace)},
+                                                'workspace': snapshot(repo)}
+                        state['stage_start_workspace'] = before
+                    except (ValueError, OSError):
+                        state.pop('stopped_fix', None)
                 break
         else:
             state.update(status='complete', reason=None, publication_ready=False)

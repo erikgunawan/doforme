@@ -285,7 +285,18 @@ started, deletes the files the stage created, and can raise `max_budget_usd`,
 `max_turns` or `timeout_seconds` for that session. The stage then runs again in the
 same session, at most twice. A Review that stops before its verdict, such as on
 its cost cap, takes the same `recover` with higher limits; nothing is put back and
-Review runs again. Setup takes `max_budget_usd`, `max_turns` and
+Review runs again. When a limit stops Fix after it finished its work, `recover` would
+delete edits that already pass, so the run result offers `accept` too. Accept
+checks the stopped Fix's own tool calls with no model: every call stayed in the
+approved scope, a test failed on the unchanged source before any source edit, and
+every authorized test command's latest run started after the last edit and
+passed. The files must be as Fix left them. Its preview lists the kept edits and
+those runs; after the owner's answer the host writes the Fix report, saying the
+worker stopped first, and Test, Review and the PR draft run next in the same
+session, with Test running every command again. A Fix that edited a file after its
+last passing run, or that stopped for another reason, such as a denied call, takes
+`recover` instead. Accept is for Claude Code runs; Antigravity runs use `recover`.
+Setup takes `max_budget_usd`, `max_turns` and
 `timeout_seconds`, and init suggests a $3 cap per stage for Gradle, Maven, SwiftPM,
 Xcode, Cargo, Go, Flutter and Dart, whose compile and test runs cost more tokens.
 Init also suggests runners and `build_output_dirs` for Go, Flutter, Dart, Python

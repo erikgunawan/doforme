@@ -104,6 +104,21 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn('SENSITIVE_SENTINEL', str(caught.exception))
         self.assertEqual(executor.last_trace[0]['type'], 'result')
 
+    def test_model_adapter_names_the_limit_that_stopped_the_worker(self):
+        from unittest.mock import patch
+        from execution_runtime import ExecutionResult
+        config = {**self.config, 'max_turns': 10, 'max_budget_usd': 1, 'timeout_seconds': 30}
+        for subtype, limit in (('error_max_turns', 'turn_limit'), ('error_max_budget_usd', 'cost_cap')):
+            output = json.dumps({'type': 'result', 'is_error': True, 'subtype': subtype})
+            with self.subTest(subtype=subtype), patch.object(WF, 'run_process', return_value=ExecutionResult(0, output, '', len(output))):
+                with self.assertRaises(WF.StageLimit) as caught:
+                    WF.ClaudeExecutor()('fix', self.repo, 'prompt', config)
+                self.assertEqual(WF.stopped_limit(caught.exception), limit)
+        from execution_runtime import ExecutionError
+        self.assertEqual(WF.stopped_limit(ExecutionError('timeout')), 'time_limit')
+        self.assertIsNone(WF.stopped_limit(ExecutionError('output_limit')))
+        self.assertIsNone(WF.stopped_limit(ValueError('Model stage stopped: a tool call was denied')))
+
     def test_full_sequence_with_explicit_scope(self):
         result = self.run_pipeline(allow_fix=True, allow_execution=True)
         self.assertEqual(self.calls, list(WF.ORDER))

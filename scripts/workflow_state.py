@@ -123,13 +123,13 @@ class Checkpoints:
         write_json(history / filename, result)
         return filename, digest(result)
 
-    def result(self, filename, expected):
+    def result(self, filename, expected, maximum=5_000_000):
         if Path(filename).name != filename or not filename.endswith('.json'):
             raise ValueError('Invalid checkpoint artifact path')
         if (self.root / 'history').is_symlink():
             raise ValueError('Symlinked history directory')
         path = self.root / 'history' / filename
-        if path.is_symlink() or not path.is_file() or path.stat().st_size > 5_000_000:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > maximum:
             raise ValueError('Invalid checkpoint artifact')
         result = json.loads(path.read_text())
         if digest(result) != expected:

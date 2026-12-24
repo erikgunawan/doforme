@@ -1631,3 +1631,42 @@ a full run passes on Antigravity for Android and iOS repositories.
 
 Validation: `check_plugin.py`, `update_docs.py --check` and the offline suite
 passed locally. No model run was made for this change.
+
+
+## Phase 61 — Keep a finished Fix that ran out of time (2026-12-24)
+
+On a large Kotlin multi-module repository, Fix twice reached the 600-second stage
+time after its work was done: its new tests had failed before the source change
+and passed after it, and the API check passed. The worker was stopped before it
+returned its report, so the session failed. `recover` would have deleted the
+edits and run Fix again, which on that repository would likely stop the same way,
+and a scope round keeps the edits but the next Fix must again show a test failing
+before its source edit, which the fixed code no longer does. The owner had to run the
+test commands by hand outside doforme.
+
+Changes:
+
+- When a time, turn or cost limit stops Fix on Claude Code and the stage left
+  edits, the host keeps the worker's partial tool-call trace in the checkpoint
+  history, bound by digest, with the stage-start snapshot and the snapshot at the
+  stop. `ClaudeExecutor` raises `StageLimit` for the turn limit and cost cap so the
+  host knows which limit it was.
+- The guided `accept` action, preview first, checks that trace with no model:
+  the same call audit and red-before/green-after rules a finished Fix passes, the
+  source-after-red order, and that every authorized command's latest run started
+  after the last edit call and passed. The tree must equal the snapshot at the
+  stop, and every changed file must be in the approved scope. On confirmation the
+  host writes a Fix report that says it was written by the host, saves the
+  validation evidence, and pauses after Fix; Test, Review and the PR draft run
+  next in the same session.
+- The run result says whether accept is possible, and why not; the guided skill
+  offers accept beside recover only when it is.
+- `recover` and a scope round after Fix drop the stopped Fix record.
+
+Not covered: Antigravity runs, whose partial output is not a complete event
+stream, still use `recover`. The 600-second ceiling on `timeout_seconds` is
+unchanged.
+
+Validation: the offline suite (470 tests, 8 new in `tests/test_guided_workflow.py`
+and `tests/test_workflow.py`), `check_plugin.py` and `update_docs.py --check`
+passed locally. No model run was made for this change.
