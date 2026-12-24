@@ -254,7 +254,16 @@ stop reason was a limit. When Review stopped before its verdict, for example on
 its cost cap, offer the same `recover` preview with a higher `max_budget_usd`: it
 puts back nothing and Review runs again in the same session. Show those files and
 limits, and only the user's answer authorizes the same call with --confirm <digest>. Then continue the command they
-started; the session, Analyze and Plan are kept. Files outside the approved scope,
+started; the session, Analyze and Plan are kept.
+
+When the run result has `accept` with `possible: true`, Fix reached a limit after
+its tests passed. Offer `accept --repo <root> --issue <selector>` as a preview
+beside `recover`, and say plainly which keeps the work: accept keeps the edits it
+lists, and the host writes the Fix report; recover deletes them and runs Fix
+again. Show the kept files and the red and final runs from the preview, and only
+the user's answer authorizes the same call with --confirm <digest>. Then continue
+the command they started: endtoend runs Test, Review and the PR draft. With
+`possible: false`, offer only `recover`, and give its `why` in a line. Files outside the approved scope,
 or a stage-start content that HEAD does not hold, are for the user to review.
 
 When the preview is valid, use its digest only after direct authorization for
@@ -319,7 +328,8 @@ command and adds only that. Never offer a fix by hand or a new session instead.
 After the user's answer, the scope action records it in the same session: Fix's
 edits stay in the tree, its report becomes an input, and `run --stage endtoend`
 runs Fix, Test, Review and PR again. These rounds count with the review rounds.
-When Fix stopped for another reason, such as its cost cap, offer `recover` instead.
+When Fix stopped for another reason, such as its cost cap, offer `recover` instead,
+or `accept` beside it when the run result says it is possible.
 Change limits for later sessions through `setup`, never by editing
 `.doforme/repository.json` by hand; a prepared session keeps its own limits.
 

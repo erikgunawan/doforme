@@ -550,6 +550,113 @@ class GuidedTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'outside the approved scope.*stray.txt'):
             G.recover(self.repo, self.issue, {}, root=self.root)
 
+    def stopped_fix(self, steps, error=None):
+        """A Fix worker that does the given steps and is then cut off by a limit before its result."""
+        from execution_runtime import ExecutionError
+        test = self
+        command = 'python3 -m unittest'
+        class Stopped:
+            last_trace = None
+            def __call__(self, stage, repo, prompt, config):
+                if stage != 'fix' or test.calls.count('fix'):
+                    return test.executor(stage, repo, prompt, config)
+                test.calls.append(stage)
+                rows = []
+                for index, (kind, value) in enumerate(steps):
+                    ident = 'c' + str(index)
+                    if kind == 'edit':
+                        path, text = value
+                        (repo / path).write_text(text)
+                        rows.append({'message': {'content': [{'type': 'tool_use', 'name': 'Edit', 'id': ident,
+                                                              'input': {'file_path': str(repo / path)}}]}})
+                    else:
+                        red = value == 'red'
+                        rows += [{'message': {'content': [{'type': 'tool_use', 'name': 'Bash', 'id': ident,
+                                                           'input': {'command': command}}]}},
+                                 {'message': {'content': [{'type': 'tool_result', 'tool_use_id': ident, 'is_error': red,
+                                                           'content': 'Exit code 1\nAssertionError: synthetic mismatch'
+                                                           if red else '3 synthetic checks OK'}]}}]
+                self.last_trace = rows
+                raise error or ExecutionError('timeout')
+        return Stopped()
+
+    def run_until_stopped_fix(self, steps, error=None):
+        self.prepare(); self.step('endtoend')
+        data = {'edit_paths': ['source.py', 'test_new.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}
+        p = G.scope(self.repo, self.issue, data, root=self.root)
+        G.scope(self.repo, self.issue, data, p['digest'], self.root)
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        return G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root,
+                     executor=self.stopped_fix(steps, error))
+
+    FINISHED = [('edit', ('test_new.py', 'new test\n')), ('test', 'red'),
+                ('edit', ('source.py', 'fixed\n')), ('test', 'green')]
+
+    def test_accept_keeps_a_finished_fix_that_ran_out_of_time(self):
+        result = self.run_until_stopped_fix(self.FINISHED)
+        self.assertEqual(result['status'], 'failed')
+        self.assertEqual(result['accept'], {'possible': True, 'limit': 'time limit'})
+        self.assertIn('Offer the accept preview', result['next_action'])
+        preview = G.accept(self.repo, self.issue, {}, root=self.root)
+        self.assertEqual((preview['limit'], preview['kept_edits'], preview['runs_next']),
+                         ('time limit', ['source.py', 'test_new.py'], ['test', 'review', 'pr']))
+        self.assertEqual(preview['validation'], [{'command': 'python3 -m unittest', 'red_before_fix': True,
+                                                  'final_exit_code': 0}])
+        with self.assertRaisesRegex(ValueError, 'changed after preview'):
+            G.accept(self.repo, self.issue, {}, 'not-the-digest', self.root)
+        done = G.accept(self.repo, self.issue, {}, preview['digest'], self.root)
+        self.assertEqual(done['status'], 'fix_accepted')
+        self.assertIn('endtoend runs Test, Review and the PR draft', done['next_action'])
+        self.assertEqual((self.repo / 'source.py').read_text(), 'fixed\n')
+        report = Path(done['report']).read_text()
+        self.assertIn('Written by the doforme host, not the Fix worker', report)
+        self.assertIn('reached its time limit', report)
+        self.assertEqual(self.step('endtoend')['status'], 'complete')
+        self.assertEqual(self.calls, ['analyze', 'plan', 'fix', 'test', 'review', 'pr'])
+        with self.assertRaisesRegex(ValueError, 'Accept is for a Fix'):
+            G.accept(self.repo, self.issue, {}, root=self.root)
+
+    def test_accept_also_takes_a_fix_stopped_by_its_turn_limit(self):
+        from run_workflow import StageLimit
+        error = StageLimit('Model stage stopped: turn limit reached; no automatic retry', 'turn_limit')
+        self.run_until_stopped_fix(self.FINISHED, error)
+        self.assertEqual(G.accept(self.repo, self.issue, {}, root=self.root)['limit'], 'turn limit')
+
+    def test_accept_refuses_an_edit_after_the_last_passing_run(self):
+        result = self.run_until_stopped_fix([*self.FINISHED, ('edit', ('source.py', 'tidied\n'))])
+        self.assertFalse(result['accept']['possible'])
+        self.assertNotIn('Offer the accept preview', result.get('next_action', ''))
+        with self.assertRaisesRegex(ValueError, 'edited files after its last passing run'):
+            G.accept(self.repo, self.issue, {}, root=self.root)
+        self.assertEqual(G.recover(self.repo, self.issue, {}, root=self.root)['restore_from_head'], ['source.py'])
+
+    def test_accept_refuses_a_fix_with_no_red_run_or_changed_files(self):
+        self.run_until_stopped_fix([('edit', ('test_new.py', 'new test\n')), ('edit', ('source.py', 'fixed\n')),
+                                    ('test', 'green')])
+        with self.assertRaisesRegex(ValueError, 'red-before'):
+            G.accept(self.repo, self.issue, {}, root=self.root)
+
+    def test_accept_refuses_files_changed_after_fix_stopped(self):
+        self.run_until_stopped_fix(self.FINISHED)
+        (self.repo / 'source.py').write_text('edited by hand\n')
+        with self.assertRaisesRegex(ValueError, 'Files changed after Fix stopped.*source.py'):
+            G.accept(self.repo, self.issue, {}, root=self.root)
+
+    def test_accept_is_not_offered_when_fix_stopped_for_another_reason(self):
+        result = self.run_until_stopped_fix(self.FINISHED, ValueError('Model stage stopped: a tool call was denied'))
+        self.assertNotIn('accept', result)
+        with self.assertRaisesRegex(ValueError, 'Accept is for a Fix'):
+            G.accept(self.repo, self.issue, {}, root=self.root)
+
+    def test_recover_after_a_time_limit_still_puts_the_files_back(self):
+        self.run_until_stopped_fix(self.FINISHED)
+        preview = G.recover(self.repo, self.issue, {}, root=self.root)
+        self.assertEqual((preview['restore_from_head'], preview['delete_new_files']), (['source.py'], ['test_new.py']))
+        G.recover(self.repo, self.issue, {}, preview['digest'], self.root)
+        with self.assertRaisesRegex(ValueError, 'Accept is for a Fix'):
+            G.accept(self.repo, self.issue, {}, root=self.root)
+        self.assertEqual(self.step('endtoend')['status'], 'complete')
+
     def test_setup_takes_reviewed_limits(self):
         data = {'requirements_text': 'R1 synthetic', 'test_commands': ['python3 -m unittest'], 'max_budget_usd': 3, 'max_turns': 60}
         proposal = G.setup(self.repo, data)

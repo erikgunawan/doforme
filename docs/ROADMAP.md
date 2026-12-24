@@ -7,6 +7,15 @@ repositories. Antigravity CLI is labelled experimental until a full run passes
 there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
 and only the per-stage time limit is enforced. Phase 60 records the status.
 
+## Keep a finished Fix that ran out of time — v0.35.19
+
+When a time, turn or cost limit stops Fix before its report, but its own tool calls
+show a test failing on the old code and every authorized test command passing
+after the last edit, the guided `accept` action keeps those edits, writes the Fix
+report itself and lets Test, Review and the PR draft run next in the same
+session. Before, the only ways on were `recover`, which deletes those edits, or
+running the tests by hand. Phase 61 records the change.
+
 ## Long Antigravity prompts on Linux — v0.35.18
 
 The Antigravity adapter sends the stage policy and prompt on standard input as

@@ -13,8 +13,8 @@ import plugin_version
 from repo_policy import (DEFAULT_TEST_RUNNERS, EARLIER_REVIEW_LIMIT, SAFE_GIT_PREFIX, api_dump_files, base_facts, build_outputs_checked, changed_names, config_checked,
                          git, git_environment, rerun_checked, safe_path, test_command_checked, unrun_test_files)
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
-from run_workflow import (PLUGIN, ORDER, compact, pipeline, policy_digest, snapshot,
-                          status_checkpoint, checkpoint_results_checked, advance_reason)
+from run_workflow import (PLUGIN, ORDER, LIMIT_NAMES, accepted_fix_result, compact, pipeline, policy_digest, snapshot,
+                          status_checkpoint, checkpoint_results_checked, advance_reason, stopped_fix_checked)
 from workflow_state import Checkpoints, atomic_text, digest, write_json
 
 
@@ -634,7 +634,7 @@ def scope(repo, issue, data, confirm=None, root=None):
             if 'fix' in latest['results']:
                 latest.setdefault('earlier_rounds', []).append({'fix': latest['results']['fix']['report']})
             latest['workspace'] = snapshot(repo)
-            for key in ('stage_start_workspace', 'partial_changed_paths'):
+            for key in ('stage_start_workspace', 'partial_changed_paths', 'stopped_fix'):
                 latest.pop(key, None)
             latest['requires_manual_recovery'] = False
         if after_review:
@@ -752,6 +752,7 @@ def recover(repo, issue, data, confirm=None, root=None):
             raise ValueError('Files still differ from the stage start; review them by hand')
         latest['workspace'] = start
         latest.pop('stage_start_workspace', None)
+        latest.pop('stopped_fix', None)
         saved['config'] = config
         saved.pop('digest')
         saved['digest'] = digest(saved)
@@ -768,6 +769,61 @@ def recover(repo, issue, data, confirm=None, root=None):
     return {'status': 'recovered', 'restored': restore, 'deleted': delete, 'execution': 'not_run',
             'next_action': CONTINUE + 'endtoend runs ' + stage.capitalize() + ' again and continues; /doforme:'
                            + stage + ' ' + issue + ' runs only that stage'}
+
+
+def accept(repo, issue, data, confirm=None, root=None):
+    """Keep the edits of a Fix that a time, turn or cost limit stopped before its report, when the host
+    can see from the worker's own tool calls that it finished: calls in scope, a test red on the old
+    code before any source edit, and every authorized command green after the last edit. The host
+    writes the Fix report; Test, Review and the PR draft run next in the same session."""
+    folder, saved = session(repo, issue, root)
+    if data:
+        raise ValueError('Accept takes no data')
+    store = Checkpoints(folder / 'run', resume=True)
+    state = store.load()
+    checkpoint_results_checked(store, state, state['revision'])
+    config = saved['config']
+    limit, edits, evidence = stopped_fix_checked(repo, store, state, config)
+    proposal = {'action': 'accept', 'repository': str(repo), 'stage': 'fix', 'limit': LIMIT_NAMES[limit],
+                'reason': state.get('reason'), 'kept_edits': edits,
+                'validation': [{'command': command,
+                                'red_before_fix': any(item['assertion_failure'] for item in evidence if item['command'] == command),
+                                'final_exit_code': [item for item in evidence if item['command'] == command][-1]['exit_code']}
+                               for command in config['test_commands']],
+                'report': 'written by the host; the worker stopped before its own',
+                'kept': ['analyze', 'plan'], 'runs_next': ['test', 'review', 'pr'],
+                'checkpoint_digest': digest(state), 'workspace_digest': digest(snapshot(repo)),
+                'session_digest': saved['digest'], 'execution': 'not_run'}
+    proposal['digest'] = digest(proposal)
+    if confirm is None:
+        return proposal
+    if confirm != proposal['digest']:
+        raise ValueError('Files or state changed after preview; review again')
+    with store.locked():
+        latest = store.load()
+        if digest(latest) != proposal['checkpoint_digest'] or digest(snapshot(repo)) != proposal['workspace_digest']:
+            raise ValueError('Checkpoint or files changed during review')
+        attempt = latest['stopped_fix']['attempt']
+        result = accepted_fix_result(limit, edits, evidence, config, latest['revision'])
+        filename, content_digest = store.artifact('fix', attempt, result)
+        evidence_name = 'fix-' + str(attempt) + '.validation.json'
+        write_json(store.root / 'history' / evidence_name, evidence)
+        latest['results']['fix'] = result
+        latest['artifact_index']['fix'] = {'filename': filename, 'digest': content_digest}
+        latest.setdefault('validation_artifacts', {})['fix'] = {'filename': evidence_name, 'digest': digest(evidence)}
+        latest['accepted_fix'] = {'limit': limit, 'proposal_digest': confirm,
+                                  'identity': 'caller_attested_not_authenticated'}
+        latest['workspace'] = snapshot(repo)
+        for key in ('stage_start_workspace', 'stopped_fix'):
+            latest.pop(key, None)
+        latest.update(status='paused', reason='Fix accepted after its ' + LIMIT_NAMES[limit] + '; Test runs next',
+                      paused_after='fix', stopped_stage=None, requires_manual_recovery=False, partial_changed_paths=[])
+        write_json(store.root / 'fix.json', result)
+        atomic_text(store.root / 'fix.md', result['report'])
+        store.save(latest)
+    return {'status': 'fix_accepted', 'kept_edits': edits, 'report': str(store.root / 'fix.md'), 'execution': 'not_run',
+            'next_action': CONTINUE + 'endtoend runs Test, Review and the PR draft; /doforme:test ' + issue
+                           + ' runs only Test'}
 
 
 def answer(repo, issue, data, confirm=None, root=None):
@@ -916,6 +972,17 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
     answer = {'status': result['status'], 'summary': compact(result),
               'reports': {name: str(output / (name + '.md')) for name in result['results']},
               'folder': str(folder)}
+    if result.get('stopped_fix'):
+        try:
+            stopped_fix_checked(repo, Checkpoints(output, resume=True), result, config)
+        except (ValueError, OSError) as error:
+            answer['accept'] = {'possible': False, 'why': str(error)}
+        else:
+            answer['accept'] = {'possible': True, 'limit': LIMIT_NAMES[result['stopped_fix']['limit']]}
+            answer['next_action'] = ('Fix reached its ' + LIMIT_NAMES[result['stopped_fix']['limit']] + ' after its '
+                                     'tests passed. Offer the accept preview, which keeps its edits and lets Test, '
+                                     'Review and the PR draft run next, beside recover, which puts the files back '
+                                     'and runs Fix again')
     if result['results'].get('review', {}).get('status') == 'complete' and not review_asked_for_changes(result):
         # A passing Review can still leave advisory findings or a suggested command that did not run.
         answer['follow_up'] = ('If review.md lists findings left open or a command that did not run, offer a '
@@ -927,7 +994,7 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('inspect', 'doctor', 'issues', 'sessions', 'setup', 'prepare', 'show', 'scope', 'answer', 'recover', 'run',
+    parser.add_argument('action', choices=('inspect', 'doctor', 'issues', 'sessions', 'setup', 'prepare', 'show', 'scope', 'answer', 'recover', 'accept', 'run',
                                            'version', 'update'))
     parser.add_argument('--repo')
     parser.add_argument('--issue')
@@ -977,6 +1044,8 @@ def main():
                 result = answer(repo, args.issue, data, args.confirm, args.storage)
             elif args.action == 'recover':
                 result = recover(repo, args.issue, data, args.confirm, args.storage)
+            elif args.action == 'accept':
+                result = accept(repo, args.issue, data, args.confirm, args.storage)
             elif args.action == 'show':
                 result = show(repo, args.issue, args.storage)
             else:

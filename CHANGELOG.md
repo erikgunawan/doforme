@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-24 — v0.35.19
+
+Add a guided accept action that keeps the edits of a Fix stopped by its time, turn or cost limit when the host sees its tests fail before and pass after the last edit, so Test, Review and the PR draft can run without recovering
+
+Change ID: `0940f52046b4`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/guided_workflow.py`, `scripts/run_workflow.py`, `scripts/workflow_state.py`, `skills/guided-workflow/SKILL.md`, `tests/test_guided_workflow.py`, `tests/test_workflow.py`.
+
 ## 2026-12-24 — v0.35.18
 
 Label Antigravity CLI experimental: README support status table, tagline, badge, banner and section, plus ANTIGRAVITY.md, INSTALLATION.md, USAGE.md and manifest descriptions; Claude Code stays the supported runtime. No behavior change.

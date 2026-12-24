@@ -4061,6 +4061,55 @@
           "blob": "3423b076b9d5eb8bc4e241b60690885daf07cf21"
         }
       }
+    },
+    {
+      "id": "0940f52046b4684e95de14fe5a8651ba623c72b1d2994706fb09097157837164",
+      "base_commit": "fe803d20c5fa4f3f7af0f52b55e659ccad16a55c",
+      "date": "2026-12-24",
+      "version": "0.35.19",
+      "summary": "Add a guided accept action that keeps the edits of a Fix stopped by its time, turn or cost limit when the host sees its tests fail before and pass after the last edit, so Test, Review and the PR draft can run without recovering",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "b8306e3de4be115f97c5001ced03222c29fb250b"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "093bdb15040ba7fe55ec45564efe9c359dfba6d0"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "f0607612be4a0fed92ad9947e3c2f0c982bbc380"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "ffae1fdcf3e8a6c232049e0b28ef003cf3286b49"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "9eb5fc1110c8d0765ceaf980b7d3e04253e89586"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "8af91ab46261668cd6b4ffd3784911bb57060b04"
+        },
+        "scripts/workflow_state.py": {
+          "mode": "100644",
+          "blob": "91dfe7f64462f87fcce0c1502e7c12dae8d99503"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "9201220ee0aa058a0ff07d3c10fec7df47cb1210"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "13e69aceabde3f763e948079e03aa6e3221f0375"
+        },
+        "tests/test_workflow.py": {
+          "mode": "100644",
+          "blob": "4fb0c21319ddc30a6f8384181fb45919543973d3"
+        }
+      }
     }
   ]
 }
