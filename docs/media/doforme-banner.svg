@@ -55,9 +55,9 @@
 <rect width="1280" height="440" rx="28" fill="url(#haze2)"/>
 <rect x="1" y="1" width="1278" height="438" rx="27" fill="none" stroke="#2a3558" stroke-width="2"/>
 <rect width="1280" height="440" rx="28" fill="url(#dots)"/>
-<rect x="72" y="58" width="388" height="34" rx="17" fill="#111831" stroke="#2a3558"/>
+<rect x="72" y="58" width="540" height="34" rx="17" fill="#111831" stroke="#2a3558"/>
 <circle cx="94" cy="75" r="5" fill="#34d399"/>
-<text x="108" y="81" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#93a0bf" text-anchor="start" letter-spacing="1.2">FOR CLAUDE CODE  ·  ANTIGRAVITY CLI</text>
+<text x="108" y="81" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#93a0bf" text-anchor="start" letter-spacing="1.2">FOR CLAUDE CODE  ·  ANTIGRAVITY CLI (EXPERIMENTAL)</text>
 <text x="66" y="196" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="104" font-weight="700" fill="#eef2fb" letter-spacing="-3"><tspan fill="url(#brand)">/</tspan>doforme</text>
 <text x="72" y="254" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="36" font-weight="700" fill="#eef2fb" text-anchor="start">Bug report in. Reviewable PR out.</text>
 <text x="72" y="294" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#93a0bf" text-anchor="start">Evidence first, your approval before any edit, tests before the draft.</text>

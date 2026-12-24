@@ -8,7 +8,7 @@
     {
       "name": "doforme",
       "source": "./",
-      "description": "Evidence-backed bug investigation, scoped fixes, testing and PR drafts for Claude Code and Antigravity CLI."
+      "description": "Evidence-backed bug investigation, scoped fixes, testing and PR drafts for Claude Code, with an experimental Antigravity CLI build."
     }
   ]
 }

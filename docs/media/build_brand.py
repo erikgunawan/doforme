@@ -167,9 +167,9 @@ def banner():
     backdrop(s)
     # Left: product name and promise.
     s.body += [
-        f'<rect x="72" y="58" width="388" height="34" rx="17" fill="{PANEL}" stroke="{LINE}"/>',
+        f'<rect x="72" y="58" width="540" height="34" rx="17" fill="{PANEL}" stroke="{LINE}"/>',
         f'<circle cx="94" cy="75" r="5" fill="{GREEN}"/>',
-        text(108, 81, 'FOR CLAUDE CODE  ·  ANTIGRAVITY CLI', 14, MUTED, 600, SANS, extra=' letter-spacing="1.2"'),
+        text(108, 81, 'FOR CLAUDE CODE  ·  ANTIGRAVITY CLI (EXPERIMENTAL)', 14, MUTED, 600, SANS, extra=' letter-spacing="1.2"'),
         f'<text x="66" y="196" font-family="{MONO}" font-size="104" font-weight="700" fill="{TEXT}" letter-spacing="-3">'
         f'<tspan fill="url(#brand)">/</tspan>doforme</text>',
         text(72, 254, 'Bug report in. Reviewable PR out.', 36, TEXT, 700),

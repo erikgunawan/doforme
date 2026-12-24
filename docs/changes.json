@@ -4012,6 +4012,55 @@
           "blob": "6b6e9f181891a4e8ad15389bf95f3d59c7b19db9"
         }
       }
+    },
+    {
+      "id": "54995240023ebea6c2575e5848288b760c7771f92aa58657f166bac7519027e7",
+      "base_commit": "ac38af438748a0076bbcc54019aa28016ebf82d6",
+      "date": "2026-12-24",
+      "version": "0.35.18",
+      "summary": "Label Antigravity CLI experimental: README support status table, tagline, badge, banner and section, plus ANTIGRAVITY.md, INSTALLATION.md, USAGE.md and manifest descriptions; Claude Code stays the supported runtime. No behavior change.",
+      "changes": {
+        ".claude-plugin/marketplace.json": {
+          "mode": "100644",
+          "blob": "3ac0f6fbae2547b1f9c4fe77de7087742cdf0f23"
+        },
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "4f1dcd67f32314cf178923269fd06c8c526bfb32"
+        },
+        "README.md": {
+          "mode": "100644",
+          "blob": "56e2b1e5d46483bd0a146dda5fac61c8782f034c"
+        },
+        "docs/ANTIGRAVITY.md": {
+          "mode": "100644",
+          "blob": "5ede1456e286e8be4452732d793baed9110adcee"
+        },
+        "docs/INSTALLATION.md": {
+          "mode": "100644",
+          "blob": "5262e336582328e2cd6e0b89dc0327f5d8410ca5"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "a4f89040e5223eae2f26f62ca7c02c6c2aec22d3"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "8ea7dfa2ef4efdf23c5c12fd1e381eccd7836b65"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "8f13caa86a9f58c97f8ac1b474be3f13080d2223"
+        },
+        "docs/media/build_brand.py": {
+          "mode": "100644",
+          "blob": "ade8b43835de2e02ac278c5daadb3654ffd1467e"
+        },
+        "docs/media/doforme-banner.svg": {
+          "mode": "100644",
+          "blob": "3423b076b9d5eb8bc4e241b60690885daf07cf21"
+        }
+      }
     }
   ]
 }

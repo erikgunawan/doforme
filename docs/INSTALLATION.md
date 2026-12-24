@@ -6,7 +6,8 @@ independent testing and end-to-end execution. Rebuild/reinstall the native packa
 after upgrading, then start a fresh Antigravity session. Provider-specific limits
 are documented in the native guide.
 
-doforme provides packages for Claude Code and Antigravity CLI.
+doforme provides a supported package for Claude Code and an experimental package for
+Antigravity CLI.
 
 ## Quick install for Claude Code
 

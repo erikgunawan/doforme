@@ -1601,3 +1601,33 @@ Validation: the offline suite (462 tests, 1 new and 1 extended in
 `tests/test_antigravity.py`), `check_plugin.py` and `update_docs.py --check`
 passed locally.
 
+
+## Phase 60 — Support status before publishing (2026-12-24)
+
+The owner's publish rule asks for Android and iOS on both Claude Code and
+Antigravity. Three of those four are not yet met on Antigravity's side, and its
+quota resets only in a week, so doforme is published with Antigravity labelled
+experimental instead of waiting.
+
+Where each runtime stands:
+
+- Claude Code: complete runs (Analyze, Plan, Fix, Test and Review) passed on a
+  real Android library (Kotlin Multiplatform, Gradle; Phases 41 to 54) and a real
+  iOS library (Swift package, SwiftPM, on 0.35.15; Phase 57 records the setup
+  gaps it found). In the Swift package run, Fix first stopped on the 180-second
+  stage time, passed after recovery with 600 seconds, and Review passed; a second
+  session carried Review's finding forward and fixed it.
+- Antigravity CLI: on 1.6.3 Analyze completed in a real run (Phase 59). Plan
+  through the PR draft has not run end to end on 1.6, and no real Android or iOS
+  repository has gone through it. The six-stage runs on 1.5 (Phases 30 and 32)
+  used a synthetic repository and a pilot project. Only `timeout_seconds` is
+  enforced; dollar and turn caps are not.
+
+Changes: the README gains a support status table and calls Antigravity
+experimental in its tagline, badge, banner and section heading. ANTIGRAVITY.md
+opens with the same status, INSTALLATION.md, USAGE.md and both plugin manifest
+descriptions say experimental, and no behavior changed. The label comes off after
+a full run passes on Antigravity for Android and iOS repositories.
+
+Validation: `check_plugin.py`, `update_docs.py --check` and the offline suite
+passed locally. No model run was made for this change.
