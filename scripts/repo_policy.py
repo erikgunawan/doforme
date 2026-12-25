@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import tempfile
 import unicodedata
 
 SAFE_GIT_PREFIX = ('git', '-c', 'core.fsmonitor=false', '--no-optional-locks')
@@ -101,14 +102,53 @@ def claude_tool_results(path):
     return bool(parts) and parts[0] != '..' and 'tool-results' in parts[:-1]
 
 
-SAVED_OUTPUT = re.compile(r'(/[^\s<>"\']+/tool-results/[^\s<>"\'/]+)')
+TASK_OUTPUT_NAME = re.compile(r'^[A-Za-z0-9_-]{1,64}\.output$')
 
 
-def saved_output_paths(text):
+def claude_temp_roots():
+    """Folders under which Claude Code keeps its temp files: CLAUDE_CODE_TMPDIR, else the system temp folder."""
+    roots = []
+    for value in (os.environ.get('CLAUDE_CODE_TMPDIR'), tempfile.gettempdir(), '/tmp'):
+        if value:
+            root = os.path.realpath(value)
+            if root not in roots:
+                roots.append(root)
+    return roots
+
+
+def claude_task_output(path, session=None):
+    """Claude Code writes each shell command's output to
+    `<temp>/claude-<uid>/<project>/<session>/tasks/<id>.output`; the note on a long command, or on one
+    moved to the background, names that file. With session, only that session's own folder counts."""
+    path = os.path.realpath(str(path))
+    owner = {'claude'} | ({'claude-' + str(os.getuid())} if hasattr(os, 'getuid') else set())
+    for root in claude_temp_roots():
+        try:
+            relative = os.path.relpath(path, root)
+        except ValueError:  # Different drives on Windows.
+            continue
+        parts = Path(relative).parts
+        if (len(parts) == 5 and parts[0] in owner and parts[3] == 'tasks' and TASK_OUTPUT_NAME.match(parts[4])
+                and parts[1] not in ('.', '..') and parts[2] not in ('.', '..')
+                and (session is None or parts[2] == session)):
+            return True
+    return False
+
+
+def claude_saved_output(path, session=None):
+    """A long tool result Claude Code saved for its session: tool-results under its configuration folder,
+    or a shell command's own output file under its temp folder."""
+    return claude_tool_results(path) or claude_task_output(path, session)
+
+
+SAVED_OUTPUT = re.compile(r'(/[^\s<>"\']+/tool-results/[^\s<>"\'/]+|/[^\s<>"\']+/tasks/[^\s<>"\'/]+\.output)')
+
+
+def saved_output_paths(text, session=None):
     """Paths of Claude Code's saved tool output named in a tool result."""
     if not isinstance(text, str):
         return []
-    return [match for match in SAVED_OUTPUT.findall(text) if claude_tool_results(match)]
+    return [match for match in SAVED_OUTPUT.findall(text) if claude_saved_output(match, session)]
 
 
 def git_metadata_read(repo, resolved):
