@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-27 — v0.35.22
+
+Stop a stage as a setup problem when an offline test command finds a dependency missing from the local cache, and name the warm-up command in init, setup and scope
+
+Change ID: `03798e0a7f20`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `scripts/guided_workflow.py`, `scripts/init_repo.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `skills/bug-fixing/SKILL.md`, `skills/guided-workflow/SKILL.md`, `tests/test_build_outputs.py`, `tests/test_guided_workflow.py`, `tests/test_repo_policy.py`, `tests/test_workflow.py`.
+
 ## 2026-12-26 — v0.35.21
 
 Plan names the exact test command for every V check; the host stops the run right after Plan when a check has no command Fix and Test may run, and guided scope keeps every command the plan names

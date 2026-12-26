@@ -33,7 +33,7 @@ SCHEMA = {'type': 'object', 'additionalProperties': False, 'properties': {
 }}
 SCHEMA['required'] = list(SCHEMA['properties'])
 from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, build_output_match, changed_names, config_checked, git, git_environment,
-                         git_metadata_read, rerun_checked, safe_path, claude_saved_output, saved_output_paths, test_command_checked,
+                         git_metadata_read, offline_warm_up, rerun_checked, safe_path, claude_saved_output, saved_output_paths, test_command_checked,
                          test_path)
 from repo_profile import build_dir_hint, committed_build_outputs
 
@@ -324,6 +324,13 @@ REUSED_TEST_TASK = re.compile(r'^> Task (\S*?:)?(test|tests|\w*Test|\w*Tests) (U
 ENVIRONMENT_ERROR = re.compile(r'ModuleNotFoundError|ImportError|ReferenceError|SyntaxError|TypeError|command not found|'
                                r'No such file|timed out|Compilation error|Compilation failed|Unresolved reference|'
                                r'^e: (file:|/|[A-Za-z]:)', re.I | re.M)
+# A build tool told not to download stops before any test when a dependency is not in its local cache.
+# The build still fails (Gradle prints BUILD FAILED), which must not read as a failing test.
+OFFLINE_CACHE_MISS = re.compile(r'No cached version (?:of \S+ )?available for offline mode|'  # Gradle
+                                r'in offline mode and the artifact \S+ has not been downloaded|'  # Maven
+                                r'repository system is offline but the artifact \S+ is not available|'  # Maven
+                                r'but --offline was specified|using offline mode \(--offline\)|'  # Cargo
+                                r'disabled by GOPROXY=off', re.I)  # Go
 
 
 # Claude Code answers at once for a command it moved to the background (it outlived its Bash timeout, or the
@@ -366,18 +373,19 @@ def validation_evidence(rows, config):
                 if moved_to_background(data, output):
                     # Not a finished run: neither a red nor a green result.
                     evidence.append({'command': command, 'exit_code': None, 'success': False, 'assertion_failure': False,
-                                     'environment_error': False, 'reused_result': [], 'backgrounded': True,
+                                     'environment_error': False, 'cache_miss': False, 'reused_result': [], 'backgrounded': True,
                                      'output': output[:100000], 'output_truncated': len(output) > 100000})
                     continue
                 output = saved_output(output)
                 code = re.search(r'^Exit code ([0-9]+)', output)
                 exit_code = int(code.group(1)) if code else 0 if not error else None
-                environment_error = bool(ENVIRONMENT_ERROR.search(output))
+                cache_miss = bool(error and OFFLINE_CACHE_MISS.search(output))
+                environment_error = cache_miss or bool(ENVIRONMENT_ERROR.search(output))
                 assertion_failure = error and exit_code is not None and exit_code > 0 and not environment_error and assertion_output(output)
                 reused = [' '.join(match.group(0).split()[2:]) for match in REUSED_TEST_TASK.finditer(output)]
                 evidence.append({'command': command, 'exit_code': exit_code, 'success': not error,
                                  'assertion_failure': assertion_failure, 'environment_error': environment_error,
-                                 'reused_result': reused,
+                                 'cache_miss': cache_miss, 'reused_result': reused,
                                  'output': output[:100000], 'output_truncated': len(output) > 100000})
             elif (part.get('type') == 'tool_result' and name in ('Read', 'Grep') and test_report(data) and evidence
                   and not part.get('is_error')):
@@ -392,6 +400,35 @@ def validation_evidence(rows, config):
                     latest['assertion_source'] = 'test_report'
                     latest['report_excerpt'] = '\n'.join(failures)[:4000]
     return evidence
+
+
+class SetupProblem(ValueError):
+    """A stage stopped by the machine's setup, not by the code: the stage is blocked, its attempt is
+    given back, and the owner fixes the setup and runs the stage again."""
+    def __init__(self, message, kind):
+        self.kind = kind
+        super().__init__(message)
+
+
+def offline_cache_problem(rows, config):
+    """The setup stop for a stage whose latest run of an authorized command could not find its
+    dependencies in the local cache because the command keeps the build tool offline, or None."""
+    try:
+        evidence = validation_evidence(rows, config)
+    except ValueError:
+        return None
+    latest = {}
+    for item in evidence:
+        latest[item['command']] = item
+    missed = [command for command, item in latest.items() if item.get('cache_miss')]
+    if not missed:
+        return None
+    warm = offline_warm_up(missed[0])
+    return SetupProblem('Setup, not a test result: ' + missed[0] + ' stopped before running any test because a '
+                        'dependency is not in the local cache and the command does not download. On the machine '
+                        'that runs doforme, run ' + (warm if warm else 'it without its offline option') + ' once '
+                        'with network access to fill the cache, then run this stage again; this attempt is not '
+                        'counted', 'offline_cache')
 
 
 def validation_checked(rows, stage, config, repo=None):
@@ -817,6 +854,8 @@ def compact(state, fresh=None):
             'fresh': fresh, 'reason': state.get('reason'), 'partial_changed_paths': state.get('partial_changed_paths', []),
             'requires_manual_recovery': state.get('requires_manual_recovery', False),
             'publication_ready': False, 'business_acceptance': 'not_evaluated', 'resolution_status': 'not_established', 'remote_actions': 'none'}
+    if state.get('setup_problem'):
+        summary['setup_problem'] = state['setup_problem']
     if state.get('runtime', {}).get('name') == 'antigravity':
         summary['supported_stages'] = list(ORDER)
     return summary
@@ -954,6 +993,7 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
             state['artifact_index'].pop(stage, None)
             state.update(status='running', stopped_stage=stage, reason=None)
             state.pop('stopped_fix', None)
+            state.pop('setup_problem', None)
             store.save(state)
             context = {'issue_ref': config['issue_ref'], 'issue_text': config['issue_text'], 'requirement_files': config['requirements'],
                        'requested_edit_paths': config['edit_paths'], 'available_validation_commands': config['test_commands'],
@@ -988,8 +1028,15 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                 prompt += PLAN_COMMANDS + (PLAN_APPROVED if allow_execution else PLAN_PROPOSED)
             if stage == 'fix':
                 prompt += FIX_ORDER
+            returned = False
             try:
                 result, trace = executor(stage, repo, prompt, config)
+                returned = True
+                if stage in ('fix', 'test'):
+                    # Before the result's own status: a worker often reports a cache miss as a failed Fix.
+                    problem = offline_cache_problem(trace, config)
+                    if problem:
+                        raise problem
                 result = envelope_checked(stage, result, revision)
                 if state['policy_digest'] != policy_digest():
                     raise ValueError('Plugin policy changed during stage')
@@ -1062,6 +1109,19 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                 if getattr(executor, 'last_trace', None):
                     write_json(store.root / (stage + '.trace.json'), executor.last_trace)
                 state.pop('stopped_fix', None)
+                if (not isinstance(error, SetupProblem) and not returned and stage in ('fix', 'test')
+                        and getattr(executor, 'last_trace', None)):
+                    # A worker stopped by a limit or a failure may have spent its time on runs that could not start.
+                    error = offline_cache_problem(executor.last_trace, config) or error
+                if isinstance(error, SetupProblem):
+                    state.update(status='blocked', reason=str(error), setup_problem=error.kind)
+                    if attempt > 1:
+                        state['attempt_counts'][stage] = attempt - 1
+                    else:
+                        state['attempt_counts'].pop(stage, None)
+                    if partial:
+                        state['stage_start_workspace'] = before  # What recover puts the files back to.
+                    break
                 limit = stopped_limit(error)
                 if (stage == 'fix' and limit and runtime == 'claude' and partial
                         and partial != ['unreadable or symlinked target; inspect manually']

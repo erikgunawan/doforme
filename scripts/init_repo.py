@@ -7,7 +7,8 @@ import re
 import subprocess
 import sys
 
-from repo_policy import DEFAULT_TEST_RUNNERS, SAFE_GIT_PREFIX, api_check_command, api_dump_files, git_environment, safe_path
+from repo_policy import (DEFAULT_TEST_RUNNERS, SAFE_GIT_PREFIX, api_check_command, api_dump_files, git_environment,
+                         safe_path, warm_up_commands)
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, profile_checked, read_json
 
 REQUIREMENTS_DRAFT = '''# Requirement sources and acceptance criteria — UNCONFIRMED DRAFT
@@ -69,6 +70,10 @@ NODE_TOOLS = ('vitest', 'jest', 'mocha', 'ava', 'tap', 'uvu')
 NODE_NOTE = ('npm test, npm run and npx are refused: run the test tool itself, for example ./node_modules/.bin/vitest '
              'run, node --test, pnpm exec or yarn exec. Install dependencies before the run. When tests import built '
              'output, add the build command as a test command and its output folder to build_output_dirs')
+
+OFFLINE_NOTE = ('The example keeps the build tool offline, so a stage never downloads. Run each warm_up command '
+                'once with network access before the first run, and again after dependencies change: an offline run '
+                'whose dependencies are not in the local cache stops as a setup problem, not a test failure')
 
 COMPILED = ('gradle', 'maven', 'swift', 'xcode', 'rust', 'go', 'flutter', 'dart')
 
@@ -140,6 +145,10 @@ def build_hints(repo, markers, tracked=()):
                 # Public API added or changed must update these files, or apiCheck fails in CI.
                 hint['api_dumps'] = dumps[:20]
                 hint['api_check'] = api_check_command(dumps, hint['runners'][0])
+        warm = warm_up_commands([hint['example'], *([hint['api_check']] if 'api_check' in hint else [])])
+        if warm:
+            hint['warm_up'] = warm
+            hint['notes'] = [*hint.get('notes', []), OFFLINE_NOTE]
         kept = [name for name in hint['build_output_dirs'] if name not in tracked_dirs]
         if len(kept) != len(hint['build_output_dirs']):
             hint['tracked_dirs_left_out'] = [name for name in hint['build_output_dirs'] if name in tracked_dirs]

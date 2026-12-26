@@ -558,6 +558,79 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "disable repository helpers"):
             WF.audit_calls(self.repo, [row], "review", self.config)
 
+    GRADLE_CACHE_MISS = ("Exit code 1\nFAILURE: Build failed with an exception.\n\n* What went wrong:\n"
+                         "Could not resolve all files for configuration ':lib:desktopTestRuntimeClasspath'.\n"
+                         "> Could not resolve com.example:parser:1.2.0.\n  > No cached version of "
+                         "com.example:parser:1.2.0 available for offline mode.\n\nBUILD FAILED in 2s")
+
+    def cache_miss_rows(self, command="python3 -m unittest", output=None):
+        return [{"message": {"content": [{"type": "tool_use", "name": "Bash", "id": "m0", "input": {"command": command}}]}},
+                {"message": {"content": [{"type": "tool_result", "tool_use_id": "m0", "is_error": True,
+                                          "content": output or self.GRADLE_CACHE_MISS}]}}]
+
+    def test_an_offline_cache_miss_is_not_a_failing_test(self):
+        for output in (self.GRADLE_CACHE_MISS,
+                       "Exit code 1\n[ERROR] Cannot access central (https://repo.maven.apache.org/maven2) in offline mode "
+                       "and the artifact org.example:lib:jar:1.0 has not been downloaded from it before.\nBUILD FAILURE",
+                       "Exit code 101\nerror: failed to download `serde v1.0.0`\nCaused by: attempting to make an HTTP "
+                       "request, but --offline was specified",
+                       "Exit code 1\ngo: example.com/lib@v1.0.0: module lookup disabled by GOPROXY=off"):
+            item = WF.validation_evidence(self.cache_miss_rows(output=output), self.config)[0]
+            self.assertEqual((item["cache_miss"], item["environment_error"], item["assertion_failure"]), (True, True, False))
+        _, rows = self.executor("fix", self.repo, "", self.config)
+        self.assertFalse(any(item["cache_miss"] for item in WF.validation_evidence(rows, self.config)))
+
+    def test_a_fix_that_cannot_find_its_dependencies_offline_stops_as_setup(self):
+        self.config["test_runners"] = ["./gradlew"]
+        self.config["test_commands"] = ["./gradlew test --rerun --offline --no-daemon"]
+        cache = {"warm": False}
+        def executor(stage, repo, prompt, config):
+            result, rows = self.executor(stage, repo, prompt, config)
+            if stage == "plan":
+                result["report"] = PLAN_REPORT.replace("python3 -m unittest", config["test_commands"][0])
+            if stage == "fix" and not cache["warm"]:
+                # The worker reports the build failure as a failed Fix, as a real worker did.
+                result.update(status="failed", technical_validation="failed")
+                rows = self.cache_miss_rows(config["test_commands"][0])
+            return result, rows
+        state = self.run_pipeline(executor, allow_fix=True, allow_execution=True)
+        self.assertEqual((state["status"], state["stopped_stage"], state["setup_problem"]), ("blocked", "fix", "offline_cache"))
+        self.assertIn("Setup, not a test result", state["reason"])
+        self.assertIn("run ./gradlew test --rerun --no-daemon once with network access", state["reason"])
+        self.assertNotIn("fix", state["attempt_counts"])
+        self.assertEqual(WF.compact(state)["setup_problem"], "offline_cache")
+        self.assertNotIn("fix", state["results"])
+        # After the owner warms the cache, a retry runs Fix again without spending its attempts.
+        cache["warm"] = True
+        result = WF.pipeline(self.repo, self.config, self.base / "output", True, True, executor=executor,
+                             resume=True, retry=True)
+        self.assertEqual(result["status"], "complete")
+        self.assertNotIn("setup_problem", result)
+        self.assertEqual(self.calls.count("fix"), 2)
+
+    def test_a_limit_stopped_fix_with_a_cache_miss_is_setup_not_an_accept(self):
+        from execution_runtime import ExecutionError
+        test = self
+        class Stopped:
+            last_trace = None
+            def __call__(self, stage, repo, prompt, config):
+                if stage != "fix":
+                    return test.executor(stage, repo, prompt, config)
+                (repo / "source.py").write_text("half\n")
+                self.last_trace = test.cache_miss_rows()
+                raise ExecutionError("timeout")
+        state = self.run_pipeline(Stopped(), allow_fix=True, allow_execution=True)
+        self.assertEqual((state["status"], state["setup_problem"]), ("blocked", "offline_cache"))
+        self.assertIn("run it without its offline option once", state["reason"])
+        self.assertNotIn("stopped_fix", state)
+        self.assertTrue(state["requires_manual_recovery"])
+        self.assertEqual(state["partial_changed_paths"], ["source.py"])
+
+    def test_a_later_green_run_leaves_an_earlier_cache_miss_alone(self):
+        _, rows = self.executor("test", self.repo, "", self.config)
+        self.assertIsNone(WF.offline_cache_problem(self.cache_miss_rows() + rows, self.config))
+        self.assertIsNotNone(WF.offline_cache_problem(rows + self.cache_miss_rows(), self.config))
+
 
 if __name__ == "__main__":
     unittest.main()

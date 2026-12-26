@@ -539,6 +539,35 @@ def rerun_checked(commands):
                              'the tests: ' + command)
 
 
+# Options that keep a build tool from downloading, so a run can only use what is already in its local cache.
+OFFLINE_OPTIONS = {'gradle': ('--offline',), 'gradlew': ('--offline',), 'gradlew.bat': ('--offline',),
+                   'mvn': ('-o', '--offline'), 'mvnw': ('-o', '--offline'), 'mvnw.cmd': ('-o', '--offline'),
+                   'cargo': ('--offline',)}
+
+
+def offline_warm_up(command):
+    """The same test command without its offline option, or None when it has none.
+
+    Run once with network access, it downloads what the offline command needs into the local
+    cache; doforme never runs it, because a stage's test commands must not reach the network."""
+    try:
+        argv = shlex.split(command)
+    except ValueError:
+        return None
+    options = next((OFFLINE_OPTIONS[name] for name in map(executable_name, argv) if name in OFFLINE_OPTIONS), ())
+    if not any(part in options for part in argv):
+        return None
+    warm = command
+    for option in options:
+        warm = re.sub(r'\s+' + re.escape(option) + r'(?!\S)', '', warm)
+    return warm
+
+
+def warm_up_commands(commands):
+    """The warm-up command for each test command that keeps its build tool offline, in order, once each."""
+    return list(dict.fromkeys(warm for warm in map(offline_warm_up, commands) if warm))
+
+
 GRADLE_TEST_TASK = re.compile(r'^(:?[\w.-]+(:[\w.-]+)*:)?(test|tests|\w*Test|\w*Tests)$')
 
 
