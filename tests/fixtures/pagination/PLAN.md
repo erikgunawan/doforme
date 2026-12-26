@@ -84,6 +84,12 @@ actual Git HEAD substituted above. This report grants no write authorization.
   smoke invocation explicitly authorizes execution only in its disposable copy.
 - Unconfirmed ideas: excluded from test scope and acceptance.
 
+## Validation commands
+
+| V ID | Command | Runs |
+| --- | --- | --- |
+| V1, V2, V3 | `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_pagination` | test_pagination.py AC1–AC3 |
+
 ## Risks and rollback
 
 - Risks: external callers depending on the truncated final page would change;

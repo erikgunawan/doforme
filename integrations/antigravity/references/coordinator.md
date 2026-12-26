@@ -44,6 +44,11 @@ ask every open question together, then record the answers with `answer --repo
 it, and confirm with its digest. Analyze and Plan run again in the same session.
 Do not send the user away with a long prompt, and do not edit requirement files,
 which would make the session stale.
+When the host stops the plan before Fix because a planned check has no test
+command Fix and Test may run, the reason names the check: ask which test command
+runs it, or whether to drop it, and record the reply the same way. Put every
+command in the plan's Validation commands table on the scope card; scope refuses
+one that leaves a command out and lists them under `planned_checks`.
 
 ## Saved reports and stages
 

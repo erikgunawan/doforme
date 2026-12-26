@@ -1721,3 +1721,44 @@ paths are not matched, as before.
 Validation: the offline suite (477 tests, 7 new in `tests/test_saved_output.py`,
 `tests/test_repo_policy.py` and `tests/test_workflow.py`), `check_plugin.py` and
 `update_docs.py --check` passed locally. No model run was made for this change.
+
+
+## Phase 63 — Every planned check has a test command (2026-12-26)
+
+In a replay on a small JavaScript repository whose bug made a parser slow on
+large inputs, Plan added a check that compared timings as the input grew. None of
+the approved test commands runs such a check, and Fix, which may run only those
+commands, stopped before its first edit as its instructions ask. The run had
+already spent Analyze and Plan, and the stop came after the owner approved the
+scope. Plan received the approved commands as `available_validation_commands`,
+but nothing told it to tie each check to one, and nothing checked that it had.
+
+Changes:
+
+- The plan template and the planning method add a `## Validation commands`
+  table: one row per V check in Acceptance traceability, with the exact test
+  command that runs it and the test it runs. A check that no test command can run
+  (wall-clock timing, a benchmark or profiling script, a manual step) is made an
+  assertion inside a test, moved to the unconfirmed ideas, or blocks the plan.
+- The host prompt for Plan asks for the table and passes `available_test_runners`.
+  When execution is already approved for the run, only the approved commands may
+  appear; otherwise a direct local runner from `test_runners` may be proposed.
+- `run_workflow.plan_commands` reads the table, and `plan_commands_problem` finds
+  a traced V check with no row, a row with no command, a command that the test
+  command policy or the Gradle `--rerun` rule refuses, and, once execution is
+  approved, a command outside the approved list. The pipeline then records the
+  plan as blocked, appends a `Host check` section to its report, and stops before
+  Fix with a reason that names each check. The guided `answer` action runs Plan
+  again with the owner's reply, and the guided run result says so.
+- Guided `scope` refuses a card that leaves out a command the plan runs a check
+  with and lists the plan's commands under `planned_checks` in its preview.
+
+Not covered: the host cannot prove that a named command actually runs the named
+test, apart from the existing Gradle module and `--tests` check on test files;
+Plan is asked to read the runner's configuration for that. Plans made by earlier
+versions have no table; scope skips the check for them, and their sessions are
+stale after the update anyway. No real model run has produced the table yet.
+
+Validation: the offline suite (484 tests, 7 new in `tests/test_workflow.py` and
+`tests/test_guided_workflow.py`), `check_plugin.py` and `update_docs.py --check`
+passed locally. No model run was made for this change.

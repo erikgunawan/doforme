@@ -72,6 +72,12 @@ AC → P → V traceability. Ground expected test outcomes in confirmed requirem
    fail before when a control passes; do not conflate static predicted outcomes
    with observed test results. If an additional outcome is material to a safe
    fix but unconfirmed, block instead of treating it as an informational case.
+   Fill the Validation commands table: every V check names the exact test
+   command that runs it, preferring available_validation_commands, and the test
+   it runs. Read the runner's configuration so the command really picks that
+   test up. Fix and Test may only run test commands, so a stopwatch timing, a
+   benchmark script or a manual step is not a V check; for a slow path, assert a
+   call count, size or iteration bound inside a test instead of elapsed time.
 7. **Return the contract.** Keep every plan-template section even when blocked.
    A blocked plan has no implementation steps or readiness; give bounded next
    actions such as supplying details or rerunning analyze. A complete plan means

@@ -275,6 +275,22 @@ Scope also refuses a Kotlin or Java test file in the edit paths that no test
 command runs, because its module or every `--tests` filter leaves it out, and
 names the file. Add a command to the scope that runs it; scope takes extra test
 commands, so no new session is needed.
+Every plan ends its validation plan with a `## Validation commands` table that
+names, for each V check, the exact test command that runs it and the test it runs.
+Fix and Test run only test commands, so a check that no test command runs, such as
+a wall-clock timing, a benchmark script or a manual step, cannot be a V check: Plan
+writes it as an assertion in a test (for a slow path, a call count or a size bound
+rather than a stopwatch), leaves it among the unconfirmed ideas, or stops. The host
+reads that table after Plan and stops the run before Fix when a V check has no row,
+names no command, names one that doforme's test-command policy refuses (a shell
+script, a Gradle test task without `--rerun`), or, in a run whose commands were
+approved before Plan, names one outside them. The stop reason names each check,
+and the plan report ends with a `Host check` section that says the same. The
+owner's `answer` (which command runs it, or to drop it) runs Plan again in the same
+session. In a guided run, Plan may name a direct local runner from
+`test_runners` that is not yet approved; scope then refuses a card that leaves out
+any command the plan runs its checks with, and its preview lists them under
+`planned_checks`.
 When Analyze or Plan ask the owner something, the guided `answer` action records
 the owner's answers in the session and sets Plan to run again with them, keeping
 the analysis; an Analyze that stopped for the owner's answers runs again too.

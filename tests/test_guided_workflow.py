@@ -296,6 +296,42 @@ class GuidedTests(unittest.TestCase):
             G.answer(self.repo, self.issue, data, root=self.root)
         self.assertEqual(self.step('endtoend')['status'], 'complete')
 
+    def test_scope_keeps_every_command_the_plan_runs_its_checks_with(self):
+        self.prepare(); self.step('endtoend')
+        data = {'edit_paths': ['source.py'], 'test_commands': ['python3 -m pytest'], 'artifact_paths': []}
+        with self.assertRaisesRegex(ValueError, 'The plan runs V1 with python3 -m unittest, and this scope does not '
+                                                'list that command.*record an answer'):
+            G.scope(self.repo, self.issue, data, root=self.root)
+        preview = G.scope(self.repo, self.issue, {**data, 'test_commands': ['python3 -m pytest', 'python3 -m unittest']},
+                          root=self.root)
+        self.assertEqual(preview['planned_checks'], {'python3 -m unittest': ['V1']})
+
+    def test_a_plan_check_without_a_command_is_answered_before_scope(self):
+        self.prepare()
+        report = (fixtures.PLAN_REPORT.replace('| AC1 | E1 | P1 | V1 |', '| AC1 | E1 | P1 | V1, V2 |')
+                  + '| V2 | manual | time a large table by hand |\n')
+        def executor(stage, repo, prompt, config):
+            result, rows = self.executor(stage, repo, prompt, config)
+            if stage == 'plan' and not config.get('owner_answers'):
+                result['report'] = report
+            return result, rows
+        proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root)
+        result = G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root, executor=executor)
+        self.assertEqual(self.calls, ['analyze', 'plan'])
+        self.assertEqual(result['status'], 'blocked')
+        self.assertIn('Plan check V2 has no test command that runs it', result['summary']['reason'])
+        self.assertIn('Record the reply with answer', result['next_action'])
+        self.assertIn('scope card', result['next_action'])
+        with self.assertRaisesRegex(ValueError, 'fresh paused analysis and plan'):
+            self.approve_scope()
+        data = {'owner_answers': ['Drop the timing check; the call-count test covers it.']}
+        preview = G.answer(self.repo, self.issue, data, root=self.root)
+        self.assertEqual(preview['next_stage'], 'plan')
+        G.answer(self.repo, self.issue, data, preview['digest'], self.root)
+        proposal = G.run(self.repo, self.issue, 'plan', root=self.root)
+        self.assertEqual(G.run(self.repo, self.issue, 'plan', proposal['digest'], self.root, executor=executor)['status'], 'paused')
+        self.assertEqual(self.approve_scope()['status'], 'scope_saved')
+
     def test_owner_answers_need_an_analysis_and_bounded_text(self):
         self.prepare()
         with self.assertRaises((ValueError, OSError)):
@@ -725,7 +761,8 @@ class GuidedTests(unittest.TestCase):
         command = './gradlew :lib:desktopTest --tests "com.example.parser.*" --rerun'
         (self.repo / 'lib').mkdir()
         data = {'edit_paths': ['source.py', test], 'test_commands': [command], 'artifact_paths': []}
-        with patch.object(G, 'config_checked', side_effect=lambda repo, config: config):
+        # The synthetic plan runs its check with python3 -m unittest; this test is about Gradle filters only.
+        with patch.object(G, 'config_checked', side_effect=lambda repo, config: config), patch.object(G, 'plan_commands', return_value=None):
             with self.assertRaisesRegex(ValueError, 'No test command runs ' + test + '.*no new session'):
                 G.scope(self.repo, self.issue, data, root=self.root)
             ok = {**data, 'test_commands': [command, command.replace('parser', 'document')]}

@@ -291,6 +291,13 @@ removes or changes public API, add those dump files to the card's edit paths and
 the API check command, with --rerun, to its test commands; do not add `apiDump`
 as a test command, because Test would change files with it.
 
+The plan's Validation commands table names the test command for each V check.
+Put every command it names on the card: scope refuses a card that leaves one out,
+and its preview lists them under `planned_checks`. When the host stops the plan
+before Fix because a check has no command Fix and Test may run, the stop reason
+names the check: ask the owner once which test command runs it, or whether to
+drop it or check it another way, and record the reply with `answer`.
+
 Scope refuses a planned Kotlin or Java test that no test command runs, naming
 the file. Add a command to the card that runs it, for example the same Gradle
 command with `--tests` for its package and `--rerun`: scope takes extra test

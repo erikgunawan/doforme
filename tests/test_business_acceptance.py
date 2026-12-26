@@ -16,6 +16,10 @@ import run_workflow as WF
 from workflow_state import digest
 
 
+
+# Plans name the test command for each check; the host refuses a plan that does not.
+PLAN_COMMANDS = '\n\n## Validation commands\n\n| V ID | Command | Runs |\n| --- | --- | --- |\n| V1 | python3 -m unittest | synthetic test |\n'
+
 class BusinessAcceptanceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -62,7 +66,7 @@ class BusinessAcceptanceTests(unittest.TestCase):
                 'requirements_status': 'verified_for_scope',
                 'technical_validation': 'passed_scoped' if stage in ('fix', 'test') else 'not_run',
                 'business_acceptance': 'not_evaluated', 'resolution_status': 'not_established',
-                'revision': WF.git(repo, 'rev-parse', 'HEAD'), 'report': 'Synthetic checkpoint report covers AC1 and AC2; this is not a real test run.'}, traces
+                'revision': WF.git(repo, 'rev-parse', 'HEAD'), 'report': 'Synthetic checkpoint report covers AC1 and AC2; this is not a real test run.' + (PLAN_COMMANDS if stage == 'plan' else '')}, traces
 
     def inspect(self):
         self.decision_path.write_text(json.dumps(self.attestation))

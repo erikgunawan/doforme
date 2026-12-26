@@ -14,6 +14,10 @@ import publish_pr as PUB
 import run_workflow as WF
 
 
+
+# Plans name the test command for each check; the host refuses a plan that does not.
+PLAN_COMMANDS = '\n\n## Validation commands\n\n| V ID | Command | Runs |\n| --- | --- | --- |\n| V1 | python3 -m unittest | synthetic test |\n'
+
 class FakeGitHub:
     def __init__(self, state, base_tree, head_sha):
         self.state = state
@@ -103,7 +107,7 @@ class PublishTests(unittest.TestCase):
                 'requirements_status': 'verified_for_scope',
                 'technical_validation': 'passed_scoped' if stage in ('fix', 'test') else 'not_run',
                 'business_acceptance': 'not_evaluated', 'resolution_status': 'not_established',
-                'revision': WF.git(repo, 'rev-parse', 'HEAD'), 'report': 'Synthetic AC1 report; no actual business acceptance.'}, traces
+                'revision': WF.git(repo, 'rev-parse', 'HEAD'), 'report': 'Synthetic AC1 report; no actual business acceptance.' + (PLAN_COMMANDS if stage == 'plan' else '')}, traces
 
     def args(self):
         return self.repo, self.workflow, 'example/project', 'fix', 'main', self.title, self.body
