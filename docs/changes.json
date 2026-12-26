@@ -4230,6 +4230,31 @@
       }
     },
     {
+      "id": "5d78c139b41264ae5d7290af90ede236fb819b57e4959541aed055940c73b0d1",
+      "base_commit": "dc128504a1cef24521fb3fc254622f5c902a6fb7",
+      "date": "2026-12-27",
+      "version": "0.35.21",
+      "summary": "Tag each version on master: a Release tag workflow tags the merge that raised the version in plugin.json as vX.Y.Z and never moves an existing tag; the plugin version stays the same",
+      "changes": {
+        ".github/scripts/release_tag.py": {
+          "mode": "100644",
+          "blob": "49cf513fde5753ff92fa5694a87fe33e57d6cd55"
+        },
+        ".github/workflows/release-tag.yml": {
+          "mode": "100644",
+          "blob": "9f84d4998d092fc78ca7741ff2ad189b017a2cb0"
+        },
+        "CONTRIBUTING.md": {
+          "mode": "100644",
+          "blob": "8c7090a17fe20cedeaa08c5b4140079ccba34eca"
+        },
+        "tests/test_release_tag.py": {
+          "mode": "100644",
+          "blob": "7d1ae5b4752a94b2da551ecec6bbbb62e0651d37"
+        }
+      }
+    },
+    {
       "id": "03798e0a7f20f6fdbd72b3da6d991d066d3d4d07afd6de6b40f1ea283b153900",
       "base_commit": "dc128504a1cef24521fb3fc254622f5c902a6fb7",
       "date": "2026-12-27",

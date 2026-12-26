@@ -17,6 +17,14 @@ Change ID: `03798e0a7f20`.
 
 Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `scripts/guided_workflow.py`, `scripts/init_repo.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `skills/bug-fixing/SKILL.md`, `skills/guided-workflow/SKILL.md`, `tests/test_build_outputs.py`, `tests/test_guided_workflow.py`, `tests/test_repo_policy.py`, `tests/test_workflow.py`.
 
+## 2026-12-27 — v0.35.21
+
+Tag each version on master: a Release tag workflow tags the merge that raised the version in plugin.json as vX.Y.Z and never moves an existing tag; the plugin version stays the same
+
+Change ID: `5d78c139b412`.
+
+Files: `.github/scripts/release_tag.py`, `.github/workflows/release-tag.yml`, `CONTRIBUTING.md`, `tests/test_release_tag.py`.
+
 ## 2026-12-26 — v0.35.21
 
 Plan names the exact test command for every V check; the host stops the run right after Plan when a check has no command Fix and Test may run, and guided scope keeps every command the plan names

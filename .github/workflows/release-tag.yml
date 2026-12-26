@@ -1,0 +1,55 @@
+name: Release tag
+
+# Tags the merge that raised the version in .claude-plugin/plugin.json as vX.Y.Z,
+# once that version reaches master. An existing tag is never moved or replaced.
+on:
+  push:
+    branches: [master]
+    paths:
+      - .claude-plugin/plugin.json
+      - .github/scripts/release_tag.py
+      - .github/workflows/release-tag.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find the version and its merge
+        id: release
+        run: python3 -B .github/scripts/release_tag.py --head "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - name: Create the tag if it is missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          SHA: ${{ steps.release.outputs.sha }}
+        run: |
+          if ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.type + " " + .object.sha' 2>/dev/null); then
+            existing=${ref#* }
+            if [ "${ref%% *}" = tag ]; then
+              existing=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$existing" --jq .object.sha)
+            fi
+            if [ "$existing" = "$SHA" ]; then
+              echo "$TAG is already on $SHA."
+            else
+              echo "::warning::$TAG already points to $existing, not $SHA. It was left as it is."
+            fi
+            exit 0
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" --jq .ref
+          echo "Created $TAG on $SHA."
