@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-27 — v0.35.21
+
+Tag each version on master: a Release tag workflow tags the merge that raised the version in plugin.json as vX.Y.Z and never moves an existing tag; the plugin version stays the same
+
+Change ID: `5d78c139b412`.
+
+Files: `.github/scripts/release_tag.py`, `.github/workflows/release-tag.yml`, `CONTRIBUTING.md`, `tests/test_release_tag.py`.
+
 ## 2026-12-26 — v0.35.21
 
 Plan names the exact test command for every V check; the host stops the run right after Plan when a check has no command Fix and Test may run, and guided scope keeps every command the plan names

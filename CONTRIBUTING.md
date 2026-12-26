@@ -116,6 +116,10 @@ Claude Code updates an installed plugin only when the `version` in
 auto-update compare that string and keep the cached copy while it stays the same,
 however many commits land on master. Raise the version in every change that users
 should receive: the patch number for fixes, the minor number for new commands or
-behavior. After the merge, tag the merge commit as `vX.Y.Z` so a release can be
-found later. A marketplace added from a local folder loads that folder in place,
-so its users get your files at the next session start whatever the version says.
+behavior. After the merge, the `Release tag` workflow
+(`.github/workflows/release-tag.yml`) tags the merge that raised the version as
+`vX.Y.Z` so a release can be found later. It never moves or replaces a tag that
+already exists, and a change that keeps the version adds no tag. If Actions is
+off or the workflow fails, tag that merge commit by hand. A marketplace added
+from a local folder loads that folder in place, so its users get your files at
+the next session start whatever the version says.
