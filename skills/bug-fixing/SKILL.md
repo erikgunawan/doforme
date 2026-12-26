@@ -66,7 +66,9 @@ command or tool in the same invocation.
 6. **Regression first, then minimal fix.** Implement only the authorized planned
    AC tests, run the authorized regression command before fixing, and record actual
    failing assertion/output/exit code. Establish failure from the bug, not missing
-   imports/environment or a broken test. Controls may already pass. If the bug
+   imports/environment or a broken test. A run that stops because a dependency
+   is not in the local cache (an offline build) ran no test: do not retry or
+   edit around it; report blocked with that output. Controls may already pass. If the bug
    cannot be demonstrated or tests unexpectedly pass, stop blocked and report any
    test edits already made. Then apply only the planned source correction and run
    the authorized checks again. No tests/source execution before scope gates.

@@ -11,7 +11,8 @@ import sys
 from init_repo import inspection, repository_root
 import plugin_version
 from repo_policy import (DEFAULT_TEST_RUNNERS, EARLIER_REVIEW_LIMIT, SAFE_GIT_PREFIX, api_dump_files, base_facts, build_outputs_checked, changed_names, config_checked,
-                         git, git_environment, rerun_checked, safe_path, test_command_checked, unrun_test_files)
+                         git, git_environment, rerun_checked, safe_path, test_command_checked, unrun_test_files,
+                         warm_up_commands)
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
 from run_workflow import (PLUGIN, ORDER, LIMIT_NAMES, accepted_fix_result, compact, pipeline, plan_commands, policy_digest,
                           snapshot, status_checkpoint, checkpoint_results_checked, advance_reason, stopped_fix_checked)
@@ -367,6 +368,10 @@ def setup(repo, data, confirm=None):
                 'business_acceptance': 'not_evaluated'}
     if suggested:
         proposal['from_build_suggestions'] = suggested
+    warm = warm_up_commands(profile['test_commands'])
+    if warm:
+        # Fix and Test cannot download; a run whose dependencies are not cached stops as a setup problem.
+        proposal['warm_up_first'] = warm
     proposal['digest'] = digest(proposal)
     if confirm is None:
         return proposal
@@ -611,6 +616,9 @@ def scope(repo, issue, data, confirm=None, root=None):
                 'authorization': 'Fix and independent Test for these exact paths/commands only'}
     if planned:
         proposal['planned_checks'] = planned
+    warm = warm_up_commands(config['test_commands'])
+    if warm:
+        proposal['warm_up_first'] = warm
     dumps = api_dump_files(git(repo, 'ls-files').splitlines())
     if dumps and not set(dumps) & set(config['edit_paths']):
         proposal['notes'] = ['This repository keeps public API dumps (' + ', '.join(dumps[:3])
@@ -713,8 +721,10 @@ def recover(repo, issue, data, confirm=None, root=None):
     stopped_review = (stage == 'review' and state.get('status') in ('failed', 'blocked')
                       and state.get('results', {}).get('review', {}).get('status') != 'complete'
                       and not state.get('requires_manual_recovery'))
+    # A stage that a setup problem stopped never reached the code, so putting its files back is not counted.
+    setup = state.get('setup_problem') is not None and state.get('status') == 'blocked'
     if (not stopped_review and (not state.get('requires_manual_recovery') or state.get('status') not in ('failed', 'blocked')
-            or stage not in ('fix', 'test')) or state.get('recoveries', 0) >= 2):
+            or stage not in ('fix', 'test')) or (state.get('recoveries', 0) >= 2 and not setup)):
         raise ValueError('Recovery is for a Fix or Test that stopped with half-changed files, or a Review that '
                          'stopped before its verdict, at most twice per session')
     if state.get('revision') != git(repo, 'rev-parse', 'HEAD') or state.get('policy_digest') != policy_digest():
@@ -764,6 +774,7 @@ def recover(repo, issue, data, confirm=None, root=None):
         latest['workspace'] = start
         latest.pop('stage_start_workspace', None)
         latest.pop('stopped_fix', None)
+        latest.pop('setup_problem', None)
         saved['config'] = config
         saved.pop('digest')
         saved['digest'] = digest(saved)
@@ -771,7 +782,8 @@ def recover(repo, issue, data, confirm=None, root=None):
         latest['results'].pop(stage, None)
         latest['artifact_index'].pop(stage, None)
         latest.setdefault('validation_artifacts', {}).pop(stage, None)
-        latest['recoveries'] = latest.get('recoveries', 0) + 1
+        if not setup:
+            latest['recoveries'] = latest.get('recoveries', 0) + 1
         latest.update(status='paused', reason='Recovered after ' + stage + ' stopped; it runs again',
                       requires_manual_recovery=False, partial_changed_paths=[])
         write_json(store.root / 'input.json', config)
@@ -994,6 +1006,17 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
                                      'tests passed. Offer the accept preview, which keeps its edits and lets Test, '
                                      'Review and the PR draft run next, beside recover, which puts the files back '
                                      'and runs Fix again')
+    if result['status'] == 'blocked' and result.get('setup_problem') == 'offline_cache':
+        stage_name = result['stopped_stage'].capitalize()
+        answer['setup_problem'] = 'offline_cache'
+        answer['next_action'] = ('A test command could not find a dependency in the local cache, so no test ran: '
+                                 'this is a setup problem, not a ' + stage_name + ' failure, and the attempt is not '
+                                 'counted. Give the owner the warm-up command the reason names, to run once with '
+                                 'network access on this machine. After they say it passed, '
+                                 + ('offer the recover preview, which puts back the files ' + stage_name
+                                    + ' changed and is not counted either, then ' if result.get('requires_manual_recovery')
+                                    else '')
+                                 + 'run ' + stage_name + ' again with --retry')
     if (result['status'] == 'blocked' and result.get('stopped_stage') == 'plan'
             and '## Host check' in result['results'].get('plan', {}).get('report', '')):
         answer['next_action'] = ('The host stopped the plan before Fix because a planned check has no test command '

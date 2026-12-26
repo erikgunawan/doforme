@@ -140,12 +140,15 @@ menu or ask for a repository first.
    suggestion lists `tracked_dirs_left_out`, say those folders stay checked
    because the repository tracks files in them. For Xcode,
    say that the tests need a Mac with Xcode; for Gradle, suggest `--offline
-   --no-daemon` after the owner has built once, and put `--rerun` right after
+   --no-daemon`, and put `--rerun` right after
    the test task: Test runs the same command after Fix, Gradle would otherwise
    report the task UP-TO-DATE without running it, so setup, prepare and scope
    refuse a Gradle command without it. Every planned test must sit in a
    reviewed edit path and in a package the test commands run (each `--tests`
-   filter counts).
+   filter counts). When the setup or scope preview lists `warm_up_first`, the
+   test commands keep their build tool offline: give the owner each listed
+   command to run once with network access on this machine before the first
+   run, because an offline run with an empty cache stops as a setup problem.
    The text must include source excerpts, exact paths/locators, known versions,
    per-issue scope, unique S/R/AC IDs (AC1, AC2, ...), and the actual confirmation reference
    from this conversation (or explicit pending confirmation). Separate multiple
@@ -255,6 +258,14 @@ its cost cap, offer the same `recover` preview with a higher `max_budget_usd`: i
 puts back nothing and Review runs again in the same session. Show those files and
 limits, and only the user's answer authorizes the same call with --confirm <digest>. Then continue the command they
 started; the session, Analyze and Plan are kept.
+
+When the run result has `setup_problem: offline_cache`, a test command could not
+find a dependency in the local cache, so no test ran: say that this is setup, not
+a failed Fix or Test, and that the attempt was not counted. Give the warm-up
+command from the stop reason for the owner to run once with network access. After
+they say it passed, offer `recover` first when the result says files were left
+changed (that recovery is not counted either), then run the stage again with
+`--retry`.
 
 When the run result has `accept` with `possible: true`, Fix reached a limit after
 its tests passed. Offer `accept --repo <root> --issue <selector>` as a preview

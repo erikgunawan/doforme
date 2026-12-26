@@ -16,6 +16,8 @@ import test_workflow as fixtures
 
 class GuidedTests(unittest.TestCase):
     executor = fixtures.WorkflowTests.executor
+    cache_miss_rows = fixtures.WorkflowTests.cache_miss_rows
+    GRADLE_CACHE_MISS = fixtures.WorkflowTests.GRADLE_CACHE_MISS
 
     def setUp(self):
         fixtures.WorkflowTests.setUp(self)
@@ -570,6 +572,42 @@ class GuidedTests(unittest.TestCase):
         self.assertEqual(G.session(self.repo, self.issue, self.root)[1]['config']['max_budget_usd'], 3)
         self.assertEqual(self.step('endtoend')['status'], 'complete')
         self.assertEqual(self.calls, ['analyze', 'plan', 'fix', 'fix', 'test', 'review', 'pr'])
+
+    def test_a_fix_stopped_by_an_offline_cache_miss_recovers_without_counting(self):
+        self.prepare(); self.step('endtoend')
+        data = {'edit_paths': ['source.py', 'test_new.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}
+        p = G.scope(self.repo, self.issue, data, root=self.root)
+        G.scope(self.repo, self.issue, data, p['digest'], self.root)
+        def no_cache(stage, repo, prompt, config):
+            result, rows = self.executor(stage, repo, prompt, config)
+            if stage == 'fix' and self.calls.count('fix') == 1:
+                (repo / 'test_new.py').write_text('new test\n')
+                result.update(status='failed', technical_validation='failed')
+                rows = self.cache_miss_rows()
+            return result, rows
+        for _ in range(3):
+            proposal = G.run(self.repo, self.issue, 'endtoend', root=self.root, retry=True)
+            result = G.run(self.repo, self.issue, 'endtoend', proposal['digest'], self.root, True, no_cache)
+            self.assertEqual((result['status'], result['setup_problem']), ('blocked', 'offline_cache'))
+            self.assertIn('not a Fix failure', result['next_action'])
+            self.assertIn('offer the recover preview', result['next_action'])
+            preview = G.recover(self.repo, self.issue, {}, root=self.root)
+            self.assertEqual(preview['delete_new_files'], ['test_new.py'])
+            G.recover(self.repo, self.issue, {}, preview['digest'], self.root)
+            self.calls.remove('fix')
+        state = G.Checkpoints(G.session(self.repo, self.issue, self.root)[0] / 'run', resume=True).load()
+        self.assertEqual(state.get('recoveries', 0), 0)
+        self.assertEqual(self.step('endtoend')['status'], 'complete')
+
+    def test_setup_and_scope_name_the_warm_up_for_an_offline_command(self):
+        data = {'requirements_text': 'R1 synthetic', 'test_commands': ['python3 -m unittest', 'cargo test --offline']}
+        self.assertEqual(G.setup(self.repo, data)['warm_up_first'], ['cargo test'])
+        self.assertNotIn('warm_up_first', G.setup(self.repo, {**data, 'test_commands': ['python3 -m unittest']}))
+        self.prepare(); self.step('endtoend')
+        data = {'edit_paths': ['source.py'], 'test_commands': ['python3 -m unittest'], 'artifact_paths': []}
+        self.assertNotIn('warm_up_first', G.scope(self.repo, self.issue, data, root=self.root))
+        data['test_commands'].append('cargo test --offline')
+        self.assertEqual(G.scope(self.repo, self.issue, data, root=self.root)['warm_up_first'], ['cargo test'])
 
     def test_recover_refuses_files_outside_scope_or_a_clean_run(self):
         self.prepare(); self.step('endtoend')

@@ -4253,6 +4253,75 @@
           "blob": "7d1ae5b4752a94b2da551ecec6bbbb62e0651d37"
         }
       }
+    },
+    {
+      "id": "03798e0a7f20f6fdbd72b3da6d991d066d3d4d07afd6de6b40f1ea283b153900",
+      "base_commit": "dc128504a1cef24521fb3fc254622f5c902a6fb7",
+      "date": "2026-12-27",
+      "version": "0.35.22",
+      "summary": "Stop a stage as a setup problem when an offline test command finds a dependency missing from the local cache, and name the warm-up command in init, setup and scope",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "c626248ea0b256e54d1d79ad8a20ad8b06a98e31"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "1bd1c9955661de78edaa8f25dd2896c88e1ffd0e"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "2488ea139cbb64e79906674ef28f3a17e4222fb3"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "92a489bfa8f88ec9a56bb94dfca7a76a93dd7e96"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "ac6fb8e68be753106ab9f57601125b8b8aa69c24"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "bd78e3bb44d82c0da55ee98e184de49b60e27190"
+        },
+        "scripts/init_repo.py": {
+          "mode": "100644",
+          "blob": "beee656e3b005d6fdd9db6a275a81d92077c6464"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "27b10545ea5ac56e454fd0a96b1c87c1bca99d12"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "6e0fb39f7f0450e15a529c2e2511dc43c6b21064"
+        },
+        "skills/bug-fixing/SKILL.md": {
+          "mode": "100644",
+          "blob": "2117cb4b2eb215173c95b25c978283dc166db7c4"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "3e6575a256b183198bfda65d16b00ff35d0c5554"
+        },
+        "tests/test_build_outputs.py": {
+          "mode": "100644",
+          "blob": "19065a256f21c567c262541b33c9022879f994d4"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "fa827150cc088e9b988a58c65ef8d1f6fb519e45"
+        },
+        "tests/test_repo_policy.py": {
+          "mode": "100644",
+          "blob": "0522063dc62d3e0d57e755429851dd6d266b7160"
+        },
+        "tests/test_workflow.py": {
+          "mode": "100644",
+          "blob": "f267af9d7961c2c2f0d91c44fcb9cebc08919b1e"
+        }
+      }
     }
   ]
 }

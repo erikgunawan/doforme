@@ -117,7 +117,18 @@ packages commit `.swiftpm/`), reporting it in `tracked_dirs_left_out`:
 
 Run the build once yourself before a workflow, so dependencies are already
 downloaded: `--offline` keeps Gradle from fetching during a stage, and
-`--no-daemon` avoids a background process outliving the stage. Android
+`--no-daemon` avoids a background process outliving the stage. Init's Gradle
+and Maven suggestions list `warm_up`, the same commands without the offline
+option, and the setup and scope previews list `warm_up_first` for every reviewed
+test command that keeps Gradle, Maven or Cargo offline. Run each once with network
+access; doforme never runs them. When a stage's latest run of a test command
+stops because a dependency is not in the local cache (Gradle "No cached version
+... available for offline mode", Maven "has not been downloaded from it before",
+Cargo "--offline was specified", Go "GOPROXY=off"), the run is blocked with
+`setup_problem: offline_cache` and a reason that names the warm-up command. Such
+a run is never red evidence, the stage's attempt is given back, and a `recover`
+of the files it left changed does not count toward the two recoveries; after the
+warm-up, run the stage again with `--retry`. Android
 instrumented tests (`connectedAndroidTest`) need a device or emulator; prefer
 JVM unit tests such as `./gradlew :library:testDebugUnitTest --offline --no-daemon`.
 

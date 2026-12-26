@@ -7,6 +7,16 @@ repositories. Antigravity CLI is labelled experimental until a full run passes
 there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
 and only the per-stage time limit is enforced. Phase 60 records the status.
 
+## An empty offline cache is setup, not a failed test — v0.35.22
+
+A test command that keeps Gradle, Maven, Cargo or Go offline and stops because a
+dependency is not in the local cache no longer counts as a failing test or as a
+failed Fix. The host stops the stage as a setup problem, names the command to run
+once with network access, and gives the attempt back. Init's suggestions and the
+setup and scope previews name that warm-up command before the first run. Before,
+Gradle's "BUILD FAILED" from a cache miss read as a red test, and the run failed
+although the code was never tested. Phase 64 records the change.
+
 ## Every planned check has a test command — v0.35.21
 
 Plan names, for each V check, the exact test command that runs it, and the host

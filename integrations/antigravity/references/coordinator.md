@@ -131,6 +131,12 @@ before Fix, the limits from `.doforme/repository.json` and the offers below.
   `needs_new_run`.
 - Fix stopped because it needs a file or command outside the scope: offer a wider
   scope card that keeps the approved ones. Fix's edits stay in the tree.
+- A run result with `setup_problem: offline_cache`: a test command found a
+  dependency missing from the local cache and ran no test. Say it is setup, not a
+  failed stage, and not counted; give the warm-up command from the reason for the
+  owner to run once with network access, then offer `recover` if files were left
+  changed (not counted) and run the stage again with `--retry`. When a setup or
+  scope preview lists `warm_up_first`, name those commands before the first run.
 - Fix or Test stopped with half-changed files, or Review stopped before a verdict:
   preview `recover --repo <target> --issue <selector> --data-json '{}'`, show the
   files it puts back and the limits, and confirm on the user's yes. In Antigravity

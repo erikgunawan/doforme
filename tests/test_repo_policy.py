@@ -163,6 +163,20 @@ class TestCommandTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 POLICY.config_checked(repo, {**issue, "test_runners": []})
 
+    def test_offline_warm_up_drops_only_the_offline_option(self):
+        cases = {
+            "./gradlew :lib:desktopTest --tests \"com.example.*\" --rerun --offline --no-daemon":
+                "./gradlew :lib:desktopTest --tests \"com.example.*\" --rerun --no-daemon",
+            "./mvnw -o test": "./mvnw test", "mvn --offline -q test": "mvn -q test",
+            "cargo test --offline": "cargo test",
+            "./gradlew test --rerun": None, "python3 -m pytest -o addopts=": None, "swift test": None,
+        }
+        for command, warm in cases.items():
+            with self.subTest(command=command):
+                self.assertEqual(POLICY.offline_warm_up(command), warm)
+        self.assertEqual(POLICY.warm_up_commands(["cargo test --offline", "cargo test --offline", "go test ./..."]),
+                         ["cargo test"])
+
     def test_config_uses_command_policy(self):
         with tempfile.TemporaryDirectory() as folder:
             config = {"issue_ref": "inline", "issue_text": "synthetic bug", "test_commands": ["env bash -c id"]}

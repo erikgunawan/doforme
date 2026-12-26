@@ -195,6 +195,9 @@ class BuildOutputProfileTests(Fixture):
         hint = {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}['gradle']
         self.assertEqual(hint['api_dumps'], ['lib/api/android/lib.api', 'lib/api/lib.klib.api'])
         self.assertEqual(hint['api_check'], './gradlew :lib:apiCheck --rerun --offline --no-daemon')
+        # Offline commands fail on an empty cache, so the hint names the online run that fills it first.
+        self.assertEqual(hint['warm_up'], ['./gradlew test --rerun --no-daemon', './gradlew :lib:apiCheck --rerun --no-daemon'])
+        self.assertIn('Run each warm_up command once with network access', hint['notes'][-1])
         self.assertEqual(hint['max_budget_usd'], 3.0)
         P.rerun_checked([hint['api_check']])
 

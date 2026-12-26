@@ -1762,3 +1762,50 @@ stale after the update anyway. No real model run has produced the table yet.
 Validation: the offline suite (484 tests, 7 new in `tests/test_workflow.py` and
 `tests/test_guided_workflow.py`), `check_plugin.py` and `update_docs.py --check`
 passed locally. No model run was made for this change.
+
+
+## Phase 64 — An empty offline cache is setup, not a failed test (2026-12-27)
+
+On Android runs the test commands were Gradle commands with `--offline`, as init
+suggests, so a stage never downloads. When a dependency was not yet in the local
+Gradle cache, Gradle stopped before running any test and printed `BUILD FAILED`.
+The evidence check matched `FAILED` as a test failure, so a cache miss could count
+as the red run before a fix, and a Fix whose every run missed the cache ended as
+a failed Fix with no word about the cache. Init suggested `--offline` and only the
+prose said to build once first.
+
+Changes:
+
+- `run_workflow.validation_evidence` marks a failed run whose output shows a cache
+  miss in offline mode (`OFFLINE_CACHE_MISS`: Gradle "No cached version ...
+  available for offline mode", Maven "in offline mode and the artifact ... has not
+  been downloaded" or "repository system is offline", Cargo "--offline was
+  specified", Go "GOPROXY=off") as `cache_miss` and as an environment error, so it
+  is never assertion evidence.
+- `offline_cache_problem` looks at Fix and Test traces right after the worker
+  returns, before the result's own status, and at the partial trace of a worker
+  that a limit or failure stopped. When an authorized command's latest run was a
+  cache miss, the pipeline records the stage as `blocked` with
+  `setup_problem: offline_cache` and a reason that names the same command without
+  its offline option (`repo_policy.offline_warm_up`), gives the stage's attempt
+  back, and keeps no `stopped_fix`, so `accept` is not offered. A later passing
+  run of the same command leaves an earlier cache miss alone.
+- Guided `run` returns `setup_problem` and a `next_action` that says to give the
+  owner the warm-up command, then `recover` when files were left changed and
+  `--retry`. `recover` after such a stop does not count toward its two per
+  session. The run summary carries `setup_problem`.
+- Init's Gradle and Maven suggestions list `warm_up` (the example and the
+  `apiCheck` command without the offline option) with a note, and the setup and
+  scope previews list `warm_up_first` for each reviewed command that keeps its
+  build tool offline. The guided skill, the Antigravity coordinator reference and
+  the fixing method say the same; the fixer reports such a run as blocked.
+
+Not covered: doforme never runs the warm-up command, which needs the network.
+Other cache-miss wordings, such as Flutter or Dart `pub` offline errors, or a
+Gradle wrapper that cannot download its distribution, still read as ordinary
+build failures. An Antigravity worker stopped before its trace was normalized
+keeps its earlier reason. No real model run has met the new stop yet.
+
+Validation: the offline suite (491 tests, 7 new in `tests/test_workflow.py`,
+`tests/test_guided_workflow.py` and `tests/test_repo_policy.py`), `check_plugin.py`
+and `update_docs.py --check` passed locally. No model run was made for this change.
