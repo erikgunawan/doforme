@@ -4322,6 +4322,35 @@
           "blob": "f267af9d7961c2c2f0d91c44fcb9cebc08919b1e"
         }
       }
+    },
+    {
+      "id": "f9a7b01d9ab248c2cf78751409a4367e74e099f1bbc4dc5b4a6aa4553e0e7581",
+      "base_commit": "9b4d95e8f9d7b2a49ce81f63678acddbd38dbcdb",
+      "date": "2026-12-27",
+      "version": "0.35.22",
+      "summary": "Check a branch push's documentation history from where the branch leaves master, so a branch that merged a newer master gets the same answer as its pull request; pushes to master still compare with the commit they replaced.",
+      "changes": {
+        ".github/scripts/docs_base.py": {
+          "mode": "100644",
+          "blob": "9203cd8641170fa8fb50de52f3b3746e4c6e6809"
+        },
+        ".github/workflows/documentation.yml": {
+          "mode": "100644",
+          "blob": "5e24be26ccfee2bc1cc25e04b6c42ee945ce457b"
+        },
+        "CONTRIBUTING.md": {
+          "mode": "100644",
+          "blob": "acac26b56b7a575ff78139457918f5a86231162f"
+        },
+        "tests/test_docs_base.py": {
+          "mode": "100644",
+          "blob": "f76f222e8e0a9b14ccb825d5e19e222966cb2670"
+        },
+        "tests/test_documentation.py": {
+          "mode": "100644",
+          "blob": "b76c3cd28da45d54d34874dc8ababcdb0e13b57d"
+        }
+      }
     }
   ]
 }

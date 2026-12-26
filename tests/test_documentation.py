@@ -12,6 +12,11 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 import update_docs as DOCS
 import install_doc_hooks as HOOKS
 
+import importlib.util
+_SPEC = importlib.util.spec_from_file_location('docs_base', ROOT / '.github' / 'scripts' / 'docs_base.py')
+BASE = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(BASE)
+
 
 class DocumentationTests(unittest.TestCase):
     def setUp(self):
@@ -188,6 +193,36 @@ class DocumentationTests(unittest.TestCase):
         self.git('commit', '-qm', 'simulate history tamper without hook')
         with self.assertRaisesRegex(ValueError, 'rewritten'):
             DOCS.verify_range(self.repo, base)
+
+    def test_branch_that_merged_newer_default_branch_is_checked_from_merge_base(self):
+        self.git('branch', '-M', 'master')
+        self.establish_history()
+        self.git('checkout', '-q', '-b', 'feature')
+        self.change('feature change\n')
+        feature_entry = self.sync()['entries'][-1]
+        self.git('commit', '-qm', 'feature with its history entry')
+        old_head = self.git('rev-parse', 'HEAD').strip()
+        self.git('checkout', '-q', 'master')
+        (self.repo / 'other.py').write_text('newer on master\n')
+        self.git('add', 'other.py')
+        master_data = self.sync()
+        self.git('commit', '-qm', 'newer master entry')
+        self.git('checkout', '-q', 'feature')
+        subprocess.run(['git', 'merge', '-q', '--no-commit', 'master'], cwd=self.repo, capture_output=True)
+        # Resolve as CONTRIBUTING asks: master's committed entries first, then the branch's.
+        merged = {**master_data, 'entries': master_data['entries'] + [feature_entry]}
+        for name, content in DOCS.rendered(self.repo, merged).items():
+            (self.repo / name).write_text(content)
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'merge master into feature')
+        self.git('update-ref', 'refs/remotes/origin/master', 'master')
+        DOCS.check(self.repo)
+        # The branch's previous head is no longer a prefix of the merged history.
+        with self.assertRaisesRegex(ValueError, 'rewritten'):
+            DOCS.verify_range(self.repo, old_head)
+        base = BASE.base(str(self.repo), 'push', 'refs/heads/feature', 'master', before=old_head)
+        self.assertEqual(base, self.git('rev-parse', 'master').strip())
+        DOCS.verify_range(self.repo, base)
 
     def test_missing_history_and_stale_generated_docs_fail(self):
         with self.assertRaisesRegex(ValueError, 'Missing history'):

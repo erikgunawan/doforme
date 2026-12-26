@@ -20,8 +20,17 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Check generated documentation and change coverage
         env:
-          DOCS_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          EVENT: ${{ github.event_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
+          # Pull requests compare with their base, pushes to the default branch with
+          # the commit they replaced, and pushes to other branches with where they
+          # leave the default branch, so an up-to-date branch gets its PR's answer.
+          DOCS_BASE=$(python3 -B .github/scripts/docs_base.py --event "$EVENT" --ref "$GITHUB_REF" \
+            --default-branch "$DEFAULT_BRANCH" --before "$BEFORE" --pr-base "$PR_BASE")
+          echo "History base: ${DOCS_BASE:-none}"
           if [ -n "$DOCS_BASE" ]; then
             python3 -B scripts/update_docs.py --check --base "$DOCS_BASE"
           else
