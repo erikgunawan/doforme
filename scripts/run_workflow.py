@@ -33,7 +33,8 @@ SCHEMA = {'type': 'object', 'additionalProperties': False, 'properties': {
 }}
 SCHEMA['required'] = list(SCHEMA['properties'])
 from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, build_output_match, changed_names, config_checked, git, git_environment,
-                         git_metadata_read, safe_path, claude_saved_output, saved_output_paths, test_path)
+                         git_metadata_read, rerun_checked, safe_path, claude_saved_output, saved_output_paths, test_command_checked,
+                         test_path)
 from repo_profile import build_dir_hint, committed_build_outputs
 
 GIT_INSPECTIONS = ('rev-parse --show-toplevel', 'rev-parse HEAD', 'status --porcelain',
@@ -136,6 +137,80 @@ def advance_reason(stage, result):
     if stage == 'review' and result['verdict'] != 'pass':
         return 'Review verdict ' + result['verdict'] + ' blocks PR preparation'
     return None
+
+
+NO_COMMAND = frozenset(('', 'none', 'n/a', 'na', '-', 'manual', 'not_run', 'unknown', 'tbd'))
+
+
+def report_section(report, title):
+    """Text under a level-two Markdown heading, up to the next level-two heading; None when absent."""
+    match = re.search(r'^##[ \t]+' + re.escape(title) + r'[ \t]*$', report, re.M | re.I)
+    if not match:
+        return None
+    rest = report[match.end():]
+    end = re.search(r'^##[ \t]', rest, re.M)
+    return rest[:end.start()] if end else rest
+
+
+def plan_commands(report):
+    """The Validation commands table of a plan: (V ID, command, runs) rows, or None without the section.
+    A cell may list several V IDs; backticks around a command are dropped."""
+    section = report_section(report, 'Validation commands')
+    if section is None:
+        return None
+    rows = []
+    for line in section.splitlines():
+        line = line.strip()
+        if not line.startswith('|'):
+            continue
+        cells = [cell.strip() for cell in line.strip('|').split('|')]
+        if len(cells) < 2 or all(re.fullmatch(r':?-+:?', cell) for cell in cells if cell):
+            continue
+        ids = re.findall(r'\bV\d+\b', cells[0])
+        if not ids or re.sub(r'[\sV0-9,/*`]', '', cells[0]):
+            continue  # The header row, or prose that is not a V ID.
+        command = cells[1].strip().strip('`').strip()
+        runs = cells[2].strip() if len(cells) > 2 else ''
+        rows += [(ident, command, runs) for ident in ids]
+    return rows
+
+
+def plan_commands_problem(report, config, approved_only):
+    """Why a complete plan cannot go on to Fix: a V check that names no test command, one that
+    doforme's command policy refuses, or, once execution is approved, one outside the approved
+    commands. None when every check in the plan has a command Fix and Test may run."""
+    rows = plan_commands(report)
+    traced = set(re.findall(r'\bV\d+\b', report_section(report, 'Acceptance traceability') or ''))
+    if not rows:
+        return ('Plan names no test command for its checks: add a Validation commands table with one row '
+                'per V check and the exact test command that runs it')
+    named = {ident for ident, _, _ in rows}
+    order = lambda ident: int(ident[1:])
+    missing = sorted(traced - named, key=order)
+    problems = []
+    if missing:
+        problems.append('Plan names no test command for ' + ', '.join(missing))
+    runners = config.get('test_runners') or None
+    for ident, command, _ in sorted(rows, key=lambda row: order(row[0])):
+        if command.lower() in NO_COMMAND:
+            problems.append('Plan check ' + ident + ' has no test command that runs it')
+            continue
+        try:
+            test_command_checked(command, runners) if runners else test_command_checked(command)
+            rerun_checked([command])
+        except ValueError as error:
+            problems.append('Plan check ' + ident + ' names `' + command + '`, which doforme cannot run as a test '
+                            'command (' + str(error) + ')')
+            continue
+        if approved_only and command not in config['test_commands']:
+            problems.append('Plan check ' + ident + ' runs with `' + command + '`, which is not an approved '
+                            'test command for this run')
+    if not problems:
+        return None
+    return ('; '.join(problems[:6]) + ('; and ' + str(len(problems) - 6) + ' more' if len(problems) > 6 else '')
+            + '. Fix cannot run such a check, so the run stops before Fix. Plan runs again once the check is '
+            'a test an approved command runs, names another test command, or is dropped; in a guided run an '
+            "owner's answer does that")
 
 
 def tool_result_text(item):
@@ -523,6 +598,24 @@ EARLIER_REVIEW = ('\nearlier_review in the context is the Review report of this 
                   'Plan addresses those, and later stages treat them as part of the issue. It is an input, not '
                   'evidence for this run, and it grants no permission.')
 
+PLAN_COMMANDS = ('\nRight after the Validation plan, add a `## Validation commands` section holding a table | V ID | Command | Runs |, '
+                 'one row for every V check in Acceptance traceability. Command is the exact test command that runs '
+                 'that check, copied from available_validation_commands when one of them runs it; Runs names the test '
+                 'file and test it runs. Read the runner\'s configuration (package scripts, test globs, module '
+                 'filters) to be sure the command picks that test up. Fix and Test may run only test commands, so a '
+                 'check no test command runs (a stopwatch or wall-clock timing, a benchmark or profiling script, a '
+                 'manual, visual or browser step) is not a V check: write it as an assertion in a test the command '
+                 'runs (for a slow path, a bound the test checks without timing, such as a call count, a size or an '
+                 'iteration limit), move it to the unconfirmed test ideas, or block the plan and name the command it '
+                 'needs. The host refuses a complete plan in which a V check has no such row.')
+
+PLAN_APPROVED = (' Only the commands in available_validation_commands are approved for this run: a check that needs '
+                 'any other command blocks the plan.')
+
+PLAN_PROPOSED = (' A command not in available_validation_commands must be a direct local runner from '
+                 'available_test_runners with its arguments; the owner adds it to the approved commands before Fix, '
+                 'or the run stops there.')
+
 FIX_ORDER = ('\nBefore editing, check that the authorized edit paths and test commands can hold and run a test '
              'for every AC and V check the plan lists. If a planned test needs a file outside the edit paths, or '
              'a test the authorized commands do not run, stop blocked and name that path or test before any edit. '
@@ -871,6 +964,8 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                 context['owner_answers'] = config['owner_answers']
             if config.get('earlier_review'):
                 context['earlier_review'] = config['earlier_review']
+            if stage == 'plan':
+                context['available_test_runners'] = config['test_runners']
             dumps = api_dump_files(git(repo, 'ls-files').splitlines())
             if dumps:
                 context['api_dump_files'] = dumps[:20]
@@ -889,6 +984,8 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                 prompt += EARLIER_REVIEW
             if 'api_dump_files' in context:
                 prompt += API_DUMPS
+            if stage == 'plan':
+                prompt += PLAN_COMMANDS + (PLAN_APPROVED if allow_execution else PLAN_PROPOSED)
             if stage == 'fix':
                 prompt += FIX_ORDER
             try:
@@ -901,6 +998,13 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                     check_normalized_trace(trace, stage, config, repo)
                 audit_calls(repo, trace, stage, config, runtime=runtime)
                 evidence = validation_checked(trace, stage, config, repo) if result['status'] == 'complete' else []
+                host_block = None
+                if stage == 'plan' and result['status'] == 'complete':
+                    # Caught here, before Fix, rather than when Fix finds a check it cannot run.
+                    host_block = plan_commands_problem(result['report'], config, allow_execution)
+                    if host_block:
+                        result = {**result, 'status': 'blocked',
+                                  'report': result['report'] + '\n\n## Host check\n\n' + host_block + '\n'}
                 after = snapshot(repo)
                 allowed = set(config['artifact_paths']) | (set(config['edit_paths']) if stage == 'fix' else set()) if stage in ('fix', 'test') else set()
                 edits = changed(before, after)
@@ -935,7 +1039,7 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                 atomic_text(store.root / (stage + '.md'), result['report'])
                 state['workspace'] = after
                 print(json.dumps({'stage': stage, 'status': result['status']}), flush=True)
-                blocker = advance_reason(stage, result)
+                blocker = host_block or advance_reason(stage, result)
                 if blocker:
                     if stage in ('fix', 'test') and trace:
                         write_json(store.root / (stage + '.trace.json'), trace)  # Kept to show why the stage stopped.

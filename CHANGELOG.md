@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-26 — v0.35.21
+
+Plan names the exact test command for every V check; the host stops the run right after Plan when a check has no command Fix and Test may run, and guided scope keeps every command the plan names
+
+Change ID: `de1e9ed50114`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `scripts/guided_workflow.py`, `scripts/run_workflow.py`, `skills/bug-planning/SKILL.md`, `skills/bug-planning/references/plan-template.md`, `skills/guided-workflow/SKILL.md`, `tests/fixtures/pagination/PLAN.md`, `tests/test_business_acceptance.py`, `tests/test_guided_workflow.py`, `tests/test_publish_pr.py`, `tests/test_workflow.py`.
+
 ## 2026-12-24 — v0.35.20
 
 Let workers read and search their own command output that Claude Code left in its temp folder, judge evidence from it, keep test commands in the foreground until the stage time limit, and stop counting a command moved to the background as a run

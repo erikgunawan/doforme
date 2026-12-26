@@ -15,6 +15,12 @@ WF = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(WF)
 
 
+# A plan names the test command for each of its checks; the host refuses one that does not.
+PLAN_REPORT = ("synthetic stage output\n\n## Acceptance traceability\n\n| AC1 | E1 | P1 | V1 |\n\n"
+               "## Validation commands\n\n| V ID | Command | Runs |\n| --- | --- | --- |\n"
+               "| V1 | `python3 -m unittest` | synthetic regression test |\n")
+
+
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
         silence = contextlib.redirect_stdout(io.StringIO())
@@ -48,7 +54,7 @@ class WorkflowTests(unittest.TestCase):
                 "requirements_status": "verified_for_scope",
                 "technical_validation": "passed_scoped" if stage in ("fix", "test") else "not_run",
                 "business_acceptance": "not_evaluated", "resolution_status": "not_established",
-                "revision": WF.git(repo, "rev-parse", "HEAD"), "report": "synthetic stage output"}, trace
+                "revision": WF.git(repo, "rev-parse", "HEAD"), "report": PLAN_REPORT if stage == "plan" else "synthetic stage output"}, trace
 
     def run_pipeline(self, executor=None, **flags):
         return WF.pipeline(self.repo, self.config, self.base / "output", executor=executor or self.executor, **flags)
@@ -138,6 +144,84 @@ class WorkflowTests(unittest.TestCase):
         result = self.run_pipeline(executor)
         self.assertEqual(self.calls, ["analyze"])
         self.assertEqual(result["status"], "blocked")
+
+    def plan_executor(self, report):
+        def executor(*args):
+            result, rows = self.executor(*args)
+            if args[0] == "plan":
+                result["report"] = report
+            return result, rows
+        return executor
+
+    def test_a_plan_check_no_test_command_runs_stops_before_fix(self):
+        report = PLAN_REPORT.replace("| AC1 | E1 | P1 | V1 |", "| AC1 | E1 | P1 | V1, V2 |") + "| V2 | none | wall-clock timing of a large input |\n"
+        result = self.run_pipeline(self.plan_executor(report), allow_fix=True, allow_execution=True)
+        self.assertEqual(self.calls, ["analyze", "plan"])
+        self.assertEqual((result["status"], result["stopped_stage"]), ("blocked", "plan"))
+        self.assertIn("Plan check V2 has no test command that runs it", result["reason"])
+        self.assertIn("before Fix", result["reason"])
+        self.assertEqual(result["results"]["plan"]["status"], "blocked")
+        saved = (self.base / "output" / "plan.md").read_text()
+        self.assertIn("## Host check", saved)
+        self.assertIn("V2", saved.split("## Host check")[1])
+        # A rerun reads the stored blocked plan and still does not reach Fix.
+        again = self.run_pipeline(self.plan_executor(report), allow_fix=True, allow_execution=True, resume=True)
+        self.assertEqual(again["status"], "blocked")
+        self.assertNotIn("fix", self.calls)
+
+    def test_a_traced_check_without_a_command_row_or_without_the_table_is_refused(self):
+        missing_row = PLAN_REPORT.replace("| AC1 | E1 | P1 | V1 |", "| AC1 | E1 | P1 | V1 |\n| AC2 | E1 | P1 | V3 |")
+        result = self.run_pipeline(self.plan_executor(missing_row), allow_fix=True, allow_execution=True)
+        self.assertIn("Plan names no test command for V3", result["reason"])
+        self.calls.clear()
+        result = WF.pipeline(self.repo, self.config, self.base / "output-2", executor=self.plan_executor("synthetic plan without its table"))
+        self.assertEqual((result["status"], result["stopped_stage"]), ("blocked", "plan"))
+        self.assertIn("add a Validation commands table", result["reason"])
+
+    def test_a_plan_command_must_be_approved_once_execution_is_and_runnable_before(self):
+        other = PLAN_REPORT.replace("`python3 -m unittest`", "`python3 -m pytest tests/test_speed.py`")
+        # Read-only Plan: a direct local runner the owner can still approve before Fix.
+        result = WF.pipeline(self.repo, self.config, self.base / "read-only", executor=self.plan_executor(other))
+        self.assertEqual(result["results"]["plan"]["status"], "complete")
+        self.assertEqual(result["stopped_stage"], "fix")
+        # Approved from the start: only the approved commands may run, so the plan stops.
+        result = WF.pipeline(self.repo, self.config, self.base / "approved", executor=self.plan_executor(other),
+                             allow_fix=True, allow_execution=True)
+        self.assertEqual((result["status"], result["stopped_stage"]), ("blocked", "plan"))
+        self.assertIn("python3 -m pytest tests/test_speed.py`, which is not an approved test command", result["reason"])
+        # A script or a shell wrapper is not a test command at all.
+        script = PLAN_REPORT.replace("`python3 -m unittest`", "`bash scripts/benchmark.sh`")
+        result = WF.pipeline(self.repo, self.config, self.base / "script", executor=self.plan_executor(script))
+        self.assertIn("names `bash scripts/benchmark.sh`, which doforme cannot run as a test command", result["reason"])
+
+    def test_plan_commands_table_is_read_row_by_row(self):
+        report = ("## Acceptance traceability\n\n| AC1 | E1 | P1 | V1 |\n\n## Validation plan\n\n| V1 / check | AC1 |\n\n"
+                  "## Validation commands\n\n| V ID | Command | Runs |\n|:---|---|---|\n"
+                  "| **V1**, V2 | `node --test test/unit/Lexer.test.js` | table rows test |\n"
+                  "| V3 | ./gradlew :lib:test --tests \"a.B\" | B |\n\n## Risks and rollback\n\n| V9 | x | y |\n")
+        self.assertEqual(WF.plan_commands(report), [("V1", "node --test test/unit/Lexer.test.js", "table rows test"),
+                                                    ("V2", "node --test test/unit/Lexer.test.js", "table rows test"),
+                                                    ("V3", './gradlew :lib:test --tests "a.B"', "B")])
+        self.assertIsNone(WF.plan_commands("## Validation plan\n\nno table"))
+        runners = {"test_commands": [], "test_runners": ["node --test", "./gradlew"]}
+        self.assertIn("V3 names", WF.plan_commands_problem(report, runners, False))
+        self.assertIn("--rerun", WF.plan_commands_problem(report, runners, False))
+        fixed = report.replace('"a.B" |', '"a.B" --rerun |')
+        self.assertIsNone(WF.plan_commands_problem(fixed, runners, False))
+
+    def test_plan_prompt_asks_for_a_command_per_check(self):
+        prompts = {}
+        def executor(stage, repo, prompt, config):
+            prompts.setdefault(stage, []).append(prompt)
+            return self.executor(stage, repo, prompt, config)
+        WF.pipeline(self.repo, self.config, self.base / "read-only", executor=executor)
+        self.assertIn("## Validation commands", prompts["plan"][0])
+        self.assertIn("available_test_runners", prompts["plan"][0])
+        self.assertIn("the owner adds it to the approved commands before Fix", prompts["plan"][0])
+        self.assertNotIn("## Validation commands", prompts["analyze"][0])
+        WF.pipeline(self.repo, self.config, self.base / "approved", executor=executor, allow_fix=True, allow_execution=True)
+        self.assertIn("Only the commands in available_validation_commands are approved", prompts["plan"][1])
+        self.assertNotIn("available_test_runners", prompts["fix"][0])
 
     def test_changes_requested_never_reaches_pr(self):
         def executor(*args):

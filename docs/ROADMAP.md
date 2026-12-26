@@ -7,6 +7,16 @@ repositories. Antigravity CLI is labelled experimental until a full run passes
 there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
 and only the per-stage time limit is enforced. Phase 60 records the status.
 
+## Every planned check has a test command — v0.35.21
+
+Plan names, for each V check, the exact test command that runs it, and the host
+stops the run right after Plan when a check has none, names one doforme cannot run
+as a test command, or, in a run approved before Plan, names one outside the
+approved commands. Scope keeps every command the plan names. Before, Plan could
+list a check that no approved command runs, such as a wall-clock timing check,
+and the run only learned it when Fix stopped before its first edit. Phase 63
+records the change.
+
 ## Slow and long test runs stay readable — v0.35.20
 
 A worker may read and search its own command output that Claude Code left in its

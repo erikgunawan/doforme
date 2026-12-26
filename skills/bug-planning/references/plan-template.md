@@ -96,6 +96,19 @@ Blocked plan: `none — prerequisites not satisfied`.
 - Consistency check: <P acceptance and V outcomes agree; controls distinguished
   from expected failing regressions; no executed outcome claimed>
 
+## Validation commands
+
+| V ID | Command | Runs |
+| --- | --- | --- |
+| V1 | <exact test command, copied from available_validation_commands when one runs it> | <test file and test name> |
+
+One row for every V check in Acceptance traceability; the host stops the run
+before Fix when a check has no row or no test command can run it. A check no test
+command runs (wall-clock timing, a benchmark or profiling script, a manual, visual
+or browser step) is not a V check: make it an assertion in a test the command
+runs, move it to unconfirmed test ideas, or block the plan and name the command
+it needs. A blocked plan with no V checks may leave this table empty.
+
 ## Risks and rollback
 
 - risks: <scope/compatibility risks and mitigations>

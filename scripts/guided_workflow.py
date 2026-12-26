@@ -13,8 +13,8 @@ import plugin_version
 from repo_policy import (DEFAULT_TEST_RUNNERS, EARLIER_REVIEW_LIMIT, SAFE_GIT_PREFIX, api_dump_files, base_facts, build_outputs_checked, changed_names, config_checked,
                          git, git_environment, rerun_checked, safe_path, test_command_checked, unrun_test_files)
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
-from run_workflow import (PLUGIN, ORDER, LIMIT_NAMES, accepted_fix_result, compact, pipeline, policy_digest, snapshot,
-                          status_checkpoint, checkpoint_results_checked, advance_reason, stopped_fix_checked)
+from run_workflow import (PLUGIN, ORDER, LIMIT_NAMES, accepted_fix_result, compact, pipeline, plan_commands, policy_digest,
+                          snapshot, status_checkpoint, checkpoint_results_checked, advance_reason, stopped_fix_checked)
 from workflow_state import Checkpoints, atomic_text, digest, write_json
 
 
@@ -595,11 +595,22 @@ def scope(repo, issue, data, confirm=None, root=None):
         raise ValueError('No test command runs ' + ', '.join(unrun) + '. Add a test command to this scope '
                          'that runs it, for example the same Gradle command with --tests for its package, '
                          'and keep --rerun. Scope takes extra test commands; no new session is needed')
+    planned = {}
+    for ident, command, _ in plan_commands(state['results']['plan']['report']) or []:
+        planned.setdefault(command, []).append(ident)
+    absent = [command for command in planned if command not in config['test_commands']]
+    if absent:
+        raise ValueError('The plan runs ' + '; '.join(', '.join(planned[c]) + ' with ' + c for c in absent[:3])
+                         + ', and this scope does not list ' + ('that command' if len(absent) == 1 else 'those commands')
+                         + '. Add ' + ('it' if len(absent) == 1 else 'them') + ' to test_commands, so Fix and Test can run '
+                         'every planned check, or record an answer that changes the plan before scope')
     proposal = {'action': 'scope', 'config': config, 'repository': str(repo),
                 'checkpoint_digest': digest(state), 'workspace_digest': digest(snapshot(repo)),
                 'plan_digest': state['artifact_index']['plan']['digest'],
                 'session_digest': saved['digest'], 'execution': 'not_run',
                 'authorization': 'Fix and independent Test for these exact paths/commands only'}
+    if planned:
+        proposal['planned_checks'] = planned
     dumps = api_dump_files(git(repo, 'ls-files').splitlines())
     if dumps and not set(dumps) & set(config['edit_paths']):
         proposal['notes'] = ['This repository keeps public API dumps (' + ', '.join(dumps[:3])
@@ -983,6 +994,13 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
                                      'tests passed. Offer the accept preview, which keeps its edits and lets Test, '
                                      'Review and the PR draft run next, beside recover, which puts the files back '
                                      'and runs Fix again')
+    if (result['status'] == 'blocked' and result.get('stopped_stage') == 'plan'
+            and '## Host check' in result['results'].get('plan', {}).get('report', '')):
+        answer['next_action'] = ('The host stopped the plan before Fix because a planned check has no test command '
+                                 'Fix and Test may run; the reason names it. Show that check and ask the owner '
+                                 'once: which test command runs it, or whether to drop it or check it another way. '
+                                 'Record the reply with answer; Plan runs again in this session'
+                                 + (', and a new command goes on the scope card' if not result['grants']['allow_execution'] else ''))
     if result['results'].get('review', {}).get('status') == 'complete' and not review_asked_for_changes(result):
         # A passing Review can still leave advisory findings or a suggested command that did not run.
         answer['follow_up'] = ('If review.md lists findings left open or a command that did not run, offer a '

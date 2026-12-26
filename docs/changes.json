@@ -4159,6 +4159,75 @@
           "blob": "a1057c028d3241dbd94c0c3620c56b607ae68f37"
         }
       }
+    },
+    {
+      "id": "de1e9ed501143ad5ad48bfadf8bb5c3afd60309853913b515dbc164f46f8dc0f",
+      "base_commit": "6a61a57abad818b30ef414ff2116549a947977af",
+      "date": "2026-12-26",
+      "version": "0.35.21",
+      "summary": "Plan names the exact test command for every V check; the host stops the run right after Plan when a check has no command Fix and Test may run, and guided scope keeps every command the plan names",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "4aba8f6a22ac21a0650670ea79e212c1b5caa94c"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "307b327900a79be2b468f456db79e84c3403883b"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "c775d1a75d90354bd3de4f0c5dec9ad521411043"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "89f2e5bfa3d7163622bad6a3fb2617a3efe709b8"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "01d6b082f93b8f62ed53ae7b1aea075c7dc6d8a5"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "69b0a35e2b8c536e0494864c5098a7c19cb9bd1d"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "fc829428a3ad831e320347bba2951ad7a2a25276"
+        },
+        "skills/bug-planning/SKILL.md": {
+          "mode": "100644",
+          "blob": "31930d48f04c1c44519b964ab0e236e7c80669df"
+        },
+        "skills/bug-planning/references/plan-template.md": {
+          "mode": "100644",
+          "blob": "70f9c1de2a30cbac38c5ccf558f2e12beebeab75"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "4aec31e72d4ac3ed803bc7204bd1538bff1dded6"
+        },
+        "tests/fixtures/pagination/PLAN.md": {
+          "mode": "100644",
+          "blob": "36f367e774accd2d0745b0921d9b31501b80d052"
+        },
+        "tests/test_business_acceptance.py": {
+          "mode": "100644",
+          "blob": "3990a999be07f6128b9ec1b6e103357b9453d27f"
+        },
+        "tests/test_guided_workflow.py": {
+          "mode": "100644",
+          "blob": "764f1a856cc022f69fce18aad28c055d0bb91a15"
+        },
+        "tests/test_publish_pr.py": {
+          "mode": "100644",
+          "blob": "3035a1558bcb84124f035fd43bb978a8af44f37b"
+        },
+        "tests/test_workflow.py": {
+          "mode": "100644",
+          "blob": "a3868ad418d6d1459c4434043b0b9052c451f439"
+        }
+      }
     }
   ]
 }
