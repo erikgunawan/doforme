@@ -84,6 +84,13 @@ differs. Renames are recorded as delete/add. For multiple commits, squashes, or
 merges, coverage checks net base → head changes; it does not prove every intermediate
 commit had perfect documentation.
 
+The base depends on the event (`.github/scripts/docs_base.py`): a pull request
+is checked against its base, a push to the default branch against the commit it
+replaced, and a push to any other branch against where it leaves the default
+branch. So once a branch has merged the newest default branch, its push check
+gives the same answer as its pull request check, even though the default
+branch's newer entries now come before the branch's own entry.
+
 ```bash
 python3 -B scripts/update_docs.py --check --base origin/master
 ```

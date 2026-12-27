@@ -11,6 +11,14 @@ English summary translations affect presentation only; original history records 
 
 ## 2026-12-27 — v0.35.22
 
+Check a branch push's documentation history from where the branch leaves master, so a branch that merged a newer master gets the same answer as its pull request; pushes to master still compare with the commit they replaced.
+
+Change ID: `f9a7b01d9ab2`.
+
+Files: `.github/scripts/docs_base.py`, `.github/workflows/documentation.yml`, `CONTRIBUTING.md`, `tests/test_docs_base.py`, `tests/test_documentation.py`.
+
+## 2026-12-27 — v0.35.22
+
 Stop a stage as a setup problem when an offline test command finds a dependency missing from the local cache, and name the warm-up command in init, setup and scope
 
 Change ID: `03798e0a7f20`.
