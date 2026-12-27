@@ -4351,6 +4351,47 @@
           "blob": "b76c3cd28da45d54d34874dc8ababcdb0e13b57d"
         }
       }
+    },
+    {
+      "id": "871b0a5554bf3c8f264da9b086097ff9e5bea84cd4749952d08c5ea3c8543546",
+      "base_commit": "a05b2d6ea13ee4b231a276170ed7b9fa50488f6e",
+      "date": "2026-12-27",
+      "version": "0.35.23",
+      "summary": "Let tracked symlinks that point inside the repository, such as AGENTS.md to CLAUDE.md, pass the stage snapshot and PR publication; untracked, absolute, escaping and .git or credential links still stop a run",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "7cef1ecd6ea9801cca9e2fb27ffc71f1f78856c2"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "2cf8f1f137e1283f0caee179e08a738aada4a8f4"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "de1995bb1b007fd31f994a700c9488df9ca5cdcc"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "4b0f5f55794f7df6d5bf04b37cd9a08ebfe9ee66"
+        },
+        "scripts/doctor.py": {
+          "mode": "100644",
+          "blob": "712f38ea218c353db509ef84e1fa08da8b3a7e87"
+        },
+        "scripts/publish_pr.py": {
+          "mode": "100644",
+          "blob": "cb665a686cf6d71ad2a2256b4b491d3c248543dc"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "0aa126f24e5d83d3bb6855b3e78ba5c4b95ec2f6"
+        },
+        "tests/test_symlinks.py": {
+          "mode": "100644",
+          "blob": "193b4644eb65a8b3cafa4b69c571c6bf753c91c2"
+        }
+      }
     }
   ]
 }

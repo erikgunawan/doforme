@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-27 — v0.35.23
+
+Let tracked symlinks that point inside the repository, such as AGENTS.md to CLAUDE.md, pass the stage snapshot and PR publication; untracked, absolute, escaping and .git or credential links still stop a run
+
+Change ID: `871b0a5554bf`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/doctor.py`, `scripts/publish_pr.py`, `scripts/run_workflow.py`, `tests/test_symlinks.py`.
+
 ## 2026-12-27 — v0.35.22
 
 Check a branch push's documentation history from where the branch leaves master, so a branch that merged a newer master gets the same answer as its pull request; pushes to master still compare with the commit they replaced.

@@ -78,7 +78,7 @@ def diagnose(repo, issue_path, profile_path=None, output=None):
 
         inspect('clean_worktree', clean)
         inspect('bounded_checkout', lambda: {'regular_files': len(snapshot(repo)),
-                                           'limits': '20000 files / 100 MB; no symlinks or special files'})
+                                           'limits': '20000 files / 100 MB; no special files, and symlinks only when tracked and pointing inside the repository'})
         effective = inspect('configuration', lambda: config_checked(repo, load(repo, issue_path, profile_path)))
         # Return check summaries, not duplicated issue text or configuration content.
         if effective is not None:

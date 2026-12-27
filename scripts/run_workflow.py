@@ -3,7 +3,7 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import shlex
 import signal
@@ -32,9 +32,9 @@ SCHEMA = {'type': 'object', 'additionalProperties': False, 'properties': {
     'report': {'type': 'string', 'minLength': 1},
 }}
 SCHEMA['required'] = list(SCHEMA['properties'])
-from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, build_output_match, changed_names, config_checked, git, git_environment,
-                         git_metadata_read, offline_warm_up, rerun_checked, safe_path, claude_saved_output, saved_output_paths, test_command_checked,
-                         test_path)
+from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, build_output_match, changed_names, config_checked, folded_name, git, git_environment,
+                         git_metadata_read, offline_warm_up, rerun_checked, safe_path, claude_saved_output, saved_output_paths, secret_part,
+                         test_command_checked, test_path)
 from repo_profile import build_dir_hint, committed_build_outputs
 
 GIT_INSPECTIONS = ('rev-parse --show-toplevel', 'rev-parse HEAD', 'status --porcelain',
@@ -48,22 +48,81 @@ def permitted_bash_calls(stage, config):
     return commands
 
 
+def tracked_symlinks(repo):
+    """Paths the Git index records as symlinks (mode 120000); empty outside a Git checkout."""
+    try:
+        listing = git(repo, 'ls-files', '-s', '-z')
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    result = set()
+    for entry in listing.split('\0'):
+        metadata, _, path = entry.partition('\t')
+        if path and metadata.split(' ', 1)[0] == '120000':
+            result.add(path)
+    return result
+
+
+def symlink_checked(repo, path, relative):
+    """The target of a tracked symlink that stays inside the repository, or why it is refused.
+
+    The link itself is recorded, never followed: what it points at is scanned at its own
+    path. So the target must be a relative path that stays in the repository, also after
+    every link on the way is resolved, and must not reach Git metadata, whose changes the
+    snapshot cannot see, or a credential name."""
+    target = os.readlink(path)
+    shown = relative + ' -> ' + target
+    if not target or '\0' in target or os.path.isabs(target) or PureWindowsPath(target).anchor:
+        raise ValueError('Symlink in target points to an absolute path: ' + shown +
+                         '; only a relative link that stays inside the repository is allowed')
+    root = os.path.realpath(repo)
+    lexical = os.path.normpath(os.path.join(os.path.dirname(relative), target))
+    resolved = os.path.realpath(path)
+    if (lexical == '..' or lexical.startswith('..' + os.sep) or os.path.isabs(lexical)
+            or os.path.commonpath([root, resolved]) != root):
+        raise ValueError('Symlink in target points outside the repository: ' + shown)
+    if resolved == root:
+        raise ValueError('Symlink in target points at the repository root: ' + shown)
+    parts = [*Path(lexical).parts, *Path(os.path.relpath(resolved, root)).parts]
+    if any(folded_name(part) == '.git' or secret_part(part) for part in parts):
+        raise ValueError('Symlink in target points at Git metadata or a credential: ' + shown)
+    return target
+
+
 def snapshot(repo):
-    """Bounded full file scan, excluding Git metadata and committed build output folders; fail on symlinks."""
+    """Bounded full file scan, excluding Git metadata and committed build output folders.
+
+    A symlink is allowed only when Git tracks it and it points inside the repository; it is
+    recorded by its target, not followed. Any other symlink stops the scan."""
     result = {}
     total = 0
     sizes = {}
     repo = Path(repo)
     outputs = committed_build_outputs(repo)
     tracked = git(repo, 'ls-files', '-z').split('\0') if outputs else []
+    links = None
     for directory, folders, files in os.walk(repo, followlinks=False):
         folders[:] = sorted(x for x in folders if x != '.git')
         for name in [*folders, *files]:
-            if (Path(directory) / name).is_symlink():
-                relative = (Path(directory) / name).relative_to(repo).as_posix()
+            path = Path(directory) / name
+            if not path.is_symlink():
+                continue
+            relative = path.relative_to(repo).as_posix()
+            if links is None:
+                links = tracked_symlinks(repo)
+            if relative not in links:
                 raise ValueError('Symlink in target: ' + relative +
                                  (build_dir_hint(repo, relative, outputs) or
                                   '; use an isolated regular-file checkout'))
+            raw = os.fsencode(symlink_checked(repo, path, relative))
+            if len(result) >= 20000:
+                raise ValueError(size_message(repo, [*result, relative], sizes, outputs))
+            result[str(path.relative_to(repo))] = {
+                'sha256': hashlib.sha256(raw).hexdigest(),
+                'git_blob_sha1': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest(),
+                'mode': 0, 'symlink': True}
+        # A recorded link to a folder is not walked; the folder it names is scanned where it is.
+        folders[:] = [x for x in folders if not (Path(directory) / x).is_symlink()]
+        files = [x for x in files if not (Path(directory) / x).is_symlink()]
         kept = []
         for name in folders:
             relative = (Path(directory) / name).relative_to(repo).as_posix()

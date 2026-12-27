@@ -42,6 +42,10 @@ def text_input(path, maximum):
     return text
 
 
+# Regular files, executables and the tracked symlinks the snapshot records.
+BLOB_MODES = ('100644', '100755', '120000')
+
+
 def remote_tree(client, repository, sha):
     data = client.request('GET', f'repos/{repository}/git/trees/{sha}?recursive=1')
     if not isinstance(data, dict) or data.get('truncated') is not False or not isinstance(data.get('tree'), list):
@@ -53,8 +57,8 @@ def remote_tree(client, repository, sha):
         if entry.get('type') == 'tree':
             continue
         path = entry.get('path')
-        if not isinstance(path, str) or path in result or entry.get('type') != 'blob' or entry.get('mode') not in ('100644', '100755'):
-            raise ValueError('Remote tree requires unique regular-file paths')
+        if not isinstance(path, str) or path in result or entry.get('type') != 'blob' or entry.get('mode') not in BLOB_MODES:
+            raise ValueError('Remote tree requires unique regular-file or symlink paths')
         if not re.fullmatch(r'[0-9a-f]{40}', entry.get('sha', '')):
             raise ValueError('Unsupported remote blob identity')
         result[path] = {'sha': entry['sha'], 'mode': entry['mode']}
@@ -71,7 +75,9 @@ def branch_name(repo, value):
 
 
 def tested_workspace(state):
-    return {path: {'sha': info['git_blob_sha1'], 'mode': '100755' if info['mode'] & 0o111 else '100644'}
+    # A tracked symlink is a blob of its target with mode 120000, as Git and GitHub record it.
+    return {path: {'sha': info['git_blob_sha1'],
+                   'mode': '120000' if info.get('symlink') else '100755' if info['mode'] & 0o111 else '100644'}
             for path, info in state['workspace'].items()}
 
 
@@ -99,8 +105,8 @@ def workflow_handoff(repo, workflow):
                 continue
             metadata, path = line.split('\t', 1)
             mode, kind, sha = metadata.split()
-            if kind != 'blob' or mode not in ('100644', '100755'):
-                raise ValueError('Committed handoff requires regular file blobs')
+            if kind != 'blob' or mode not in BLOB_MODES:
+                raise ValueError('Committed handoff requires regular file or symlink blobs')
             tree[path] = {'sha': sha, 'mode': mode}
         if tree != tested_workspace(state):
             raise ValueError('Committed tree differs from the exact tested content')

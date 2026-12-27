@@ -97,6 +97,18 @@ uncommitted profile is still checked. When a symlink or too many files stop a
 run, the message names the path or the largest folders, and says when the path
 sits in a build folder that the committed profile does not list.
 
+A symlink that Git tracks, such as `AGENTS.md` pointing to `CLAUDE.md` or a
+`docs` link to a shared folder, does not stop a run when its target is a relative
+path that stays inside the repository. doforme records the link by its target
+and never follows it: the file or folder it points to is compared at its own
+path, so a stage that edits `CLAUDE.md` through `AGENTS.md` shows as a change to
+`CLAUDE.md`, and a stage that changes where a link points is a change outside the
+edit scope. Name the real file, not the link, in `edit_paths`. A run still stops
+on a symlink that Git does not track (or tracks as a regular file), an absolute
+target, a target outside the repository (also through another link), a link to
+the repository root, and a link into `.git` or to a credential name such as
+`.env`; the message names the link and its target.
+
 The setup preview fills in what you left out for the build tool a reviewed test
 command uses, and lists it under `from_build_suggestions`: the runner (for
 example `swift test`), its build folders, and for builds that compile a
@@ -384,7 +396,8 @@ one call; runs may stop earlier and incur model costs.
 
 Private output stores effective input, checkpoints, report history, and validation
 evidence. Do not include unnecessary credentials or personal data. Targets are
-currently limited to 20,000 files/100 MB; symlinks/special files are rejected.
+currently limited to 20,000 files/100 MB; special files are rejected, and so are
+symlinks other than the tracked ones described under the repository profile.
 Normal permissions and post-call audit are not an OS sandbox.
 
 ## Status, resume, and blocked results
