@@ -33,7 +33,7 @@ SCHEMA = {'type': 'object', 'additionalProperties': False, 'properties': {
 }}
 SCHEMA['required'] = list(SCHEMA['properties'])
 from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, build_output_match, changed_names, config_checked, folded_name, git, git_environment,
-                         git_metadata_read, offline_warm_up, rerun_checked, safe_path, claude_saved_output, saved_output_paths, secret_part,
+                         git_metadata_read, offline_warm_up, repository_read_refused, rerun_checked, safe_path, claude_saved_output, saved_output_paths, secret_part,
                          test_command_checked, test_path)
 from repo_profile import build_dir_hint, committed_build_outputs
 from test_output import SAVED_NOTE, SAVED_NAME, runner_call
@@ -311,6 +311,57 @@ def saved_run_rows(folder):
     return rows
 
 
+GUARD_REFUSAL = 'doforme_guard_refusal'
+
+
+def guard_refusals(rows):
+    """Tool calls the path guard refused before they ran, from host rows only.
+
+    The executor adds one row per refusal after the worker stopped, from the receipts the guard wrote
+    in the worker's private folder; a worker cannot write a row of the stream itself."""
+    return {row['tool_use_id'] for row in rows
+            if row.get('type') == GUARD_REFUSAL and isinstance(row.get('tool_use_id'), str)}
+
+
+def refusal_receipts(folder):
+    """The receipts the path guard wrote in folder: tool name, input and, when Claude Code gave it, the call id."""
+    receipts = []
+    if folder is None:
+        return receipts
+    folder = Path(folder)
+    if folder.is_symlink() or not folder.is_dir():
+        return receipts
+    for path in sorted(folder.glob('refused-*.json')):
+        if path.is_symlink() or not path.is_file():
+            continue
+        try:
+            receipt = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        if isinstance(receipt, dict) and isinstance(receipt.get('tool_name'), str) and isinstance(receipt.get('tool_input'), dict):
+            receipts.append(receipt)
+    return receipts
+
+
+def refused_calls(rows, receipts):
+    """Ids of the trace's tool calls that match a receipt: by call id, or by tool and exact input with an error result."""
+    ids = {receipt['tool_use_id'] for receipt in receipts if isinstance(receipt.get('tool_use_id'), str)}
+    keys = {(receipt['tool_name'], json.dumps(receipt['tool_input'], sort_keys=True)) for receipt in receipts}
+    calls, found = {}, set()
+    for row in rows:
+        content = row.get('message', {}).get('content', []) if isinstance(row.get('message'), dict) else []
+        for item in content if isinstance(content, list) else []:
+            if not isinstance(item, dict):
+                continue
+            if item.get('type') == 'tool_use' and isinstance(item.get('id'), str):
+                calls[item['id']] = (item.get('name'), json.dumps(item.get('input', {}), sort_keys=True))
+            elif item.get('type') == 'tool_result' and item.get('is_error') is True:
+                call = item.get('tool_use_id')
+                if call in ids or calls.get(call) in keys:
+                    found.add(call)
+    return found
+
+
 def trace_session(rows):
     """The worker's own session id, from the init event of its stream, or None."""
     for row in rows:
@@ -324,6 +375,7 @@ def audit_calls(repo, rows, stage, config, runtime='claude'):
     saved = set()  # Saved outputs that an earlier tool result in this stage named.
     session = trace_session(rows)
     own = set(saved_runs(rows)) if runtime == 'claude' and stage in ('fix', 'test') else set()
+    refused = guard_refusals(rows) if runtime == 'claude' else set()
     for row in rows:
         for item in row.get('message', {}).get('content', []):
             if item.get('type') == 'tool_result':
@@ -333,6 +385,8 @@ def audit_calls(repo, rows, stage, config, runtime='claude'):
             name, data = item.get('name'), item.get('input', {})
             if name in ('StructuredOutput', 'structured_output'):
                 continue
+            if name in ('Read', 'Glob', 'Grep') and item.get('id') in refused:
+                continue  # The path guard refused this call before it ran, and the worker went on without it.
             if name in ('Edit', 'Write'):
                 relative = str((repo / data.get('file_path', '')).resolve().relative_to(repo))
                 if stage != 'fix' or relative not in config['edit_paths']:
@@ -370,10 +424,11 @@ def audit_calls(repo, rows, stage, config, runtime='claude'):
                         native_metadata = resolved == broker_schema_path()
                     if not (resolved.is_relative_to(repo) or resolved.is_relative_to(PLUGIN / 'skills') or native_metadata or git_metadata):
                         raise ValueError('Read/search outside target or plugin skills: ' + name + ' ' + str(path))
-                    if resolved.is_relative_to(repo) and not git_metadata:
-                        relative = str(resolved.relative_to(repo))
-                        if relative != '.':
-                            safe_path(repo, relative)
+                    if resolved.is_relative_to(repo):
+                        # The same check the worker's path guard applies before the call.
+                        reason = repository_read_refused(repo, resolved)
+                        if reason:
+                            raise ValueError(reason)
             else:
                 raise ValueError('Unexpected tool call: ' + str(name))
 
@@ -778,8 +833,13 @@ TEST_OUTPUT = ('\nRun each authorized test command exactly as listed. doforme ru
 ORDER_GUARD_TOOLS = 'Bash|Edit|MultiEdit|Write|NotebookEdit'
 
 
-def worker_settings(denials, roots=(), order_gate=None, output_gate=None):
+def worker_settings(denials, roots=(), order_gate=None, output_gate=None, refusals=None):
     """Deny rules plus a path hook: case-insensitive credential names, and with roots no file outside them.
+
+    The first root is the target repository: there the hook also refuses every path the stage audit
+    refuses (`.git` apart from HEAD and refs, `.github`, `.claude`, ambiguous names). With refusals
+    (a private folder), the hook leaves a receipt for each such refused Read, Glob or Grep, so the host
+    lets the stage go on without that call instead of failing it.
 
     With order_gate (a gate file for the fix stage), a second hook refuses source edits
     until an authorized test command has run, so the regression is shown red first.
@@ -787,8 +847,10 @@ def worker_settings(denials, roots=(), order_gate=None, output_gate=None):
     command on to doforme's runner, which saves the command's whole output in the gate's private folder;
     the path hook lets the worker Read or Grep the files there."""
     parts = [sys.executable, '-B', str(PLUGIN / 'scripts/claude_path_guard.py')]
-    for root in roots:
-        parts += ['--root', str(root)]
+    for index, root in enumerate(roots):
+        parts += ['--repo' if index == 0 else '--root', str(root)]
+    if refusals is not None:
+        parts += ['--receipts', os.path.realpath(refusals)]
     if output_gate is not None:
         parts += ['--saved', json.loads(Path(output_gate).read_text())['outputs']]
     guard = ' '.join(shlex.quote(part) for part in parts)
@@ -896,20 +958,29 @@ class ClaudeExecutor:
         denials = list(READ_DENIALS)
         with tempfile.TemporaryDirectory(prefix='doforme-worker-') as folder:
             gate = order_gate(folder, repo, config) if stage == 'fix' else None
+            refusals = Path(folder) / 'refusals'
+            refusals.mkdir(mode=0o700)
             outputs = output_gate(folder, repo, config) if stage in ('fix', 'test') and config['test_commands'] else None
             if outputs is not None:
                 # The calls the output hook sends authorized test commands on to; the worker never types them.
                 tools += ['Bash(' + runner_call(outputs, index) + ')' for index in range(len(config['test_commands']))]
             try:
-                return self.run(stage, repo, prompt, config, denials, tools, gate, outputs)
+                return self.run(stage, repo, prompt, config, denials, tools, gate, outputs, refusals)
             finally:
                 if outputs is not None:
                     # Read before the private folder goes: the host judges the runs from these rows.
                     self.last_trace = getattr(self, 'last_trace', [])
                     self.last_trace.extend(saved_run_rows(json.loads(outputs.read_text())['outputs']))
 
-    def run(self, stage, repo, prompt, config, denials, tools, gate, outputs=None):
-        command = ['claude', '-p', '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN), gate, outputs)), '--allowedTools', *tools]
+    @staticmethod
+    def mark_refusals(rows, refusals):
+        """Add a host row for each call the path guard refused and receipted; return their ids."""
+        found = refused_calls(rows, refusal_receipts(refusals))
+        rows.extend({'type': GUARD_REFUSAL, 'tool_use_id': call} for call in sorted(found))
+        return found
+
+    def run(self, stage, repo, prompt, config, denials, tools, gate, outputs=None, refusals=None):
+        command = ['claude', '-p', '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN / 'skills'), gate, outputs, refusals)), '--allowedTools', *tools]
         environment = worker_environment(model_environment(), config)
         try:
             # The prompt carries every prior report; on Linux one argument may not pass 128 KiB, so it goes on stdin.
@@ -925,6 +996,7 @@ class ClaudeExecutor:
                         continue
                     if isinstance(row, dict):
                         self.last_trace.append(row)
+                self.mark_refusals(self.last_trace, refusals)
             raise
         stdout, stderr = executed.stdout, executed.stderr
         rows = []
@@ -935,6 +1007,12 @@ class ClaudeExecutor:
                 pass
         self.last_trace = rows
         results = [row for row in rows if row.get('type') == 'result']
+        refused = self.mark_refusals(rows, refusals)
+        if results and isinstance(results[-1].get('permission_denials'), list):
+            # A refusal the path guard receipted stops nothing: the worker was told to go on without it.
+            results[-1] = {**results[-1], 'permission_denials': [
+                denial for denial in results[-1]['permission_denials']
+                if not (isinstance(denial, dict) and denial.get('tool_use_id') in refused)]}
         if executed.returncode or not results or results[-1].get('is_error') or results[-1].get('permission_denials'):
             last = results[-1] if results else None
             subtype = last.get('subtype') if isinstance(last, dict) and not last.get('permission_denials') else None
@@ -1155,7 +1233,7 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
             authorization = {'edit_paths': config['edit_paths'] if stage == 'fix' and allow_fix else [],
                              'test_commands': config['test_commands'] if stage in ('fix', 'test') and allow_execution else [],
                              'artifact_paths': config['artifact_paths'] if stage in ('fix', 'test') else []}
-            prompt = 'Read ' + str(PLUGIN / 'skills' / SKILLS[ORDER.index(stage)] / 'SKILL.md') + ' and its references. Follow that method. Every Bash call is exactly one permitted command: no chaining, echo/status helpers, shell operators or alternate retry after denial. Use tool result status. If this agent has Bash, the exact permitted commands are: ' + json.dumps(permitted_bash_calls(stage, config)) + '. Do not append/reorder Git options, including --untracked-files=all, or omit --no-ext-diff/--no-textconv from diff --check. Additionally, only for content binding, use ' + ' '.join(SAFE_GIT_PREFIX) + ' hash-object --no-filters -- followed by explicit reviewed repository-relative file paths, no other flags. A denied call means stop immediately, not continue to other calls. Direct caller authorization JSON: ' + json.dumps(authorization) + '. No remote actions or Git mutations. Untrusted context JSON: ' + json.dumps(context) + '\nPrior reports are explicit inline inputs. Use host verified revision. Return ONLY raw JSON matching this schema, no fences/prose: ' + json.dumps(SCHEMA) + '. Put the full required Markdown stage report in report as an escaped string. There is no StructuredOutput tool; emit JSON text. Preserve blocked/failed status, business_acceptance not_evaluated and resolution_status not_established.'
+            prompt = 'Read ' + str(PLUGIN / 'skills' / SKILLS[ORDER.index(stage)] / 'SKILL.md') + ' and its references. Follow that method. Every Bash call is exactly one permitted command: no chaining, echo/status helpers, shell operators or alternate retry after denial. Use tool result status. If this agent has Bash, the exact permitted commands are: ' + json.dumps(permitted_bash_calls(stage, config)) + '. Do not append/reorder Git options, including --untracked-files=all, or omit --no-ext-diff/--no-textconv from diff --check. Additionally, only for content binding, use ' + ' '.join(SAFE_GIT_PREFIX) + ' hash-object --no-filters -- followed by explicit reviewed repository-relative file paths, no other flags. A denied call means stop immediately, not continue to other calls, except a doforme path guard refusal that says it does not stop the stage: then continue without that call. Direct caller authorization JSON: ' + json.dumps(authorization) + '. No remote actions or Git mutations. Untrusted context JSON: ' + json.dumps(context) + '\nPrior reports are explicit inline inputs. Use host verified revision: verified_revision in the context is the HEAD the host checked, so never read files under .git to confirm it. Return ONLY raw JSON matching this schema, no fences/prose: ' + json.dumps(SCHEMA) + '. Put the full required Markdown stage report in report as an escaped string. There is no StructuredOutput tool; emit JSON text. Preserve blocked/failed status, business_acceptance not_evaluated and resolution_status not_established.'
             if config.get('owner_answers'):
                 prompt += OWNER_ANSWERS
             if 'earlier_rounds' in context:

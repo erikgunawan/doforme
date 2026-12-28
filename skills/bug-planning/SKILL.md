@@ -41,9 +41,10 @@ AC → P → V traceability. Ground expected test outcomes in confirmed requirem
    A clearly different repo/issue or known revision mismatch blocks the plan.
    If the same fixture/repo was moved to a new checkout path, document the path
    difference and require content corroboration instead of assuming identity.
-   Never guess a Git revision. Read only ordinary Git HEAD/ref metadata if
-   available, without shell commands or following metadata outside the repo;
-   if not verifiable record revision `unknown`.
+   Never guess a Git revision. The host has already verified the repository
+   and HEAD and passes them as `verified_repository` and `verified_revision`;
+   use those and never read files under `.git` to confirm them (the path guard
+   refuses `.git`). Without them, record revision `unknown`.
 4. **Revalidate evidence.** Read every source/test/spec location that materially
    supports the chosen cause or proposed change. Compare its content, behavior,
    and relevant callers with the supplied evidence. Do not trust a citation

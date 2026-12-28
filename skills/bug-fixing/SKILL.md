@@ -42,7 +42,8 @@ command or tool in the same invocation.
 3. **Bind target and baseline.** After authorization and plan checks, use only
    read-only local Git inspection (`git -c core.fsmonitor=false --no-optional-locks rev-parse --show-toplevel`,
    `git -c core.fsmonitor=false --no-optional-locks rev-parse HEAD`, `git -c core.fsmonitor=false --no-optional-locks status --porcelain`, `git -c core.fsmonitor=false --no-optional-locks diff --no-ext-diff --no-textconv`, `git -c core.fsmonitor=false --no-optional-locks diff --no-ext-diff --no-textconv --check`)
-   as needed. No other Git command is allowed. Require cwd to be the actual Git
+   as needed. No other Git command is allowed, and never read files under
+   `.git`: the host has already verified the revision (`verified_revision`). Require cwd to be the actual Git
    root, current HEAD equal to the plan revision, and a clean tracked baseline.
    Untracked files block except explicitly named read-only input reports/source
    snapshots; record their exact paths/content before acting and verify they

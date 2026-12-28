@@ -7,6 +7,17 @@ repositories. Antigravity CLI is labelled experimental until a full run passes
 there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
 and only the per-stage time limit is enforced. Phase 60 records the status.
 
+## A Git metadata read no longer fails a finished stage — v0.35.25
+
+On Claude Code the worker's path guard now refuses, before the call, every path
+inside the repository that the stage audit refuses after the stage, such as
+`.git`, `.git/config` or `.git/logs/HEAD`, and tells the worker that the host has
+already verified the revision. The stage goes on without that call. Before, the
+guard let a Plan worker search `.git` to confirm the revision, the Plan finished,
+and the audit then failed the whole stage. The guard also stops allowing plugin
+files outside its skills, which the audit refused too, and the stage methods say
+not to read `.git`. Phase 67 records the change.
+
 ## A long failing test run keeps its whole output — v0.35.24
 
 In Fix and Test, doforme now runs each authorized test command itself and saves

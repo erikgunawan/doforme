@@ -18,9 +18,9 @@ alongside the issue. URLs alone cannot be fetched. Preserve technical findings
 when business intent is unresolved, but block planning in that case.
 
 1. **Establish scope.** Identify the target repository from the current working
-   directory and local README/manifests. Record revision as `unknown` unless
-   explicitly supplied or verifiable from readable metadata. Do not read another
-   repository. If the root is ambiguous, return `needs_information`.
+   directory and local README/manifests. Use the host-verified revision
+   (`verified_revision`) when supplied, else record revision as `unknown`. Never
+   read files under `.git` to find it. Do not read another repository. If the root is ambiguous, return `needs_information`.
 2. **Normalize the claim.** Extract expected behavior, actual behavior, trigger,
    environment/version, and input source. Mark absent details `unknown`. Empty
    input or inaccessible local issue file requires clarification. A URL is only

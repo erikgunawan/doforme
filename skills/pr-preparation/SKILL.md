@@ -23,7 +23,8 @@ do not retry an alternate form or label the draft ready after a denial.
    a favorable review. Prior conversation is not automatically available.
 2. Recheck actual root/HEAD, dirty path scope, diff, full untracked new files,
    material requirement and source bindings using separate read-only Git commands
-   allowed in the review method. No other program execution. Changed snapshots
+   allowed in the review method; never read files under `.git` (the host has
+   already verified the revision). No other program execution. Changed snapshots
    since test/review block even if HEAD is unchanged. Bind current prepared draft
    to the reviewed content and name exact artifact references.
 3. Produce an accurate title and body: concrete symptom, agreed requirement,

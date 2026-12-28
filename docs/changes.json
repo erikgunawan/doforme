@@ -4441,6 +4441,75 @@
           "blob": "a7a7fcf38a3196d3f9275be2f85a0b83f2a0a3c9"
         }
       }
+    },
+    {
+      "id": "ea490c1e9cb23915d4dd7c9e082fb5e1e2a9814481698eaa91d68e22f3a54d8d",
+      "base_commit": "5a9352a418553d15d5d36369a78828ff4e6cf639",
+      "date": "2026-12-28",
+      "version": "0.35.25",
+      "summary": "Path guard refuses at the call every repository path the stage audit refuses, so a .git read no longer fails a finished stage (0.35.25)",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "e7c5ed19860adc9b83eebfd1b086b486f072469c"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "066950d725cd7b859fa71737a43f285505d3eaf4"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "48e17144afca29013ae85c81f54a2eb6bf26b27a"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "6e171c1d5d339b8d2d62d7e32d0d3e29971c493c"
+        },
+        "scripts/claude_path_guard.py": {
+          "mode": "100644",
+          "blob": "79408a682a36006d384c6cc3441b3e8687717567"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "00c93d2b603185d110afd7e8d07ae3b78f146770"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "b7f172a9050f1ef67297f4c0aa56fc08ea438e92"
+        },
+        "skills/bug-fixing/SKILL.md": {
+          "mode": "100644",
+          "blob": "bef453664cd6f9e2300158aeaee78bdf51873eca"
+        },
+        "skills/bug-planning/SKILL.md": {
+          "mode": "100644",
+          "blob": "5820e2215e438bec7cdc95f629aa02a8779ba49e"
+        },
+        "skills/bug-resolution/SKILL.md": {
+          "mode": "100644",
+          "blob": "cbce9e85e0304c9208095e114d55e3451e333814"
+        },
+        "skills/bug-review/SKILL.md": {
+          "mode": "100644",
+          "blob": "b7cd063c6937debeaa87a74e908c47abfeaae366"
+        },
+        "skills/bug-testing/SKILL.md": {
+          "mode": "100644",
+          "blob": "7eec75ae64ef11bd76488173fa33ebe6d933b042"
+        },
+        "skills/pr-preparation/SKILL.md": {
+          "mode": "100644",
+          "blob": "926a8f51090392331db8e25e4878ed69c8c0c276"
+        },
+        "tests/test_guard_audit.py": {
+          "mode": "100644",
+          "blob": "b6b0fb4752f7def0471d271d90d9612f5c1dc627"
+        },
+        "tests/test_repo_policy.py": {
+          "mode": "100644",
+          "blob": "5473c9da681ed9f3ce07779c9728f12596928da3"
+        }
+      }
     }
   ]
 }

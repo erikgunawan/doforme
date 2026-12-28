@@ -20,7 +20,8 @@ Read [test template](references/test-template.md) and
 2. Verify Git root/HEAD and actual working diff with separate read-only commands:
    git -c core.fsmonitor=false --no-optional-locks rev-parse --show-toplevel; git -c core.fsmonitor=false --no-optional-locks rev-parse HEAD; git -c core.fsmonitor=false --no-optional-locks status --porcelain;
    git -c core.fsmonitor=false --no-optional-locks diff --no-ext-diff --no-textconv; git -c core.fsmonitor=false --no-optional-locks diff --no-ext-diff --no-textconv --check. Each listed command is a SEPARATE tool call, not
-   shell concatenation. Require HEAD equal to fix revision_before/revision_after
+   shell concatenation. Never read files under `.git` instead: the host has
+   already verified the revision (`verified_revision`). Require HEAD equal to fix revision_before/revision_after
    and plan revision. Dirty source is expected only for the fix's exact authorized
    changed paths; separately named input reports are read-only exceptions. Any
    unrelated dirt or changed requirement source blocks. Read full new/untracked
