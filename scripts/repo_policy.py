@@ -621,9 +621,67 @@ def offline_warm_up(command):
     return warm
 
 
+# SwiftPM options a build takes too; every other `swift test` option only picks or reports tests.
+SWIFT_BUILD_OPTIONS = ('-c', '--configuration', '--package-path', '--scratch-path', '--build-path')
+# xcodebuild options that only a test run takes, with whether a separate value follows them.
+XCODE_TEST_ONLY = {'-only-testing': True, '-skip-testing': True, '-test-iterations': True,
+                   '-retry-tests-on-failure': False, '-run-tests-until-failure': False,
+                   '-parallel-testing-enabled': True, '-parallel-testing-worker-count': True,
+                   '-maximum-parallel-testing-workers': True, '-resultBundlePath': True}
+
+
+def build_warm_up(command):
+    """The build-only run of a SwiftPM or Xcode test command, or None for another command.
+
+    `swift test` becomes `swift build --build-tests` with the options a build takes, and
+    `xcodebuild ... test` becomes the same command with the action `build-for-testing` and
+    without the options only a test run takes. Run once before the first stage, it fetches
+    the package dependencies and compiles them, so a stage does not spend its time on that."""
+    try:
+        argv = shlex.split(command)
+    except ValueError:
+        return None
+    start = 0
+    while start < len(argv) and ASSIGNMENT.match(argv[start]):
+        start += 1
+    if start >= len(argv):
+        return None
+    program, rest = executable_name(argv[start]), argv[start + 1:]
+    if program == 'swift' and rest[:1] == ['test']:
+        kept, index = [], 1
+        while index < len(rest):
+            part = rest[index]
+            name = part.split('=', 1)[0]
+            if name in SWIFT_BUILD_OPTIONS:
+                kept.append(part)
+                if '=' not in part and index + 1 < len(rest):
+                    kept.append(rest[index + 1])
+                    index += 1
+            index += 1
+        return shlex.join([*argv[:start + 1], 'build', '--build-tests', *kept])
+    if program != 'xcodebuild':
+        return None
+    words, found, index = [], False, 0
+    while index < len(rest):
+        part = rest[index]
+        name = part.split(':', 1)[0] if part.startswith(('-only-testing:', '-skip-testing:')) else part
+        if name in XCODE_TEST_ONLY:
+            index += 2 if XCODE_TEST_ONLY[name] and ':' not in part else 1
+            continue
+        if part == 'test' and not found and (index == 0 or not rest[index - 1].startswith('-')):
+            words.append('build-for-testing')
+            found = True
+        else:
+            words.append(part)
+        index += 1
+    return shlex.join([*argv[:start + 1], *words]) if found else None
+
+
 def warm_up_commands(commands):
-    """The warm-up command for each test command that keeps its build tool offline, in order, once each."""
-    return list(dict.fromkeys(warm for warm in map(offline_warm_up, commands) if warm))
+    """What to run once before the first stage, in order, once each: the online run of each test command
+    that keeps its build tool offline, then the build-only run of each SwiftPM or Xcode test command."""
+    warm = [*map(offline_warm_up, commands), *map(build_warm_up, commands)]
+    return list(dict.fromkeys(command for command in warm if command))
 
 
 GRADLE_TEST_TASK = re.compile(r'^(:?[\w.-]+(:[\w.-]+)*:)?(test|tests|\w*Test|\w*Tests)$')

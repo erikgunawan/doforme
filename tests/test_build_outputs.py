@@ -296,6 +296,71 @@ class BuildOutputProfileTests(Fixture):
         plain = G.setup(self.repo, {'requirements_text': 'R1 synthetic', 'test_commands': ['python3 -m unittest']})
         self.assertNotIn('from_build_suggestions', plain)
 
+    def test_a_swift_package_with_remote_dependencies_suggests_more_stage_time(self):
+        package = self.repo / 'Package.swift'
+        def swift_hint(text):
+            package.write_text(text)
+            return {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}['swift']
+        plain = swift_hint('// swift-tools-version:5.9\nlet package = Package(name: "Lib", dependencies: [\n'
+                           '    // .package(url: "https://example.invalid/old", from: "1.0.0"),\n'
+                           '    .package(path: "../Local"),\n])\n')
+        self.assertEqual(plain['timeout_seconds'], 600)
+        self.assertIn('--filter', plain['notes'][0])
+        self.assertFalse(any('remote dependencies' in note for note in plain['notes']))
+        # Every SwiftPM test command gets its build-only run as warm-up.
+        self.assertEqual(plain['warm_up'], ['swift build --build-tests'])
+        self.assertIn('fetches and compiles the dependencies', plain['notes'][-1])
+        remote = swift_hint('let package = Package(name: "Lib", dependencies: [\n'
+                            '    .package(url: "https://example.invalid/dep.git", from: "1.0.0"),\n])\n')
+        self.assertEqual(remote['timeout_seconds'], init_repo.SWIFT_DEPENDENCY_SECONDS)
+        self.assertTrue(any('remote dependencies' in note for note in remote['notes']))
+        self.assertTrue(any('commit Package.resolved' in note for note in remote['notes']))
+        self.assertEqual(swift_hint('dependencies: [.package(id: "scope.name", from: "1.0.0")]\n')['timeout_seconds'], 1200)
+        self.assertEqual(swift_hint('dependencies: [.package(name: "Dep", url: "https://example.invalid/d", '
+                                    'from: "1.0.0")]\n')['timeout_seconds'], 1200)
+        (self.repo / 'Package.resolved').write_text('{"pins": [], "version": 2}\n')
+        subprocess.run(['git', 'add', '.'], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'resolved'], cwd=self.repo, check=True, capture_output=True)
+        committed = swift_hint('dependencies: [.package(url: "https://example.invalid/d", from: "1.0.0")]\n')
+        self.assertFalse(any('Package.resolved' in note for note in committed['notes']))
+        self.assertLessEqual(init_repo.SWIFT_DEPENDENCY_SECONDS, P.STAGE_SECONDS_MAX)
+
+    def test_an_xcode_build_names_its_container_and_shared_scheme(self):
+        def xcode_hint():
+            return {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}['xcode']
+        schemes = self.repo / 'Demo.xcodeproj' / 'xcshareddata' / 'xcschemes'
+        schemes.mkdir(parents=True)
+        bare = xcode_hint()
+        self.assertEqual(bare['timeout_seconds'], init_repo.XCODE_SECONDS)
+        self.assertIn('-project Demo.xcodeproj -scheme \'<Scheme>\'', bare['example'])
+        self.assertEqual(bare['schemes'], [])
+        self.assertTrue(any('No shared scheme' in note for note in bare['notes']))
+        (schemes / 'Demo App.xcscheme').write_text('<Scheme/>\n')
+        one = xcode_hint()
+        self.assertEqual(one['example'], "xcodebuild test -project Demo.xcodeproj -scheme 'Demo App' -destination "
+                                         "'platform=iOS Simulator,name=<device>' -derivedDataPath DerivedData")
+        self.assertNotIn('schemes', one)
+        self.assertEqual(one['warm_up'], [one['example'].replace(' test ', ' build-for-testing ', 1)])
+        P.test_command_checked(one['example'].replace('<device>', 'iPhone 16'), one['runners'])
+        # A CocoaPods workspace beside the project is the container; the project's shared schemes still count.
+        (self.repo / 'Demo.xcworkspace').mkdir()
+        (schemes / 'DemoTests.xcscheme').write_text('<Scheme/>\n')
+        pods = xcode_hint()
+        self.assertIn('-workspace Demo.xcworkspace -scheme \'<Scheme>\'', pods['example'])
+        self.assertEqual(pods['schemes'], ['Demo App', 'DemoTests'])
+        (self.repo / 'Other.xcworkspace').mkdir()
+        several = xcode_hint()
+        self.assertNotIn('-workspace', several['example'])
+        self.assertEqual(several['containers'], ['Demo.xcodeproj', 'Demo.xcworkspace', 'Other.xcworkspace'])
+        self.assertLessEqual(init_repo.XCODE_SECONDS, P.STAGE_SECONDS_MAX)
+
+    def test_setup_names_the_build_warm_up_for_swift_and_xcode_commands(self):
+        (self.repo / 'Package.swift').write_text('dependencies: [.package(url: "https://example.invalid/d", from: "1.0.0")]\n')
+        data = {'requirements_text': 'R1 synthetic', 'test_commands': ['swift test --filter ParserTests']}
+        proposal = G.setup(self.repo, data)
+        self.assertEqual(proposal['warm_up_first'], ['swift build --build-tests'])
+        self.assertEqual(proposal['from_build_suggestions']['timeout_seconds'], 1200)
+
     def test_suggested_example_commands_pass_their_own_runner_allowlist(self):
         for hint in init_repo.BUILD_HINTS.values():
             command = hint['example'].replace('<Scheme>', 'Lib').replace('<device>', 'iPhone 16')

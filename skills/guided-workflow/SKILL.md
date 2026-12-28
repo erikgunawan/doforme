@@ -146,7 +146,8 @@ menu or ask for a repository first.
    preview. The setup preview fills in, under `from_build_suggestions`, what you
    left out for the tool a reviewed command uses: its runner, its folders, and
    for builds that compile `timeout_seconds` 600 (1200 for a Gradle build that
-   includes several projects) and `max_budget_usd` 3. Name
+   includes several projects, a Swift package with remote dependencies, and an
+   Xcode build) and `max_budget_usd` 3. Name
    each filled-in value to the owner before asking to save. Remind the owner
    that prepare reads `build_output_dirs` only from the committed profile, so
    setup must be committed before the first run. Say each suggestion's `notes` in a line. Propose its
@@ -157,16 +158,20 @@ menu or ask for a repository first.
    update those files, or the repository's API check fails. If a
    suggestion lists `tracked_dirs_left_out`, say those folders stay checked
    because the repository tracks files in them. For Xcode,
-   say that the tests need a Mac with Xcode; for Gradle, suggest `--offline
+   say that the tests need a Mac with Xcode, propose the suggested `example`
+   with its `-workspace` or `-project` and scheme, and when it lists `schemes` or
+   `containers` ask which one runs the tests; for Gradle, suggest `--offline
    --no-daemon`, and put `--rerun` right after
    the test task: Test runs the same command after Fix, Gradle would otherwise
    report the task UP-TO-DATE without running it, so setup, prepare and scope
    refuse a Gradle command without it. Every planned test must sit in a
    reviewed edit path and in a package the test commands run (each `--tests`
-   filter counts). When the setup or scope preview lists `warm_up_first`, the
-   test commands keep their build tool offline: give the owner each listed
-   command to run once with network access on this machine before the first
-   run, because an offline run with an empty cache stops as a setup problem.
+   filter counts). When the setup or scope preview lists `warm_up_first`, give
+   the owner each listed command to run once with network access on this
+   machine before the first run: for a command that keeps its build tool offline,
+   an offline run with an empty cache stops as a setup problem; for SwiftPM and
+   Xcode, the build-only run fetches and compiles the dependencies so a stage
+   does not spend its time on that.
    The text must include source excerpts, exact paths/locators, known versions,
    per-issue scope, unique S/R/AC IDs (AC1, AC2, ...), and the actual confirmation reference
    from this conversation (or explicit pending confirmation). Separate multiple

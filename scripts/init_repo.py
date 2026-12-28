@@ -4,11 +4,12 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 
-from repo_policy import (DEFAULT_TEST_RUNNERS, SAFE_GIT_PREFIX, api_check_command, api_dump_files, git_environment,
-                         safe_path, warm_up_commands)
+from repo_policy import (DEFAULT_TEST_RUNNERS, SAFE_GIT_PREFIX, api_check_command, api_dump_files, build_warm_up,
+                         git_environment, offline_warm_up, safe_path)
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, profile_checked, read_json
 
 REQUIREMENTS_DRAFT = '''# Requirement sources and acceptance criteria — UNCONFIRMED DRAFT
@@ -86,6 +87,76 @@ GRADLE_MULTI_MODULE_NOTE = ('This Gradle build includes several projects, so the
                             % GRADLE_MULTI_MODULE_SECONDS)
 
 
+# A Swift package with remote dependencies fetches and compiles them too, and an Xcode test run
+# builds the app and its tests and boots a simulator; both get the longer suggestion.
+SWIFT_DEPENDENCY_SECONDS = 1200
+XCODE_SECONDS = 1200
+SWIFT_REMOTE_DEPENDENCY = re.compile(r'\.package\s*\(\s*(?:name\s*:\s*"[^"]*"\s*,\s*)?(?:url|id)\s*:')
+SWIFT_NOTE = ('Name a test target or case with --filter (for example swift test --filter ParserTests) to keep each '
+              'run short: Fix runs the tests before and after its change')
+SWIFT_DEPENDENCY_NOTE = ('This package declares remote dependencies, so the suggested stage time is %d seconds: a stage '
+                         'may fetch and compile them. The worker\'s shell timeout is the same'
+                         % SWIFT_DEPENDENCY_SECONDS)
+SWIFT_RESOLVED_NOTE = ('Package.resolved is not committed: swift test writes it, which counts as a change. Run swift '
+                       'package resolve and commit Package.resolved before the first run')
+XCODE_NOTE = ('An Xcode test run builds the app and its tests and boots a simulator, so the suggested stage time is '
+              '%d seconds. The worker\'s shell timeout is the same, so name a test with -only-testing:<Target>/<Class> '
+              'to keep each run short. Replace <device> with a simulator from xcrun simctl list devices available'
+              % XCODE_SECONDS)
+BUILD_FIRST_NOTE = ('Run each warm_up command once before the first run, and again after dependencies change: it '
+                    'fetches and compiles the dependencies and the tests, so a stage spends its time on the change')
+XCODE_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9 ._+-]{0,79}')
+
+
+def swift_remote_dependencies(repo):
+    """Whether Package.swift declares a dependency fetched by URL or registry id."""
+    path = repo / 'Package.swift'
+    if not path.is_file() or path.is_symlink():
+        return False
+    try:
+        text = path.read_text(errors='replace')[:200_000]
+    except OSError:
+        return False
+    text = re.sub(r'//[^\n]*|/\*.*?\*/', '', text, flags=re.S)
+    return bool(SWIFT_REMOTE_DEPENDENCY.search(text))
+
+
+def xcode_layout(repo):
+    """The -workspace or -project option and the shared schemes of the repository's Xcode build.
+
+    One top-level workspace (CocoaPods writes one beside the project) is used before the project;
+    with several and no single choice, no container is named. Schemes are the shared ones the
+    repository commits; schemes only one person's Xcode keeps are not in the checkout."""
+    entries = [path for path in sorted(repo.iterdir())[:500]
+               if path.suffix in ('.xcodeproj', '.xcworkspace') and path.is_dir() and not path.is_symlink()
+               and XCODE_NAME.fullmatch(path.name)]
+    workspaces = [path for path in entries if path.suffix == '.xcworkspace']
+    projects = [path for path in entries if path.suffix == '.xcodeproj']
+    if len(workspaces) == 1:
+        container, places = ['-workspace', workspaces[0].name], [workspaces[0], *projects]
+    elif not workspaces and len(projects) == 1:
+        container, places = ['-project', projects[0].name], projects
+    else:
+        container, places = [], entries
+    schemes = []
+    for place in places:
+        folder = place / 'xcshareddata' / 'xcschemes'
+        if not folder.is_dir() or folder.is_symlink():
+            continue
+        for scheme in sorted(folder.iterdir())[:100]:
+            name = scheme.name.removesuffix('.xcscheme')
+            if (scheme.suffix == '.xcscheme' and scheme.is_file() and not scheme.is_symlink()
+                    and XCODE_NAME.fullmatch(name) and name not in schemes):
+                schemes.append(name)
+    return container, [path.name for path in entries], schemes
+
+
+def xcode_example(container, schemes):
+    scheme = schemes[0] if len(schemes) == 1 else '<Scheme>'
+    return shlex.join(['xcodebuild', 'test', *container, '-scheme', scheme, '-destination',
+                       'platform=iOS Simulator,name=<device>', '-derivedDataPath', 'DerivedData'])
+
+
 def gradle_projects(repo):
     """How many projects the Gradle settings file includes; 0 when it cannot be read."""
     for name in ('settings.gradle.kts', 'settings.gradle'):
@@ -139,6 +210,27 @@ def build_hints(repo, markers, tracked=()):
             hint['max_budget_usd'] = 3.0
             # A first compile plus a test run can pass the 180 s default; 600 s fits one module.
             hint['timeout_seconds'] = 600
+        if kind == 'swift':
+            hint['notes'] = [SWIFT_NOTE]
+            if swift_remote_dependencies(repo):
+                hint['timeout_seconds'] = SWIFT_DEPENDENCY_SECONDS
+                hint['notes'].append(SWIFT_DEPENDENCY_NOTE)
+                if 'Package.resolved' not in tracked:
+                    hint['notes'].append(SWIFT_RESOLVED_NOTE)
+        if kind == 'xcode':
+            container, found_entries, schemes = xcode_layout(repo)
+            hint['timeout_seconds'] = XCODE_SECONDS
+            hint['example'] = xcode_example(container, schemes)
+            hint['notes'] = [XCODE_NOTE]
+            if not container:
+                hint['containers'] = found_entries[:20]
+                hint['notes'].append('Several Xcode projects or workspaces were found: add -workspace or -project '
+                                     'with the one that holds the tests')
+            if len(schemes) != 1:
+                hint['schemes'] = schemes[:20]
+                hint['notes'].append('Replace <Scheme> with the scheme that runs the tests' if schemes else
+                                     'No shared scheme is committed: mark the test scheme Shared in Xcode and commit '
+                                     'it, or list the schemes with xcodebuild -list on the Mac')
         if kind == 'gradle' and gradle_projects(repo) >= 2:
             hint['timeout_seconds'] = GRADLE_MULTI_MODULE_SECONDS
             hint['notes'] = [GRADLE_MULTI_MODULE_NOTE]
@@ -173,10 +265,13 @@ def build_hints(repo, markers, tracked=()):
                 # Public API added or changed must update these files, or apiCheck fails in CI.
                 hint['api_dumps'] = dumps[:20]
                 hint['api_check'] = api_check_command(dumps, hint['runners'][0])
-        warm = warm_up_commands([hint['example'], *([hint['api_check']] if 'api_check' in hint else [])])
-        if warm:
-            hint['warm_up'] = warm
-            hint['notes'] = [*hint.get('notes', []), OFFLINE_NOTE]
+        examples = [hint['example'], *([hint['api_check']] if 'api_check' in hint else [])]
+        offline = [warm for warm in map(offline_warm_up, examples) if warm]
+        built = [warm for warm in map(build_warm_up, examples) if warm]
+        if offline or built:
+            hint['warm_up'] = list(dict.fromkeys([*offline, *built]))
+            hint['notes'] = [*hint.get('notes', []), *([OFFLINE_NOTE] if offline else []),
+                             *([BUILD_FIRST_NOTE] if built else [])]
         kept = [name for name in hint['build_output_dirs'] if name not in tracked_dirs]
         if len(kept) != len(hint['build_output_dirs']):
             hint['tracked_dirs_left_out'] = [name for name in hint['build_output_dirs'] if name in tracked_dirs]

@@ -115,7 +115,10 @@ command uses, and lists it under `from_build_suggestions`: the runner (for
 example `swift test`), its build folders, and for builds that compile a
 600-second stage time and a $3 cap per stage. A Gradle build whose settings file
 includes two or more projects gets 1200 seconds instead, because a Fix there may
-compile and test more than one module. Review them before you save.
+compile and test more than one module. So does a Swift package whose
+`Package.swift` declares a remote dependency (`.package(url:` or `.package(id:`),
+which a stage may fetch and compile too, and an Xcode project, whose test run
+builds the app and boots a simulator. Review them before you save.
 It refuses a listed folder that holds tracked files, a symlinked folder, `.git`,
 `.doforme` and protected names such as `.env`. At most 20 folders may be listed.
 `/doforme:init` suggests runners, folders and a command when it finds these tools,
@@ -127,7 +130,7 @@ packages commit `.swiftpm/`), reporting it in `tracked_dirs_left_out`:
 | Gradle (Android, Kotlin, Java) | `./gradlew` | `build`, `.gradle`, `.kotlin` | `./gradlew test --offline --no-daemon` |
 | Maven | `./mvnw` | `target` | `./mvnw -o test` |
 | Swift Package Manager | `swift test` | `.build`, `.swiftpm` | `swift test` |
-| Xcode project | `xcodebuild test` | `DerivedData`, `build` | `xcodebuild test -scheme <Scheme> -destination "platform=iOS Simulator,name=<Device>" -derivedDataPath DerivedData` |
+| Xcode project | `xcodebuild test` | `DerivedData`, `build` | `xcodebuild test -project App.xcodeproj -scheme App -destination 'platform=iOS Simulator,name=<device>' -derivedDataPath DerivedData` |
 | Cargo | `cargo test` | `target` | `cargo test` |
 
 Run the build once yourself before a workflow, so dependencies are already
@@ -146,6 +149,22 @@ of the files it left changed does not count toward the two recoveries; after the
 warm-up, run the stage again with `--retry`. Android
 instrumented tests (`connectedAndroidTest`) need a device or emulator; prefer
 JVM unit tests such as `./gradlew :library:testDebugUnitTest --offline --no-daemon`.
+
+For an Xcode build, init names the one top-level workspace (CocoaPods writes one
+beside the project) or else the one project as `-workspace` or `-project`, and
+fills in `-scheme` when the repository commits exactly one shared scheme
+(`xcshareddata/xcschemes`). Otherwise the suggestion lists the `containers` or
+`schemes` it found and keeps `<Scheme>`; replace `<device>` with a simulator from
+`xcrun simctl list devices available`. SwiftPM and Xcode suggestions list
+`warm_up` too: `swift build --build-tests`, or the same xcodebuild command with
+`build-for-testing` in place of `test`. The setup and scope previews list it under
+`warm_up_first` for every reviewed `swift test` or `xcodebuild test` command. Run
+it once before the first run, and again after dependencies change, so a stage
+does not spend its time fetching and compiling dependencies; doforme never runs
+it. Name a test with `swift test --filter <Target or Case>` or
+`-only-testing:<Target>/<Class>` to keep each run short. When a package with
+remote dependencies does not commit `Package.resolved`, init says to run `swift
+package resolve` and commit it first.
 
 iOS and macOS builds need a Mac with Xcode; `swift test` also runs on Linux for
 packages that do not import Apple-only frameworks. `swift test` creates
