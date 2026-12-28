@@ -358,7 +358,7 @@ class PathGuardRootTests(unittest.TestCase):
         spec.loader.exec_module(workflow)
         command = workflow.worker_settings([], (self.repo, self.plugin))["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
         words = shlex.split(command)
-        self.assertEqual(words[-4:], ["--root", str(self.repo), "--root", str(self.plugin)])
+        self.assertEqual(words[-4:], ["--repo", str(self.repo), "--root", str(self.plugin)])
 
 
 class WorkerFailureReasonTests(unittest.TestCase):

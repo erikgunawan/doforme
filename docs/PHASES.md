@@ -1900,3 +1900,57 @@ the terminal directly (not to stdout or stderr) is not captured.
 Validation: the offline suite (536 tests, 17 new in `tests/test_test_output.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally. No model run was
 made for this change.
+
+## Phase 67 — The path guard refuses what the stage audit refuses (2026-12-28)
+
+A Plan worker on doforme 0.35.24 wanted to confirm the revision it was given. It
+searched `.git/HEAD` and then the whole `.git` folder for the two commit hashes,
+which returned reflog lines. The Claude path guard allowed both calls because
+they were inside the repository root. Plan finished complete, and only then did
+the stage audit fail it with "Protected or escaping path: .git", so the finished
+stage and its cost were lost. The guard and the audit used different rules: the
+guard checked only credential names and the roots, while the audit also applied
+`safe_path` to every path inside the repository, and the guard allowed the whole
+plugin folder where the audit allows only its skills.
+
+Changes:
+
+- `repo_policy.repository_read_refused` is the one check for a Read, Glob or
+  Grep path inside the repository: Git metadata that `git_metadata_read` allows
+  passes, the root passes, and anything `safe_path` refuses is refused. The stage
+  audit and the path guard both call it.
+- The path guard takes `--repo DIR` for the target repository (the other roots
+  stay `--root`). Inside it, a path the audit would refuse is refused before the
+  call. For `.git` the message says the host has already verified the revision
+  and names `verified_revision`. Outside the roots, a linked worktree's own HEAD
+  and the shared refs are allowed, as the audit allows them.
+- With `--receipts DIR`, a private folder the executor makes for each stage, the
+  guard writes a receipt (tool, input and, when Claude Code gives it, the call
+  id) for each such refused Read, Glob or Grep, and its message says the refusal
+  does not stop the stage. If the receipt cannot be written, the message says
+  nothing of the kind and the refusal stops the stage as before.
+- The executor matches receipts to the trace: by call id, or by tool and exact
+  input, and only for a call whose result is an error, so a call that ran is
+  never covered. It adds one host row per match (`doforme_guard_refusal`),
+  leaves those calls out of the permission denials it stops on, and the audit
+  skips them. Credential names, paths outside the roots and edits still stop
+  the stage.
+- Workers get the plugin's `skills` folder as a root instead of the whole
+  plugin, matching the audit.
+- The stage prompt says `verified_revision` is the HEAD the host checked and
+  that a path guard refusal which says it does not stop the stage is the one
+  denial after which the worker goes on. The Analyze, Plan, Fix, Test, Review
+  and PR methods say never to read files under `.git`.
+- Antigravity: its guard already applied `safe_path` at the call, and its
+  denial latch still stops the worker after any refusal. Only the method text
+  changes there.
+
+Not covered: Claude Code's hook input was not seen to carry `tool_use_id` in a
+real run, so receipts also match by tool and exact input. Whether a worker goes
+on after such a refusal has not been seen in a real model run. The order guard's
+refusal in Fix still appears among the permission denials and stops the stage,
+although the Fix prompt tells the worker to go on; that is unchanged here.
+
+Validation: the offline suite (548 tests, 12 new in `tests/test_guard_audit.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally. No model run was
+made for this change.

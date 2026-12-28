@@ -221,6 +221,28 @@ def safe_path(repo, name):
     return resolved
 
 
+
+def repository_read_refused(repo, resolved):
+    """Why a Read, Glob or Grep of this resolved path inside the repository is refused, or None.
+
+    The stage audit and the Claude worker's path guard both ask this, so a call the
+    guard lets through is never failed by the audit after the stage. Git metadata
+    reads that `git_metadata_read` allows pass; every other protected name (`.git`,
+    `.github`, `.claude`, credential names), an ambiguous name or a symlinked part
+    is refused as `safe_path` refuses it. The repository root itself passes.
+    """
+    repo, resolved = Path(repo), Path(resolved)
+    if git_metadata_read(repo, resolved):
+        return None
+    relative = str(resolved.relative_to(repo))
+    if relative == '.':
+        return None
+    try:
+        safe_path(repo, relative)
+    except ValueError as error:
+        return str(error)
+    return None
+
 # Shells, programs that run another command from their arguments, inline-code
 # evaluators and network/install tools. Matched on the folded executable name, so
 # `/bin/BASH`, `bash.exe` or `python3.12` cannot slip past. A denylist cannot

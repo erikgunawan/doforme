@@ -172,6 +172,18 @@ worktree's own `HEAD` and the shared refs, as they may read `.git/HEAD` and
 `.git/refs/` in a normal checkout; every other Git file stays refused. The
 worktree has the same `origin`, so a GitHub issue still resolves.
 
+Workers do not need to read `.git` at all: the host verifies the repository and
+HEAD before each stage and passes them in the stage input. On Claude Code the
+path guard refuses, at the call, every repository path the stage audit refuses
+afterwards: `.git` apart from `HEAD` and `refs/`, `.github`, `.claude`, `.agents`,
+`.codex`, and names with characters such as `[`, `]`, `*` or `:`. For a Read,
+Glob or Grep of such a path the refusal tells the worker that it does not stop
+the stage, and the stage goes on without that call instead of failing after the
+worker finished. A credential name, a path outside the repository and the
+plugin's skills, or an edit of a protected path still stops the stage. On
+Antigravity the guard already refused these paths at the call, and any refusal
+there still stops the worker.
+
 When a test command prints more than Claude Code shows inline (a Gradle run
 often does), Claude Code saves the whole output under its configuration folder
 (`~/.claude/projects/.../tool-results/`) or leaves it in the command's own output

@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-28 — v0.35.25
+
+Path guard refuses at the call every repository path the stage audit refuses, so a .git read no longer fails a finished stage (0.35.25)
+
+Change ID: `ea490c1e9cb2`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/claude_path_guard.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `skills/bug-fixing/SKILL.md`, `skills/bug-planning/SKILL.md`, `skills/bug-resolution/SKILL.md`, `skills/bug-review/SKILL.md`, `skills/bug-testing/SKILL.md`, `skills/pr-preparation/SKILL.md`, `tests/test_guard_audit.py`, `tests/test_repo_policy.py`.
+
 ## 2026-12-28 — v0.35.24
 
 Save the whole output of each authorized test command in Fix and Test so a long failing run stays readable
