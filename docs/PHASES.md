@@ -2367,3 +2367,59 @@ Validation: the offline suite (637 tests, 25 new in `tests/test_test_probe.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally. No model run was made
 for this change.
 
+## Phase 77 — A clean PR branch (2026-12-29)
+
+doforme reads `build_output_dirs` only from the profile committed at HEAD, so a
+real run sits on a setup commit that adds `.doforme`. The owner commits the fix
+on top of it. The PR stage gave only a text draft, so the owner had to build a
+branch off the upstream default branch by hand, cherry-pick the fix without the
+setup commit, then fork, push and open the PR; `gh repo fork owner/repo
+--remote=false` failed there because `--remote` is refused with a repository
+argument.
+
+Changes:
+- `scripts/pr_branch.py` (new). After a complete run whose PR draft is ready, it
+  takes the approved edit paths whose reviewed content (the host's snapshot)
+  differs from the tested revision, refuses any under `.doforme` or `.git`, and
+  checks the working tree still holds that content. It writes `pr.patch` from
+  `git diff --binary --full-index` (and `--no-index` for new files) and checks
+  that every file in it goes from the tested blob to the reviewed blob with the
+  reviewed mode, so a Git filter that converts content is caught. It writes
+  `pr-body.md` from the report's fenced `- body:` block, refusing a body that
+  closes an issue, and `pr-branch.json`.
+- The base is the fetched default branch of `upstream`, or `origin` when there is
+  no `upstream`, pinned to its commit. Notes name reviewed files the base holds
+  differently from the tested revision, and tested commits that change more than
+  `.doforme` and are not on the base.
+- The owner's commands: `git worktree add -b doforme/<issue> <folder> <sha>`,
+  `git apply --index`, `git commit -m <title>`, then push to `origin` when it is
+  the fork beside `upstream`, or a choice between pushing to the repository and
+  `gh repo fork --remote --remote-name fork` with a push to `fork`; each ends in
+  `gh pr create --repo ... --base ... --head ... --body-file ... --draft`.
+- The guided `run` answer carries `pr_branch`; the helper's new `branch` action
+  writes the plan again, or with `--branch <name>` compares a built branch with
+  the reviewed change from where it leaves the base: exactly the reviewed files,
+  with the reviewed content, and the same starting content. The Antigravity
+  entry point takes the same action.
+- The PR template puts the body in a four-backtick fence under `- body:`.
+
+Why the profile still has to be committed: `build_output_dirs` decide which
+folders the snapshot skips, and reading them from HEAD binds that choice to the
+tested revision, so nothing in the working tree can widen what a run leaves
+unchecked. A profile in the working tree, or hidden with `.git/info/exclude`,
+would still be scanned and could change during a run. So the profile stays
+committed and the PR branch leaves it out instead.
+
+Unchanged: doforme runs no worktree, apply, commit, fork, push or `gh` command.
+`publish_pr.py` still requires the whole tested tree on the remote head, so it
+does not take this branch.
+
+Not covered: no real run was made. Not seen in practice: `git apply` of the patch
+on a real Android or iOS repository, `gh repo fork --remote --remote-name fork` in
+a clone of someone else's repository, and the pr worker writing the body in the
+four-backtick fence (a report without it gives `not_planned`, and the local
+draft stands).
+
+Validation: the offline suite (650 tests, 13 new in `tests/test_pr_branch.py`,
+which run the owner's local Git commands against a local bare remote),
+`check_plugin.py` and `update_docs.py --check` passed locally.

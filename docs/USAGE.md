@@ -480,6 +480,39 @@ Independent test checks AC and actual tool results. Review checks content hashes
 diff, and evidence without running tests. PR only prepares draft title/body;
 it does not create a remote PR or close an issue.
 
+### A clean PR branch
+
+doforme reads its build folders only from the profile committed at HEAD, so a run
+usually sits on a setup commit that adds `.doforme`. That commit, and the
+`.doforme` files, do not belong in the project's pull request. When the PR draft
+is complete, the run result's `pr_branch` gives what the pull request does need:
+
+- `pr.patch` in the run folder: only the approved edit paths whose reviewed
+  content differs from the tested revision. The host checks every file in it
+  goes from the tested blob to the reviewed blob, with the reviewed file mode.
+- `pr-body.md` in the run folder: the body from the PR report's fenced
+  `- body:` block, refused if it closes an issue by itself (`Fixes #N`).
+- Commands for the owner, run in the checkout: `git worktree add -b <branch>
+  <folder> <base sha>` on the fetched default branch of `upstream` (or `origin`
+  when there is no `upstream`), `git apply --index` of the patch and `git commit`
+  with the PR title. Then either a push to `origin` when `upstream` is the base
+  and `origin` is your fork, or a choice between pushing to the repository itself
+  and `gh repo fork --remote --remote-name fork` (run in the checkout, without a
+  repository argument, because `--remote` is refused with one) followed by a push
+  to `fork`. Each ends with `gh pr create --repo <owner>/<repo> --base <default>
+  --head <you>:<branch> --title ... --body-file <run>/pr-body.md --draft`.
+- Notes when the default branch has other content than the tested revision for a
+  reviewed file (the patch may not apply, and a new run there reviews it), and
+  when the run was tested on commits that change more than `.doforme` and are not
+  on the default branch.
+
+`branch --repo <root> --issue <selector>` writes the plan again, also after the
+owner committed the fix on the checkout; it stops if a reviewed file changed
+since Review. `branch ... --branch <name>` compares a branch the owner built with
+the reviewed change: from where it leaves the default branch, it must change
+exactly the reviewed files to exactly the reviewed content. doforme never runs
+the worktree, apply, commit, fork, push or `gh` commands itself.
+
 ## End-to-end runner
 
 Inspect effective scope first. This example directly authorizes input-matching

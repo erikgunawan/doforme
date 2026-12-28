@@ -34,6 +34,11 @@ do not retry an alternate form or label the draft ready after a denial.
    `known_wrong_out_of_scope` item from Review as a known limitation that is
    still wrong, never as expected behaviour. Do not call static
    reasoning a test run or broaden scoped green checks to full regression proof.
+   Put the title on its `- title:` line and the whole body in the four-backtick
+   fence under `- body:`, as the template shows: the host copies that fence, as
+   written, into the body file of the owner's `gh pr create` command. The body is
+   read by the project's maintainers, so it describes the project's change and
+   never names `.doforme`, doforme sessions or local report paths.
 4. An issue reference can be local/unknown. Never invent GitHub issue numbers,
    repository access, branch names, commits or URLs. For a verified issue number,
    use a non-closing reference such as Refs #N; never Fixes/Closes/Resolves magic

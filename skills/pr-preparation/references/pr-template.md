@@ -15,9 +15,14 @@
 ## Draft proposal
 
 - draft_ready: yes | no
-- title: <concrete title or none when blocked>
-- body: <copyable Markdown: symptom, confirmed requirements, scoped change,
-  AC/test/command evidence, review/acceptance status, risk and missing checks>
+- title: <concrete one-line title or none when blocked>
+- body: <the body follows in a fence of four backticks, nothing else on this line>
+
+````markdown
+<copyable Markdown: symptom, confirmed requirements, scoped change,
+AC/test/command evidence, review/acceptance status, risk and missing checks;
+write the project's own problem and change, never doforme's file or session names>
+````
 
 ## Publication and acceptance boundaries
 

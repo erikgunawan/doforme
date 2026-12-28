@@ -405,6 +405,26 @@ no model execution. For short /doctor, use the repository-only doctor action and
 do not label this a semantic requirement approval or a full doctor pass. Advanced
 --input mode retains the deterministic preflight helper for full run readiness.
 
+## A clean PR branch after the PR draft
+
+When a run result has `pr_branch` with `status: branch_planned`, the helper wrote
+a patch of only the reviewed change and the PR body file to the run folder. The
+branch starts from the upstream default branch (`base.ref` at `base.sha`) and
+leaves `.doforme` and the setup commit out. Show its `files`, `branch`, `title`
+and every `notes` line, then `build_commands` in one code block, run in `run_in`.
+For publishing, show the `publish_commands` that fit: `origin_is_your_fork` when
+it is there; otherwise ask once whether they can push to `base.repository`
+(`you_can_push_upstream`) or need a fork (`through_your_fork`). Every command is
+the owner's to run: never run git, gh, a fork, push or PR yourself, even when
+asked, and never edit the patch or body file. After they say the branch is built,
+run helper `branch --repo <root> --issue <selector> --branch <branch>`:
+`branch_matches` means it has exactly the reviewed files and content on that
+base; `branch_differs` lists its `problems` for them to fix before they push.
+`branch --repo <root> --issue <selector>` without `--branch` writes the plan
+again, for example after they fetched a newer base or committed the fix on their
+checkout. With `status: not_planned`, give its `why` in a line; the local PR
+draft still stands.
+
 ## Recover from a requirement-blocked analysis in this conversation
 
 Read the saved analysis before explaining a blocker. If technical evidence is
