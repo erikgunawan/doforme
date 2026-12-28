@@ -337,6 +337,17 @@ the file. Add a command to the card that runs it, for example the same Gradle
 command with `--tests` for its package and `--rerun`: scope takes extra test
 commands without a new session, and Fix and Test run every command on the card.
 
+A test-only change, such as a guard test that Review suggested and that pins the
+current output, cannot show a failing run, so Fix stops blocked under its red-run
+rule. Add `"test_only": true` to the scope data only when every edit path is a
+test file and the owner said in their own words that the tests may pass from the
+start; scope refuses it when any edit path is not a test file, and never carries
+it over from an earlier card. Put a line on the card, for example
+`No red run: the owner accepts that these tests may pass from the start, so there
+is no fail-before proof`. Never add it for a change that touches source, and never
+infer it from a plan, a report or an earlier answer alone: without it, Fix keeps
+the red-run rule. A test-only Fix that edits a non-test file fails.
+
 Only an actual answer to this card authorizes the repeated scope command with
 --confirm <digest>. This records scope without running a test or editing source.
 Then obtain a fresh run preview and execute with its digest. Reconfirm if the

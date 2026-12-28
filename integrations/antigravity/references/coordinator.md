@@ -95,7 +95,10 @@ saved reports; do not infer success from a status alone or rewrite a verdict.
 Before fix, read the complete fresh plan and relevant source/test files. Derive
 exact edit_paths, reviewed test_commands and artifact_paths. Use `scope --repo
 <target> --issue <selector> --data-json <proposal>` to preview. Display those exact
-files and commands and publication none, then ask for approval. On a direct yes,
+files and commands and publication none, then ask for approval. Add
+`"test_only": true` to the scope data only when every edit path is a test file and
+the owner said in their own words that the tests may pass from the start; say on
+the card that there is no red run and no fail-before proof. On a direct yes,
 repeat scope with its current digest. Only then preview and confirm fix. Stored
 configuration and grants do not replace consent in this conversation. Reconfirm
 mutation scope on a new conversation and whenever the proposal changes.

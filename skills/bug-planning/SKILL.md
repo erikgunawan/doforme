@@ -64,6 +64,10 @@ AC → P → V traceability. Ground expected test outcomes in confirmed requirem
    grounded in project tooling; if tooling is absent, describe test cases rather
    than inventing a passing test suite. Include risks, compatibility concerns,
    rollback strategy, and remaining assumptions. No tests are run here.
+   When the plan changes test files only and no check can fail before the
+   change (for example a guard the owner asked for that pins current output),
+   say so plainly in the plan: Fix then needs the owner's test-only scope
+   approval, without which it stops blocked for the missing red run.
    Only confirmed ACs may become implementation acceptance or blocking test
    assertions. Put inferred boundary/negative cases with unconfirmed outcomes
    in a separate non-gating ideas list; do not include them in test-file scope

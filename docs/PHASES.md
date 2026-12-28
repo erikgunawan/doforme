@@ -2183,3 +2183,51 @@ default may be too low for a large repository on Antigravity.
 Validation: the offline suite (581 tests, 8 new in `tests/test_antigravity_turn_limit.py`, three
 fixtures in `tests/test_antigravity.py` given a turn limit), `check_plugin.py` and
 `update_docs.py --check` passed locally. No model run was made for this change.
+
+## Phase 73 — A test-only Fix with the owner's yes (2026-12-28)
+
+In a real Xcode run the owner asked, after a Review finding, for one guard
+assertion that pins the current output, and accepted in the Plan answers that
+it passes from the start. Plan v2 was complete and predicted no failing run, and
+both approved commands passed (8 of 8, then 52 of 52). Fix still ended blocked:
+its order stops when new tests pass on unchanged source, and the host's check
+asks for a red run before any green. Test, Review and the PR draft never ran,
+and the owner was left to commit the test by hand. An owner answer could not
+lift the rule, which is right: answers are relayed text and grant nothing.
+
+Changes:
+
+- Scope data takes an optional `"test_only": true`. `config_checked` refuses it
+  unless the edit paths are not empty and every one is a test file
+  (`repo_policy.test_path`), naming the first one that is not. Scope never carries
+  it over: a scope card without it takes it away. The preview shows it under
+  `test_only` with what it means.
+- With it, the Fix prompt gets the test-only order instead of the usual one, and
+  the authorization JSON carries `test_only: true`. New tests that pass from the
+  start are expected; a new test that fails is a stop, never a reason to edit
+  source.
+- The host's Fix check, with `test_only`, needs no red run but fails a Fix that
+  edited a non-test file (also after a red run) and needs every authorized
+  command to pass after the last edit (`green_after_last_edit`).
+- The host appends `## Host check` with `no_red_run_by_owner_decision: yes` and
+  "There is no fail-before proof" to the Fix report, whatever the worker wrote,
+  and the Test, Review and PR prompts say so. `accept` writes the same note and
+  no longer claims a red run for such a Fix.
+- Without `test_only` nothing changes: the red-run rule, the order guard and the
+  host's check are as before.
+- Related: a run that passed but executed no tests (all of xcodebuild's
+  `Executed N tests` lines are 0, or unittest's `Ran 0 tests`) no longer counts
+  as a final green run in Fix or Test, nor as the run after the last edit; the
+  stage fails and names the command and its test filter. This matters most for a
+  test-only Fix, where a green run is the only evidence.
+
+Not covered: no real model run was made with `test_only`, on Claude Code or
+Antigravity. Not seen in a real run: that the worker writes the
+`not_required` gate row and the limitation as asked (the host's own note does
+not depend on it), and how Review weighs a change with no fail-before proof.
+Other runners' zero-test messages (Go's `no tests to run`, Swift Testing,
+Jest's `--passWithNoTests`) are not recognized.
+
+Validation: the offline suite with 10 new tests in `tests/test_test_only_fix.py`,
+`check_plugin.py` and `update_docs.py --check` passed locally. No model run was
+made for this change.

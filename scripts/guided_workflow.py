@@ -560,8 +560,10 @@ def show(repo, issue, root=None):
 def scope(repo, issue, data, confirm=None, root=None):
     """Bind the reviewed plan's concrete scope before the first source mutation."""
     folder, saved = session(repo, issue, root)
-    if not isinstance(data, dict) or set(data) != {'edit_paths', 'test_commands', 'artifact_paths'}:
-        raise ValueError('Review exact edit_paths, test_commands, and artifact_paths')
+    if (not isinstance(data, dict) or not {'edit_paths', 'test_commands', 'artifact_paths'} <= set(data)
+            or set(data) - {'edit_paths', 'test_commands', 'artifact_paths', 'test_only'}):
+        raise ValueError('Review exact edit_paths, test_commands, and artifact_paths (and test_only, only when the '
+                         'owner accepted a test-only change that may pass from the start)')
     store = Checkpoints(folder / 'run', resume=True)
     state = store.load()
     current = status_checkpoint(repo, store.root)
@@ -576,7 +578,10 @@ def scope(repo, issue, data, confirm=None, root=None):
                          'stopped, or after a review that asked for changes')
     if any(advance_reason(name, state['results'][name]) for name in ('analyze', 'plan')):
         raise ValueError('Analysis/plan gates have not passed')
-    config = config_checked(repo, {**saved['config'], **data})
+    merged = {**saved['config'], **data}
+    if 'test_only' not in data:
+        merged.pop('test_only', None)  # Asked again on every scope card: never carried over unseen.
+    config = config_checked(repo, merged)
     if after_review or after_fix:
         old = saved['config']
         if any(not set(old[key]) <= set(config[key]) for key in ('edit_paths', 'test_commands', 'artifact_paths')):
@@ -616,6 +621,10 @@ def scope(repo, issue, data, confirm=None, root=None):
                 'authorization': 'Fix and independent Test for these exact paths/commands only'}
     if planned:
         proposal['planned_checks'] = planned
+    if config.get('test_only'):
+        proposal['test_only'] = {'edit_paths': config['edit_paths'], 'red_run': 'not required',
+                                 'meaning': 'Fix may change only these test files and may finish when they pass from '
+                                            'the start; the reports and PR draft say there is no fail-before proof'}
     warm = warm_up_commands(config['test_commands'])
     if warm:
         proposal['warm_up_first'] = warm
@@ -814,6 +823,8 @@ def accept(repo, issue, data, confirm=None, root=None):
                                 'final_exit_code': [item for item in evidence if item['command'] == command][-1]['exit_code']}
                                for command in config['test_commands']],
                 'report': 'written by the host; the worker stopped before its own',
+                **({'red_run': 'not required: the owner approved a test-only change, so there is no fail-before proof'}
+                   if config.get('test_only') else {}),
                 'kept': ['analyze', 'plan'], 'runs_next': ['test', 'review', 'pr'],
                 'checkpoint_digest': digest(state), 'workspace_digest': digest(snapshot(repo)),
                 'session_digest': saved['digest'], 'execution': 'not_run'}

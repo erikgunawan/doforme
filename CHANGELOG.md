@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-28 — v0.36.3
+
+A test-only Fix can finish without a red run (0.36.3): when the owner's scope card says test_only and every edit path is a test file, Fix may pass from the start, the host notes no_red_run_by_owner_decision in the Fix report, and Test, Review and the PR draft run and say there is no fail-before proof. A passing run that executed no tests no longer counts as green.
+
+Change ID: `06bbe8a77cbc`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `scripts/guided_workflow.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `skills/bug-fixing/SKILL.md`, `skills/bug-fixing/references/fix-template.md`, `skills/bug-planning/SKILL.md`, `skills/guided-workflow/SKILL.md`, `tests/test_test_only_fix.py`.
+
 ## 2026-12-28 — v0.36.2
 
 Antigravity enforces the stage turn limit (0.36.2): the worker guard counts each tool call it allows as one turn and refuses the call past max_turns, and the stage stops as a turn limit. The dollar cap stays unenforced there, because the CLI reports tokens, not dollars; previews and docs say so.
