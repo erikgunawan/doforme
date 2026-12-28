@@ -247,6 +247,10 @@ def repository_read_refused(repo, resolved):
 # evaluators and network/install tools. Matched on the folded executable name, so
 # `/bin/BASH`, `bash.exe` or `python3.12` cannot slip past. A denylist cannot
 # prove a reviewed repository script harmless; it stops the shell escapes.
+# The most one stage may take. A Fix that compiles a large multi-module build and runs its tests can need
+# more than ten minutes; the worker's shell timeout is the same number, so one test command may use all of it.
+STAGE_SECONDS_MAX = 1800
+
 BLOCKED_EXECUTABLES = frozenset((
     'sh', 'bash', 'rbash', 'zsh', 'dash', 'ash', 'ksh', 'mksh', 'pdksh', 'csh', 'tcsh', 'fish', 'nu',
     'busybox', 'toybox', 'pwsh', 'powershell', 'cmd', 'osascript', 'tclsh', 'wish', 'expect',
@@ -750,7 +754,7 @@ def config_checked(repo, config, *, allow_existing_artifacts=False):
         runner_checked(runner)
     for command in config['test_commands']:
         test_command_checked(command, runners)
-    for key, default, low, high in [('timeout_seconds', 180, 10, 600), ('max_turns', 45, 1, 100), ('max_budget_usd', 1.0, .01, 10)]:
+    for key, default, low, high in [('timeout_seconds', 180, 10, STAGE_SECONDS_MAX), ('max_turns', 45, 1, 100), ('max_budget_usd', 1.0, .01, 10)]:
         config.setdefault(key, default)
         value = config[key]
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not low <= value <= high:

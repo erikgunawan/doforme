@@ -238,13 +238,47 @@ class BuildOutputProfileTests(Fixture):
         hints = {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}
         self.assertEqual((hints['dart']['runners'], 'flutter' in hints), (['dart test'], False))
 
-    def test_compiled_builds_suggest_the_longest_stage_time(self):
+    def test_compiled_builds_suggest_a_longer_stage_time(self):
         (self.repo / 'Package.swift').write_text('// swift-tools-version:6.0\n')
         (self.repo / 'pyproject.toml').write_text('[project]\nname = "lib"\n')
         hints = {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}
         self.assertEqual((hints['swift']['timeout_seconds'], hints['swift']['max_budget_usd']), (600, 3.0))
         self.assertNotIn('timeout_seconds', hints['python'])
         P.config_checked(self.repo, {'issue_ref': 'x', 'issue_text': 'x', 'timeout_seconds': 600})
+
+    def test_a_multi_module_gradle_build_suggests_more_stage_time(self):
+        def gradle_hint(settings, name='settings.gradle.kts'):
+            for old in ('settings.gradle.kts', 'settings.gradle'):
+                (self.repo / old).unlink(missing_ok=True)
+            (self.repo / name).write_text(settings)
+            hints = {item['tool']: item for item in init_repo.inspection(self.repo)['build_tool_suggestions']}
+            return hints['gradle']
+        many = gradle_hint('rootProject.name = "editor"\ninclude(\n    ":core",\n    ":sample:android",\n)\n'
+                           'includeBuild("convention")\n')
+        self.assertEqual(many['timeout_seconds'], init_repo.GRADLE_MULTI_MODULE_SECONDS)
+        self.assertIn('several projects', many['notes'][0])
+        self.assertEqual(gradle_hint("include ':app', ':lib'\n", 'settings.gradle')['timeout_seconds'], 1200)
+        self.assertEqual(gradle_hint('include(":app")\ninclude(":app")\n')['timeout_seconds'], 600)
+        one = gradle_hint('include(":app")\n// include(":old")\n/* include(":gone", ":too") */\nincludeBuild("x")\n')
+        self.assertEqual(one['timeout_seconds'], 600)
+        self.assertFalse(any('several projects' in note for note in one.get('notes', [])))
+        self.assertLessEqual(init_repo.GRADLE_MULTI_MODULE_SECONDS, P.STAGE_SECONDS_MAX)
+        self.assertEqual(init_repo.gradle_projects(self.repo / 'missing'), 0)
+
+    def test_a_stage_may_take_up_to_thirty_minutes(self):
+        self.assertEqual(P.STAGE_SECONDS_MAX, 1800)
+        P.config_checked(self.repo, {'issue_ref': 'x', 'issue_text': 'x', 'timeout_seconds': 1800})
+        for value in (1801, 9, 1200.5):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                P.config_checked(self.repo, {'issue_ref': 'x', 'issue_text': 'x', 'timeout_seconds': value})
+
+    def test_setup_fills_in_the_multi_module_stage_time(self):
+        (self.repo / 'settings.gradle.kts').write_text('include(":core", ":app")\n')
+        (self.repo / 'gradlew').write_text('#!/bin/sh\n')
+        data = {'requirements_text': 'R1 synthetic', 'test_commands': ['./gradlew :core:test --rerun --offline']}
+        proposal = G.setup(self.repo, data)
+        self.assertEqual(proposal['from_build_suggestions']['timeout_seconds'], 1200)
+        self.assertEqual(proposal['profile']['timeout_seconds'], 1200)
 
     def test_setup_fills_in_the_suggestions_for_the_reviewed_command(self):
         (self.repo / 'Package.swift').write_text('// swift-tools-version:6.0\n')

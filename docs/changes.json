@@ -4510,6 +4510,63 @@
           "blob": "5473c9da681ed9f3ce07779c9728f12596928da3"
         }
       }
+    },
+    {
+      "id": "6d4dee4fb981171e21f5a3cd07f8b43921232cec8f621886fe9911c82cc9afaf",
+      "base_commit": "b3ee81207b2f84b1935261da714ea77dbf1d9c65",
+      "date": "2026-12-28",
+      "version": "0.35.26",
+      "summary": "A stage may take up to 1800 seconds instead of 600, and init and setup suggest 1200 seconds for a Gradle build that includes several projects, so a large multi-module Fix no longer runs out of time and recover can raise the limit.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "e80a839ecc2a54875997e3e00d5cbf23fe78cc22"
+        },
+        "docs/ANTIGRAVITY.md": {
+          "mode": "100644",
+          "blob": "d4ddf4b6ba1bb126f3293f4b1198608eda8a0b0b"
+        },
+        "docs/INSTALLATION.md": {
+          "mode": "100644",
+          "blob": "e37f031d7a3d098cdf15441690c38381d4f9fb26"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "e7e99d7915e89ff7985bc3f5b8b22c2c8a58aac2"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "7c1991288efe7342394228b36797193eca4f4413"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "fab0ed552aa69a89cae14c8cd77dd1b4f1436c9e"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "f8a43d91c653b71cff70c239b07f53ea1de0d155"
+        },
+        "scripts/init_repo.py": {
+          "mode": "100644",
+          "blob": "286dbaa07d26afd200b5abd070dd8a2172f68a62"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "3446ef5f8b8228df9d42a4c79b10792c9c0e93bf"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "6f744599d90a97d02cd9c8f8a761e2343788423f"
+        },
+        "tests/test_build_outputs.py": {
+          "mode": "100644",
+          "blob": "cfc6af6e8b9ed6cbc40dde5eb3d39819e67a04a5"
+        },
+        "tests/test_pilot_recovery.py": {
+          "mode": "100644",
+          "blob": "c3238fef97b3c6715873c73956e800f5630fe33c"
+        }
+      }
     }
   ]
 }

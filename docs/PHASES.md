@@ -1954,3 +1954,37 @@ although the Fix prompt tells the worker to go on; that is unchanged here.
 Validation: the offline suite (548 tests, 12 new in `tests/test_guard_audit.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally. No model run was
 made for this change.
+
+## Phase 68 — A stage may take up to 30 minutes (2026-12-28)
+
+A Fix in a large Kotlin build with several Gradle modules stopped on its
+600-second limit with edits left half done in its scope. `recover` with 900,
+1200 or 1800 seconds was refused, because `repo_policy.config_checked` allowed
+`timeout_seconds` from 10 to 600 only, and the same bound applies to setup,
+issue limits and recovery. Init's suggestion for builds that compile was
+already 600, so nothing in doforme could give such a Fix more time.
+
+Changes:
+
+- `repo_policy.STAGE_SECONDS_MAX` is 1800, the upper bound of
+  `timeout_seconds` for setup, issues and `recover`. The default stays 180 and
+  issue input still cannot raise a repository limit. The worker's Claude Code
+  shell timeout (`BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS`) and
+  Antigravity's `--print-timeout` follow the stage limit as before.
+- `init_repo.gradle_projects` counts the projects that `settings.gradle.kts` or
+  `settings.gradle` includes (`include(...)` and Groovy `include ':a', ':b'`,
+  ignoring comments and `includeBuild`). With two or more, the Gradle
+  suggestion is 1200 seconds with a note to name the module task in each test
+  command; the setup preview fills it in under `from_build_suggestions` when
+  the profile still has the 180-second default. Other compiled builds keep 600.
+- `max_budget_usd` and `max_turns` are unchanged.
+
+Not covered: a profile saved earlier with 600 seconds keeps it; the owner
+raises it in setup or for one session with `recover`. Because the shell timeout
+equals the stage limit, one test command that hangs can still use the whole
+stage. Maven multi-module builds are not detected. A 1200- or 1800-second stage
+has not been seen in a real model run on Claude Code or Antigravity.
+
+Validation: the offline suite (551 tests, 3 new in `tests/test_build_outputs.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally. No model run was
+made for this change.

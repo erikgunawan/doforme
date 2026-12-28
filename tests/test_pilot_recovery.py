@@ -66,7 +66,8 @@ class PilotRecoveryTests(unittest.TestCase):
         self.assertEqual(saved['timeout_seconds'], 600)
         legacy = {k:v for k,v in data.items() if k != 'timeout_seconds'}
         self.assertEqual(G.setup(self.repo, legacy)['profile']['timeout_seconds'], 600)
-        for timeout in (0, 601, True, '600', 300.5):
+        self.assertEqual(G.setup(self.repo, {**data, 'timeout_seconds': 1800})['profile']['timeout_seconds'], 1800)
+        for timeout in (0, 1801, True, '600', 300.5):
             with self.subTest(timeout=timeout), self.assertRaises(ValueError):
                 G.setup(self.repo, {**data, 'timeout_seconds': timeout})
         from repo_profile import compose

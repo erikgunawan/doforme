@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-28 — v0.35.26
+
+A stage may take up to 1800 seconds instead of 600, and init and setup suggest 1200 seconds for a Gradle build that includes several projects, so a large multi-module Fix no longer runs out of time and recover can raise the limit.
+
+Change ID: `6d4dee4fb981`.
+
+Files: `.claude-plugin/plugin.json`, `docs/ANTIGRAVITY.md`, `docs/INSTALLATION.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `scripts/init_repo.py`, `scripts/repo_policy.py`, `skills/guided-workflow/SKILL.md`, `tests/test_build_outputs.py`, `tests/test_pilot_recovery.py`.
+
 ## 2026-12-28 — v0.35.25
 
 Path guard refuses at the call every repository path the stage audit refuses, so a .git read no longer fails a finished stage (0.35.25)
