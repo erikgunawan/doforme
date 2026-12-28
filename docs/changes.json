@@ -4612,6 +4612,84 @@
           "blob": "d30df28063a9a26508eaf17804f1a956c424395d"
         }
       }
+    },
+    {
+      "id": "51c1da118b35ad0346819ffb14a97c6404affd765ebe9e7a764e7f5fc46b67ac",
+      "base_commit": "dc379386979ea61c14fa340c00ea92024cf90ac1",
+      "date": "2026-12-28",
+      "version": "0.36.0",
+      "summary": "/doforme:update installs the newer version after one yes: the helper returns a plan with a digest, and update --confirm <digest> runs only those commands (claude plugin marketplace update and claude plugin update, or git pull --ff-only for a clean local folder). Version 0.36.0.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "115319ad64ac77f327b17044b160e38eefe68a38"
+        },
+        "README.md": {
+          "mode": "100644",
+          "blob": "e3d3e0f5b81236f7af3e2c3332b5cc6c0b0803f7"
+        },
+        "commands/update.md": {
+          "mode": "100644",
+          "blob": "a96d23991a9432d08113f9bffd017809e1b125cc"
+        },
+        "docs/GUIDED-USAGE.md": {
+          "mode": "100644",
+          "blob": "2d330fb573cc7752adc74a7003379ad0a84ca13a"
+        },
+        "docs/INSTALLATION.md": {
+          "mode": "100644",
+          "blob": "bd6623ec487aa983082197a4c470aff6841a5301"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "9464cebf2f985ead4302e62bf618f5da0dfe7f5a"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "14b8ba6ec985ed9bb708f8bd703731a2a58c470b"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "e6ea5cf3baa118582390b76075f3698f1070ea0b"
+        },
+        "scripts/check_plugin.py": {
+          "mode": "100644",
+          "blob": "c7fe6991d28311bd4b8e0f25d3456fbeefd4804f"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "e0db4a72cbb2a95a606ebfb2abeafeb6dab9111b"
+        },
+        "scripts/plugin_version.py": {
+          "mode": "100644",
+          "blob": "5e26c114e83448df291166b12154c82dbf7ffa07"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "f67a05712ffe575cf7dc02e826cb4cc3d14f7e15"
+        },
+        "tests/test_plugin_boundary.py": {
+          "mode": "100644",
+          "blob": "956b93f6abdba22dfa76aea141acedfd531283b4"
+        },
+        "tests/test_plugin_version.py": {
+          "mode": "100644",
+          "blob": "85fb7985d6a57f3ff24489ecb642485672081fa8"
+        }
+      }
+    },
+    {
+      "id": "23c90aaf98af6107fbbc073df7b3275c49b9cfbc83d46b5f29218807c2924aa6",
+      "base_commit": "a10d9065ed0d446692f7b5859bfc48df3987052e",
+      "date": "2026-12-28",
+      "version": "0.36.0",
+      "summary": "/doforme:update installs the newer version after one yes: the helper returns a plan with a digest, and update --confirm <digest> runs only those commands (claude plugin marketplace update and claude plugin update, or git pull --ff-only for a clean local folder). Version 0.36.0.",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "b8df833caf6c27219325fa31293a64c91eae4b0d"
+        }
+      }
     }
   ]
 }

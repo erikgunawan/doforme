@@ -2039,3 +2039,43 @@ the order guard's did; if it does not, nothing stops on it either.
 Validation: the offline suite (564 tests, 13 new in
 `tests/test_fix_edit_refusal.py`), `check_plugin.py` and `update_docs.py --check`
 passed locally. No model run was made for this change.
+
+## Phase 70 — Update installs after one yes (2026-12-28)
+
+`/doforme:update` only printed the commands for the user to run, so it did no
+more than `/doforme:version`. Now the first helper call still changes nothing: it
+returns the plan, the commands it would run and a digest. The coordinator asks
+once "Update doforme now?", and on yes calls `update --confirm <digest>`. The
+helper rebuilds the plan, refuses when the digest no longer matches, and runs
+only those commands, without a shell and with no input: `claude plugin
+marketplace update <marketplace>` and `claude plugin update <id> --scope <scope>`
+for a marketplace copy, or `git -C <folder> pull --ff-only` for a local folder
+with no local changes. It reports the versions before and after, and stops at the
+first failed command with its output and the manual steps.
+
+- It does not run anything for an Antigravity package, a folder with local
+  changes, a copy that is up to date or ahead of the release, or when `claude` is
+  not on PATH; then it shows the steps as before, with the reason.
+- Reloading stays the user's step (`/reload-plugins` or a new session), because a
+  plugin cannot reload Claude Code.
+- `/doforme:version` still never changes anything and refuses `--confirm`.
+  Coordinators still have no Bash preapproval, so Claude Code asks before each
+  helper call as before.
+- `check_plugin.py` checks each maintenance command for its own rule: version
+  never runs the steps; update runs update commands only through the helper.
+- Antigravity: unchanged. Its helper still refuses `--confirm` for update and
+  its skill still shows the steps for the user to run.
+
+First written on 2026-12-17 against 0.35.0; this phase brings it onto 0.35.27
+without changing the stage policy, guards or audit.
+
+Validation: the offline suite (569 tests, 5 new in `tests/test_plugin_version.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally. A real update with
+Claude Code 2.1.358 in an isolated `CLAUDE_CONFIG_DIR`: doforme 0.35.27 installed
+from a local marketplace, the marketplace folder moved to 0.36.0, then the
+helper's plan (marketplace copy, check skipped) and `apply_update` with its
+digest ran both commands and reported 0.35.27 to 0.36.0, and Claude Code's
+record showed the 0.36.0 copy. Not covered: the whole flow through
+`/doforme:update` in a real session (the yes, then the helper call after
+Claude Code's own permission prompt), and an install from the GitHub
+marketplace.

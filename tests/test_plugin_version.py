@@ -141,7 +141,9 @@ class PluginVersionTests(unittest.TestCase):
         self.assertTrue(installed['checkout']['clean'])
         self.assertEqual(installed['repository'], V.DEFAULT_REPOSITORY)
         self.assertIn("git -C '" + str(plugin.resolve()) + "' pull --ff-only", result['steps'])
-        self.assertIn('Do not run them', result['next_action'])
+        self.assertTrue(result['apply']['available'])
+        self.assertEqual(result['apply']['runs'], ["git -C '" + str(plugin.resolve()) + "' pull --ff-only"])
+        self.assertIn('Do not run them yourself', result['next_action'])
 
     def test_local_marketplace_explains_why_versions_do_not_update_it(self):
         plugin = self.plugin(self.base / 'doforme')
@@ -154,8 +156,100 @@ class PluginVersionTests(unittest.TestCase):
     def test_marketplace_update_steps_use_the_recorded_scope(self):
         result = V.update_plan(self.marketplace_copy(auto_update=False), True, self.env, self.home,
                                opener_for(b'{"version": "0.33.0"}', []))
-        self.assertEqual(result['steps'][0], 'claude plugin update doforme@doforme-marketplace --scope project')
+        self.assertEqual(result['steps'][:2], ['claude plugin marketplace update doforme-marketplace',
+                                               'claude plugin update doforme@doforme-marketplace --scope project'])
         self.assertTrue(any('Auto-update is off' in note for note in result['notes']))
+
+    def fake_which(self, name):
+        return '/usr/local/bin/' + name
+
+    def plan(self, plugin, published='0.33.0'):
+        return V.update_plan(plugin, True, self.env, self.home, opener_for(json.dumps({'version': published}).encode(), []),
+                             self.fake_which)
+
+    def apply(self, plugin, confirm, runner, published='0.33.0'):
+        return V.apply_update(confirm, plugin, True, self.env, self.home,
+                              opener_for(json.dumps({'version': published}).encode(), []), runner, self.fake_which)
+
+    def test_marketplace_update_runs_only_the_shown_commands_after_the_digest(self):
+        plugin = self.marketplace_copy()
+        plan = self.plan(plugin)
+        self.assertEqual(plan['apply']['runs'], ['claude plugin marketplace update doforme-marketplace',
+                                                 'claude plugin update doforme@doforme-marketplace --scope project'])
+        ran = []
+
+        def runner(argv, **kwargs):
+            ran.append(argv)
+            self.assertEqual(kwargs['stdin'], subprocess.DEVNULL)
+            if argv[2] == 'update':
+                # Claude Code records the new copy; the helper reads its version back.
+                new = self.plugin(self.home / '.claude/plugins/cache/doforme-marketplace/doforme/0.33.0', '0.33.0')
+                (self.home / '.claude/plugins/installed_plugins.json').write_text(json.dumps(
+                    {'plugins': {'doforme@doforme-marketplace': [{'scope': 'project', 'installPath': str(new)}]}}))
+            return subprocess.CompletedProcess(argv, 0, 'ok\x1b[0m', '')
+        result = self.apply(plugin, plan['apply']['digest'], runner)
+        self.assertEqual(ran, [['/usr/local/bin/claude', 'plugin', 'marketplace', 'update', 'doforme-marketplace'],
+                               ['/usr/local/bin/claude', 'plugin', 'update', 'doforme@doforme-marketplace', '--scope', 'project']])
+        self.assertEqual((result['status'], result['version_before'], result['version_after']), ('updated', '0.32.0', '0.33.0'))
+        self.assertEqual(result['ran'][0]['output'], 'ok[0m')
+        self.assertIn('/reload-plugins', result['reload'])
+
+    def test_apply_refuses_a_wrong_or_stale_digest_and_runs_nothing(self):
+        plugin = self.marketplace_copy()
+        digest = self.plan(plugin)['apply']['digest']
+
+        def runner(argv, **kwargs):
+            raise AssertionError('nothing may run')
+        for confirm, published in (('0' * 16, '0.33.0'), (None, '0.33.0'), (digest, '0.34.0')):
+            with self.subTest(confirm=confirm, published=published), self.assertRaisesRegex(ValueError, 'show the update again'):
+                self.apply(plugin, confirm, runner, published)
+
+    def test_nothing_to_apply_when_up_to_date_ahead_or_dirty(self):
+        plugin = self.marketplace_copy('0.33.0')
+        for published, reason in (('0.33.0', 'already up to date'), ('0.32.0', 'newer than the published')):
+            with self.subTest(published=published):
+                plan = self.plan(plugin, published)
+                self.assertFalse(plan['apply']['available'])
+                self.assertIn(reason, plan['apply']['reason'])
+                with self.assertRaisesRegex(ValueError, reason):
+                    self.apply(plugin, 'x', None, published)
+        folder = self.plugin(self.base / 'dirty/doforme')
+        for argv in (['init', '-q'], ['add', '.'], ['-c', 'user.name=F', '-c', 'user.email=f@example.invalid', 'commit', '-qm', 'one']):
+            subprocess.run(['git', *argv], cwd=folder, check=True)
+        (folder / 'edited.txt').write_text('local change')
+        plan = self.plan(folder)
+        self.assertFalse(plan['apply']['available'])
+        self.assertIn('local changes', plan['apply']['reason'])
+        no_claude = V.update_plan(self.marketplace_copy('0.31.0'), False, self.env, self.home, which=lambda name: None)
+        self.assertIn('not on PATH', no_claude['apply']['reason'])
+
+    def test_failed_command_stops_and_returns_the_manual_steps(self):
+        plugin = self.marketplace_copy()
+        plan = self.plan(plugin)
+        ran = []
+
+        def runner(argv, **kwargs):
+            ran.append(argv)
+            return subprocess.CompletedProcess(argv, 1, '', 'marketplace not reachable')
+        result = self.apply(plugin, plan['apply']['digest'], runner)
+        self.assertEqual((result['status'], len(ran)), ('update_failed', 1))
+        self.assertEqual(result['ran'][0]['output'], 'marketplace not reachable')
+        self.assertEqual(result['steps'], plan['steps'])
+
+    def test_local_folder_update_pulls_fast_forward_from_its_origin(self):
+        origin = self.plugin(self.base / 'origin/doforme', '0.32.0')
+        git = lambda *argv, cwd: subprocess.run(['git', '-c', 'user.name=F', '-c', 'user.email=f@example.invalid', *argv],
+                                                cwd=cwd, check=True, capture_output=True)
+        git('init', '-q', '-b', 'main', cwd=origin)
+        git('add', '.', cwd=origin)
+        git('commit', '-qm', 'one', cwd=origin)
+        clone = self.base / 'clone'
+        git('clone', '-q', str(origin), str(clone), cwd=self.base)
+        (origin / '.claude-plugin/plugin.json').write_text(json.dumps({'name': 'doforme', 'version': '0.33.0'}))
+        git('commit', '-qam', 'two', cwd=origin)
+        plan = self.plan(clone)
+        result = self.apply(clone, plan['apply']['digest'], subprocess.run)
+        self.assertEqual((result['status'], result['version_before'], result['version_after']), ('updated', '0.32.0', '0.33.0'))
 
     def test_antigravity_package_reads_its_build_record(self):
         package = self.base / 'agy/doforme'
@@ -167,6 +261,7 @@ class PluginVersionTests(unittest.TestCase):
         self.assertEqual(result['installed']['source'], 'antigravity_package')
         self.assertEqual(result['installed']['build'], {'commit': 'a' * 40, 'clean': True, 'built_at': '2026-12-16T00:00:00Z'})
         self.assertTrue(any(step.startswith('agy plugin install ') for step in result['steps']))
+        self.assertFalse(result['apply']['available'])
 
     def test_symlinked_or_oversized_records_are_ignored(self):
         root = self.records()
@@ -204,7 +299,7 @@ class GuidedVersionCommandTests(unittest.TestCase):
                     self.assertEqual(json.loads(out)['status'], status)
 
     def test_version_rejects_issue_or_confirmation_and_repo_actions_still_need_repo(self):
-        for argv in (('version', '--issue', 'BUG-1'), ('update', '--confirm', 'x'), ('doctor',),
+        for argv in (('version', '--issue', 'BUG-1'), ('version', '--confirm', 'x'), ('update', '--confirm', 'x', '--offline'), ('doctor',),
                      ('doctor', '--repo', str(ROOT), '--offline')):
             with self.subTest(argv=argv):
                 code, _, _ = self.run_main(*argv)

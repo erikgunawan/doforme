@@ -9,6 +9,22 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-28 — v0.36.0
+
+/doforme:update installs the newer version after one yes: the helper returns a plan with a digest, and update --confirm &lt;digest&gt; runs only those commands (claude plugin marketplace update and claude plugin update, or git pull --ff-only for a clean local folder). Version 0.36.0.
+
+Change ID: `23c90aaf98af`.
+
+Files: `docs/PHASES.md`.
+
+## 2026-12-28 — v0.36.0
+
+/doforme:update installs the newer version after one yes: the helper returns a plan with a digest, and update --confirm &lt;digest&gt; runs only those commands (claude plugin marketplace update and claude plugin update, or git pull --ff-only for a clean local folder). Version 0.36.0.
+
+Change ID: `51c1da118b35`.
+
+Files: `.claude-plugin/plugin.json`, `README.md`, `commands/update.md`, `docs/GUIDED-USAGE.md`, `docs/INSTALLATION.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/check_plugin.py`, `scripts/guided_workflow.py`, `scripts/plugin_version.py`, `skills/guided-workflow/SKILL.md`, `tests/test_plugin_boundary.py`, `tests/test_plugin_version.py`.
+
 ## 2026-12-28 — v0.35.27
 
 Fix goes on after the edit or order guard refuses an edit: the guard refuses out-of-scope edits before the call with the audit's own check, leaves a receipt, and the stage continues; a landed out-of-scope change still fails

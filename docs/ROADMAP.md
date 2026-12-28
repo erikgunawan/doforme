@@ -7,6 +7,14 @@ repositories. Antigravity CLI is labelled experimental until a full run passes
 there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
 and only the per-stage time limit is enforced. Phase 60 records the status.
 
+## Update installs after one yes — v0.36.0
+
+`/doforme:update` on Claude Code asks once and then installs the newer version
+itself through `claude plugin marketplace update` and `claude plugin update` (or
+`git pull --ff-only` for a local folder with no local changes), and asks the
+user to run `/reload-plugins`. `/doforme:version` still only checks, and the
+Antigravity package still shows its rebuild steps. Phase 70 records the change.
+
 ## A refused edit no longer stops Fix — v0.35.27
 
 On Claude Code the Fix worker's edit guard now refuses, before the call, every
