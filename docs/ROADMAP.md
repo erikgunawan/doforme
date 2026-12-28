@@ -7,6 +7,16 @@ repositories. Antigravity CLI is labelled experimental until a full run passes
 there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
 and only the per-stage time limit is enforced. Phase 60 records the status.
 
+## A large multi-module Fix gets enough time — v0.35.26
+
+A stage may now take up to 1800 seconds instead of 600. Before, a Fix in a large
+Gradle build with several modules ran out of its 600 seconds with edits left
+half done, and `recover` could not give it more time because 600 was the most
+any stage could have. `/doforme:init` and the setup preview now suggest 1200
+seconds for a Gradle build whose settings file includes two or more projects,
+and 600 as before for other builds that compile. Cost caps are unchanged.
+Phase 68 records the change.
+
 ## A Git metadata read no longer fails a finished stage — v0.35.25
 
 On Claude Code the worker's path guard now refuses, before the call, every path

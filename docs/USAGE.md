@@ -112,7 +112,9 @@ the repository root, and a link into `.git` or to a credential name such as
 The setup preview fills in what you left out for the build tool a reviewed test
 command uses, and lists it under `from_build_suggestions`: the runner (for
 example `swift test`), its build folders, and for builds that compile a
-600-second stage time and a $3 cap per stage. Review them before you save.
+600-second stage time and a $3 cap per stage. A Gradle build whose settings file
+includes two or more projects gets 1200 seconds instead, because a Fix there may
+compile and test more than one module. Review them before you save.
 It refuses a listed folder that holds tracked files, a symlinked folder, `.git`,
 `.doforme` and protected names such as `.env`. At most 20 folders may be listed.
 `/doforme:init` suggests runners, folders and a command when it finds these tools,
@@ -364,7 +366,7 @@ own instead of pointing to `/doforme:fix`.
 When Fix or Test stops with half-changed files, such as on its cost cap, the guided
 `recover` action puts the changed files back from HEAD as they were when the stage
 started, deletes the files the stage created, and can raise `max_budget_usd`,
-`max_turns` or `timeout_seconds` for that session. The stage then runs again in the
+`max_turns` or `timeout_seconds` (up to 1800 seconds) for that session. The stage then runs again in the
 same session, at most twice. A Review that stops before its verdict, such as on
 its cost cap, takes the same `recover` with higher limits; nothing is put back and
 Review runs again. When a limit stops Fix after it finished its work, `recover` would
@@ -508,7 +510,7 @@ that all operational conditions or owner decisions are complete.
 ## Native timeout and partial evidence
 
 Guided setup data accepts `requirements_text`, `test_commands`, and optional
-`timeout_seconds` (integer 10..600). The timeout is a repository limit shown in
+`timeout_seconds` (integer 10..1800). The timeout is a repository limit shown in
 the setup preview and included in its confirmation digest. Omission preserves
 the existing limit; issue input still cannot increase it. Propose a reviewed
 600-second limit for substantial Antigravity Fix work before starting a fresh

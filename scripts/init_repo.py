@@ -76,6 +76,31 @@ OFFLINE_NOTE = ('The example keeps the build tool offline, so a stage never down
                 'whose dependencies are not in the local cache stops as a setup problem, not a test failure')
 
 COMPILED = ('gradle', 'maven', 'swift', 'xcode', 'rust', 'go', 'flutter', 'dart')
+# A Gradle build with several included projects compiles and tests more than one module in a Fix,
+# which can pass 600 s; it gets a longer suggestion, still below repo_policy.STAGE_SECONDS_MAX.
+GRADLE_MULTI_MODULE_SECONDS = 1200
+GRADLE_INCLUDE = re.compile(r'^\s*include(?!\w)\s*(?:\(([^)]*)\)|([^\n]*))', re.M)
+GRADLE_MULTI_MODULE_NOTE = ('This Gradle build includes several projects, so the suggested stage time is %d seconds: '
+                            'a Fix may compile and test more than one module. The worker\'s shell timeout is the same, '
+                            'so name the module task in each test command (for example :core:test) to keep runs short'
+                            % GRADLE_MULTI_MODULE_SECONDS)
+
+
+def gradle_projects(repo):
+    """How many projects the Gradle settings file includes; 0 when it cannot be read."""
+    for name in ('settings.gradle.kts', 'settings.gradle'):
+        path = repo / name
+        if path.is_file() and not path.is_symlink():
+            try:
+                text = path.read_text(errors='replace')[:200_000]
+            except OSError:
+                return 0
+            text = re.sub(r'//[^\n]*|/\*.*?\*/', '', text, flags=re.S)
+            projects = set()
+            for match in GRADLE_INCLUDE.finditer(text):
+                projects.update(re.findall(r'["\']([^"\'\s]+)["\']', match.group(1) or match.group(2) or ''))
+            return len(projects)
+    return 0
 
 
 def build_hints(repo, markers, tracked=()):
@@ -112,8 +137,11 @@ def build_hints(repo, markers, tracked=()):
         if kind in COMPILED:
             # Every compile and test run costs tokens; Fix ran out of a $1 cap on a Kotlin fix.
             hint['max_budget_usd'] = 3.0
-            # A first compile plus a test run can pass the 180 s default; 600 s is the most a stage may take.
+            # A first compile plus a test run can pass the 180 s default; 600 s fits one module.
             hint['timeout_seconds'] = 600
+        if kind == 'gradle' and gradle_projects(repo) >= 2:
+            hint['timeout_seconds'] = GRADLE_MULTI_MODULE_SECONDS
+            hint['notes'] = [GRADLE_MULTI_MODULE_NOTE]
         if kind == 'gradle' and not (repo / 'gradlew').is_file():
             hint['runners'] = ['gradle']
             hint['example'] = 'gradle test --rerun --offline --no-daemon'

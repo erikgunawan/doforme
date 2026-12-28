@@ -253,8 +253,8 @@ Rebuild and reinstall the native package after upgrading doforme. Worker/guard
 identity and shared policy changes invalidate old resumable runs; preserve their
 reports and use a fresh session on a reviewed clean baseline. No profile limit is
 raised on upgrade. Guided setup accepts an optional reviewed `timeout_seconds`
-(integer 10..600). Complex native Fix work may need 600 seconds per stage; review
-that value in the two-file setup preview before saving and committing setup.
+(integer 10..1800). Complex native Fix work may need 600 seconds per stage, and a
+Fix in a large multi-module build up to 1800; review that value in the two-file setup preview before saving and committing setup.
 Omitting it preserves an existing timeout (new profiles still default to 180).
 This setting does not authorize edits, execution, publication or acceptance.
 

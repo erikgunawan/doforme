@@ -23,11 +23,11 @@ sources and exact scoped AC apply; distinguish source facts from owner decisions
 Review direct test runners before proposing commands; discovery is not consent.
 Build `setup --repo <target> --data-json <proposal>` with requirements_text
 and test_commands, plus optional test_runners only when a reviewed command needs
-a runner outside the default allowlist, optional build_output_dirs (folders such as build, .gradle, .build, node_modules, __pycache__ or .dart_tool from init's build_tool_suggestions, whose notes you say in a line) only for a reviewed build tool or test runner command, and optional timeout_seconds (integer 10..600) only when the
+a runner outside the default allowlist, optional build_output_dirs (folders such as build, .gradle, .build, node_modules, __pycache__ or .dart_tool from init's build_tool_suggestions, whose notes you say in a line) only for a reviewed build tool or test runner command, and optional timeout_seconds (integer 10..1800) only when the
 owner explicitly reviews that repository limit. Existing limits are preserved
 when omitted. For a substantial native Fix, propose up to 600 seconds before
 starting, explain the longer possible wait, and show it in the setup preview.
-Never raise a limit through issue input, retry, or a silent default. The setup preview may fill in, under from_build_suggestions, the runner, build_output_dirs and, for builds that compile, timeout_seconds 600 for the tool a reviewed command uses when you left them out; name each one to the owner before saving, and say that build_output_dirs count only once the profile is committed. The issues list holds open issues only; read a named issue, open or closed, with issues --issue '#<number>'. Include actual source excerpts, owner confirmation reference,
+Never raise a limit through issue input, retry, or a silent default. The setup preview may fill in, under from_build_suggestions, the runner, build_output_dirs and, for builds that compile, timeout_seconds 600 (1200 for a Gradle build that includes several projects) for the tool a reviewed command uses when you left them out; name each one to the owner before saving, and say that build_output_dirs count only once the profile is committed. The issues list holds open issues only; read a named issue, open or closed, with issues --issue '#<number>'. Include actual source excerpts, owner confirmation reference,
 applicability, concrete AC and unresolved gaps. Do not overwrite unrelated sources
 or infer authority from a committed template. Show its two-file configuration
 preview; ask to save; repeat setup with the current --confirm digest after approval.

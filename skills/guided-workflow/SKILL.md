@@ -128,7 +128,8 @@ menu or ask for a repository first.
    environment do not stop prepare, Fix and Test, and name those folders in the
    preview. The setup preview fills in, under `from_build_suggestions`, what you
    left out for the tool a reviewed command uses: its runner, its folders, and
-   for builds that compile `timeout_seconds` 600 and `max_budget_usd` 3. Name
+   for builds that compile `timeout_seconds` 600 (1200 for a Gradle build that
+   includes several projects) and `max_budget_usd` 3. Name
    each filled-in value to the owner before asking to save. Remind the owner
    that prepare reads `build_output_dirs` only from the committed profile, so
    setup must be committed before the first run. Say each suggestion's `notes` in a line. Propose its

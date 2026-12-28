@@ -172,7 +172,7 @@ Official references (checked 2026-11-23): [native plugins](https://antigravity.g
 
 ## Recovering from the KlikDown pilot findings
 
-Setup supports an optional explicitly reviewed `timeout_seconds` (10..600).
+Setup supports an optional explicitly reviewed `timeout_seconds` (10..1800).
 For a substantial Fix, review 600 seconds before the run; omission preserves
 the current limit and issues cannot raise it. Interrupted workers retain policy,
 guard and execution receipts with bounded partial stdout in the private trace.
