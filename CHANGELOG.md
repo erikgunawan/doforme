@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-28 — v0.35.27
+
+Fix goes on after the edit or order guard refuses an edit: the guard refuses out-of-scope edits before the call with the audit's own check, leaves a receipt, and the stage continues; a landed out-of-scope change still fails
+
+Change ID: `3d6d371df365`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/claude_order_guard.py`, `scripts/repo_policy.py`, `scripts/run_workflow.py`, `skills/bug-fixing/SKILL.md`, `tests/test_fix_edit_refusal.py`.
+
 ## 2026-12-28 — v0.35.26
 
 A stage may take up to 1800 seconds instead of 600, and init and setup suggest 1200 seconds for a Gradle build that includes several projects, so a large multi-module Fix no longer runs out of time and recover can raise the limit.

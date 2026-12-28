@@ -4567,6 +4567,51 @@
           "blob": "c3238fef97b3c6715873c73956e800f5630fe33c"
         }
       }
+    },
+    {
+      "id": "3d6d371df36534b12ae10d32f4daebb74e893c02cb8522e4ea54690b5b9f9f23",
+      "base_commit": "1dcbf2bf42236a0ef14d4983187c5a33d600a784",
+      "date": "2026-12-28",
+      "version": "0.35.27",
+      "summary": "Fix goes on after the edit or order guard refuses an edit: the guard refuses out-of-scope edits before the call with the audit's own check, leaves a receipt, and the stage continues; a landed out-of-scope change still fails",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "b549d9475a2fe5b14ddc3062435ff4cb3981fc8e"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "3067adc0acb8424ed0af549e496faba9322724cc"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "06501f167429d4cee58d5dcf5fb2585d6ea63c2d"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "4adf469a0bce2b4253e905d95fd9fba43df810bc"
+        },
+        "scripts/claude_order_guard.py": {
+          "mode": "100644",
+          "blob": "4c70f5fea099298b1f80955dff805975eb306083"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "19c028ff9daa762ed8e73ea78df02ae9173428f9"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "497c148e5009a257e07b7541881ca80c8b5cafd4"
+        },
+        "skills/bug-fixing/SKILL.md": {
+          "mode": "100644",
+          "blob": "35163b0df37acf182bad899c4006345e6221a67b"
+        },
+        "tests/test_fix_edit_refusal.py": {
+          "mode": "100644",
+          "blob": "d30df28063a9a26508eaf17804f1a956c424395d"
+        }
+      }
     }
   ]
 }

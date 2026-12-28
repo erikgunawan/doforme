@@ -186,6 +186,18 @@ plugin's skills, or an edit of a protected path still stops the stage. On
 Antigravity the guard already refused these paths at the call, and any refusal
 there still stops the worker.
 
+In Fix on Claude Code, an edit the stage audit would refuse is refused at the
+call the same way: an edit of a file outside the approved edit paths, an edit
+with a tool other than Edit or Write, and a source edit before the red test run
+(the order guard). The refusal names the file, tells the worker that it does not
+stop the stage, and the worker goes on without that edit; if the plan needs a
+change outside the edit paths, Fix finishes blocked and names the path. Before,
+such a refusal stopped Fix at once and left its partial edits for recovery. A
+change outside the approved paths that does land still fails the stage, because
+the host compares the files after the stage, and an edit the path guard refuses
+(a credential name, a protected path, a path outside the repository) still stops
+it.
+
 When a test command prints more than Claude Code shows inline (a Gradle run
 often does), Claude Code saves the whole output under its configuration folder
 (`~/.claude/projects/.../tool-results/`) or leaves it in the command's own output

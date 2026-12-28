@@ -1988,3 +1988,54 @@ has not been seen in a real model run on Claude Code or Antigravity.
 Validation: the offline suite (551 tests, 3 new in `tests/test_build_outputs.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally. No model run was
 made for this change.
+
+## Phase 69 — A refused edit no longer stops Fix (2026-12-28)
+
+Phase 67 let a Read, Glob or Grep the path guard refuses pass without stopping
+the stage, but an edit refusal in Fix still stopped it at once. Two refusals did
+that. An edit of a file outside the approved edit paths was denied by Claude
+Code itself (only `Edit(/path)` for each approved path is allowed), and the
+denial appeared among the permission denials the executor stops on. The order
+guard's refusal of a source edit before the red run appeared there too,
+although the Fix prompt told the worker to go on after it. Either way Fix ended
+with its partial edits left for recovery, even when the worker could have gone
+on without that edit or finished blocked and named the path it needed.
+
+Changes:
+
+- `repo_policy.fix_edit_refused` is the one check for an edit call in Fix: only
+  Edit or Write, of a path that resolves to one of the approved edit paths and
+  that `safe_path` accepts. The stage audit and the Fix worker's order guard both
+  call it, so the audit's own check is unchanged: MultiEdit and NotebookEdit were
+  already refused by it, and now are at the call too.
+- The order guard's gate carries the approved edit paths, the private receipt
+  folder and the path guard's own folders. The guard refuses, before the call, an
+  edit `fix_edit_refused` refuses ("doforme edit guard"), then applies the order
+  check as before. For either refusal it writes a receipt and says the refusal
+  does not stop the stage, unless the path guard, which runs beside it, refuses
+  the same call (a credential name, a protected repository path, a path outside
+  the roots); then it writes none and the refusal stops the stage as before.
+  Without a receipt folder in the gate, nothing changes.
+- The executor already matches receipts to error results and leaves those calls
+  out of the permission denials; the audit now skips receipted edit calls in Fix
+  too. The red-before-source check (`first_source_edit`) and the green-after-last-
+  edit check of `accept` skip refused edits, which changed nothing.
+- A change outside the approved paths that lands is still failed by the host's
+  snapshot comparison after the stage, and a receipt never covers a call whose
+  result was not an error.
+- The stage prompt, the Fix order text and the bug-fixing method say that an
+  edit or order guard refusal that says it does not stop the stage is not a
+  stop, and that a needed change outside the edit paths ends Fix blocked with
+  that path named.
+- Antigravity: unchanged; its denial latch still stops the worker after any
+  refusal.
+
+Not covered: whether Claude Code runs the PreToolUse hook before its own
+permission check for an out-of-scope edit, as its documentation says, and
+whether a worker goes on after such a refusal, have not been seen in a real
+model run. A hook refusal is assumed to appear among the permission denials as
+the order guard's did; if it does not, nothing stops on it either.
+
+Validation: the offline suite (564 tests, 13 new in
+`tests/test_fix_edit_refusal.py`), `check_plugin.py` and `update_docs.py --check`
+passed locally. No model run was made for this change.
