@@ -4,9 +4,10 @@
 > Analyze has completed in a real run; Plan, Fix, Test, Review and the PR draft have not yet
 > run end to end on CLI 1.6 or on a real Android or iOS repository. Earlier adapter versions
 > completed all six stages on CLI 1.5 against a pilot project and a synthetic repository
-> ([PHASES.md](PHASES.md) has the details). Only the per-stage time limit is enforced here;
-> doforme's dollar and turn caps are not, so a stage can use more of your CLI quota than its
-> preview's cap suggests. Use it for early testing, and expect rough edges.
+> ([PHASES.md](PHASES.md) has the details). The per-stage time limit and turn limit are
+> enforced here (each tool call counts as one turn); doforme's dollar cap is not, so a stage
+> can use more of your CLI quota than its preview's dollar cap suggests. Use it for early
+> testing, and expect rough edges.
 
 Antigravity supports the same `doforme` front door, twelve public commands and six-stage workflow as
 Claude Code: guided setup, analysis, planning, scoped repair, independent testing,
@@ -138,9 +139,24 @@ arbitrary code inside an approved runner. Audits cannot undo prior side effects.
 ## Runtime differences and validation
 
 The host enforces per-stage timeout/output bounds and the broker limits command
-calls. Antigravity does not enforce doforme's dollar or turn caps; previews label
-both **not enforced** before a model call. Model use consumes your CLI account's
-quota. No bypass-permissions flag, automatic login or silent runtime fallback is used.
+calls. Model use consumes your CLI account's quota. No bypass-permissions flag,
+automatic login or silent runtime fallback is used.
+
+The turn limit (`max_turns`) is enforced by the guard: each tool call the guard
+allows takes one of the stage's `max_turns` slots, and the call after the last
+slot is refused. As with any denial, every later call of that worker is refused
+too, and the stage stops as **turn limit reached**, whatever the worker answers
+afterwards. The stage prompt tells the worker how many calls it has. Claude Code
+counts model replies instead, and one reply can make several calls, so the same
+number can stop an Antigravity stage a little earlier. Antigravity CLI has no turn
+or cost flag of its own, and its result event's `num_turns` counts user turns, not
+model steps, so the guard's own count is what binds.
+
+The dollar cap (`max_budget_usd`) is **not enforced** on Antigravity, and previews
+say so before a model call. The CLI's stream reports token usage (input, output,
+thinking, cache-read and total tokens), not dollars, and a signed-in CLI draws on
+the account's quota rather than a per-token price, so there is no dollar figure to
+hold a stage to. doforme does not convert tokens into an estimated price.
 
 Native guided commands use the audited helper. Advanced full-config runs can use
 the shared host with explicit runtime and grants:
@@ -199,6 +215,7 @@ The native helper offers the same in-session rounds as the Claude Code helper:
 half-changed Fix or Test files or reruns a Review that stopped before its verdict,
 and `scope` starts another round after a review that asked for changes or a Fix
 that needs more scope. A `--new` session starts from the previous session's Review
-when its commit is in the checkout. Only `timeout_seconds` is enforced here, so a
-recovery that raises the dollar or turn limit changes nothing for Antigravity.
+when its commit is in the checkout. `timeout_seconds` and `max_turns` are enforced
+here, so a recovery can raise either; raising the dollar limit changes nothing for
+Antigravity.
 

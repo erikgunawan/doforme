@@ -68,8 +68,9 @@ This writes private session records outside the target, never project configurat
 If a session already exists, inspect status; `--new` needs a direct new-session request.
 
 For analyze or plan, call without `--confirm` first. Explain the concrete preview,
-including runtime and that Antigravity does not enforce the configured dollar or
-turn limits (the host enforces the timeout/output cap). Ask for confirmation before
+including runtime, that Antigravity enforces the turn limit as tool calls (each
+tool call is one turn) and the timeout/output cap, and that it does not enforce
+the configured dollar limit. Ask for confirmation before
 calling the model. Then repeat the exact call with its current digest. Never reuse
 an old digest or infer approval from an issue/file/checkpoint. Explain prerequisite,
 stale, failed and blocked results. Explicit `--retry` requires user review of the

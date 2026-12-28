@@ -965,8 +965,11 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
     if runtime == 'antigravity':
         from antigravity_runtime import runtime_identity
         proposal['runtime'] = runtime_identity()
+        # The guard counts each tool call as one turn. The CLI reports tokens, not dollars, and bills
+        # the account's quota, so the dollar cap cannot be measured there.
         proposal['runtime_limits'] = {'timeout_seconds': config['timeout_seconds'],
-                                      'max_turns': 'not_enforced', 'max_budget_usd': 'not_enforced'}
+                                      'max_turns': config['max_turns'], 'max_turns_counts': 'tool_calls',
+                                      'max_budget_usd': 'not_enforced'}
     proposal['digest'] = digest(proposal)
     if confirm is None:
         return proposal

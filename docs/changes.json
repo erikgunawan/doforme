@@ -4739,6 +4739,63 @@
           "blob": "2d56435184816d273cc2e3da373ed84dd7257ad6"
         }
       }
+    },
+    {
+      "id": "dd0e2c19914575e0ee674622c74686ace9cca11ed5525bd3fefa779cb7ba0929",
+      "base_commit": "3effead78a953b33f6d71d3fdd07723db19e1952",
+      "date": "2026-12-28",
+      "version": "0.36.2",
+      "summary": "Antigravity enforces the stage turn limit (0.36.2): the worker guard counts each tool call it allows as one turn and refuses the call past max_turns, and the stage stops as a turn limit. The dollar cap stays unenforced there, because the CLI reports tokens, not dollars; previews and docs say so.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "3ffba43690d14899ed24f4c56e85bb13981b715f"
+        },
+        "README.md": {
+          "mode": "100644",
+          "blob": "8715fbdeaa0f88c1ab6e29a6fd22e6e641ae3b27"
+        },
+        "docs/ANTIGRAVITY.md": {
+          "mode": "100644",
+          "blob": "a9eef3b448bc32b08cd4383ed7db39979a795c4b"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "ff9c37e75bd32ab5c6aeaae2e5173a6c921e73ea"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "840d52d117c7befd0144f008294f749d8b1e3cac"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "780e98ed32144e49a03a3f9fbfbf7e0a4b6e4b2e"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "1921cb76d7b0e1f5f4d302a43b9266e5a85f648f"
+        },
+        "integrations/antigravity/scripts/antigravity_guard.py": {
+          "mode": "100644",
+          "blob": "1674c66aee35caf75e882807b9f4af1b9a0a260b"
+        },
+        "scripts/antigravity_runtime.py": {
+          "mode": "100644",
+          "blob": "91e2d44eb2fd2950cdac860d1782810f4ce659c5"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "c82647b60a45b19e4bb7310d09c5d60a596b5e5c"
+        },
+        "tests/test_antigravity.py": {
+          "mode": "100644",
+          "blob": "decb2ba79a5c0a97e47c6c14736ed0bcdd4b8e63"
+        },
+        "tests/test_antigravity_turn_limit.py": {
+          "mode": "100644",
+          "blob": "a969ee16453afde025c747001360c80d2f2cd595"
+        }
+      }
     }
   ]
 }

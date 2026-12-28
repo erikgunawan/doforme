@@ -133,7 +133,8 @@ class AntigravityTests(unittest.TestCase):
                                       capture_output=True, env=env, check=True)
             self.assertEqual(json.loads(unmarked.stdout)['decision'], expected, event)
         receipts = self.base / 'receipts'; receipts.mkdir()
-        env['DOFORME_AGY_GUARD'] = json.dumps({'repo': str(self.repo), 'skills': str(ROOT / 'skills'), 'receipts': str(receipts)})
+        env['DOFORME_AGY_GUARD'] = json.dumps({'repo': str(self.repo), 'skills': str(ROOT / 'skills'), 'receipts': str(receipts),
+                                             'config': {'max_turns': 10}})
         for name, args, expected in [('read_file', {'Path': str(self.repo / 'source.py')}, 'allow'),
                                       ('run_command', {'CommandLine': 'echo unsafe'}, 'deny'),
                                       ('read_file', {'Path': str(self.repo / 'source.py')}, 'deny')]:
@@ -154,7 +155,7 @@ class AntigravityTests(unittest.TestCase):
         with patch.object(A, 'run_process', side_effect=observed_process) as process, patch.dict(
                 os.environ, {'ANTHROPIC_API_KEY': 'sentinel'}):
             actual, trace = A.AntigravityExecutor()('analyze', self.repo, 'fixture',
-                {**self.config, 'timeout_seconds': 30})
+                {**self.config, 'timeout_seconds': 30, 'max_turns': 10})
         self.assertEqual(actual, expected)
         A.check_normalized_trace(trace)
         argv = process.call_args.args[0]
@@ -187,7 +188,7 @@ class AntigravityTests(unittest.TestCase):
             return ExecutionResult(0, stdout, '', len(stdout))
         report = 'Analyze report line with \u00e9 and "quotes"\n' * 6000
         with patch.object(A, 'run_process', side_effect=observed_process) as process:
-            A.AntigravityExecutor()('plan', self.repo, report, {**self.config, 'timeout_seconds': 30})
+            A.AntigravityExecutor()('plan', self.repo, report, {**self.config, 'timeout_seconds': 30, 'max_turns': 10})
         argv = process.call_args.args[0]
         self.assertGreater(len(report.encode()), 200_000)
         self.assertLess(max(len(value.encode()) for value in argv), 128 * 1024)
@@ -199,7 +200,7 @@ class AntigravityTests(unittest.TestCase):
         for stdout in ('not json', '\n'.join(json.dumps(row) for row in events('source.py')[:-1] + [
                 {'event': 'result', 'result': {'status': 'SUCCESS', 'response': 'tests passed'}}])):
             with patch.object(A, 'run_process', return_value=ExecutionResult(0, stdout, '', len(stdout))), self.assertRaises(ValueError):
-                A.AntigravityExecutor()('analyze', self.repo, '', {'timeout_seconds': 30})
+                A.AntigravityExecutor()('analyze', self.repo, '', {'timeout_seconds': 30, 'max_turns': 10})
 
     def test_version_gate_rejects_unreviewed_major_minor_and_old_versions(self):
         for version in ('1.5.13', '1.4.99', '1.7.0', '1.60.0', '1.6', '1.6.3-beta', '2.0.0', 'not a version'):
