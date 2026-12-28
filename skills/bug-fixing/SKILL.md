@@ -64,6 +64,11 @@ command or tool in the same invocation.
    temporary locations in the invocation. Prefer existing no-artifact runner
    options. Unreviewable test dependencies or unsafe/unknown side effects block.
    Tool permissions still apply; never retry a denial via another tool/command.
+   A doforme edit guard refusal (a path outside the authorized edit paths, or a
+   tool other than Edit or Write) or order guard refusal (source before the red
+   run) that says it does not stop the stage is not a stop: go on without that
+   edit, and if the plan needs a change outside the edit paths, finish blocked
+   and name that path.
 6. **Regression first, then minimal fix.** Implement only the authorized planned
    AC tests, run the authorized regression command before fixing, and record actual
    failing assertion/output/exit code. Establish failure from the bug, not missing

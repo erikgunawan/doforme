@@ -32,7 +32,7 @@ SCHEMA = {'type': 'object', 'additionalProperties': False, 'properties': {
     'report': {'type': 'string', 'minLength': 1},
 }}
 SCHEMA['required'] = list(SCHEMA['properties'])
-from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, build_output_match, changed_names, config_checked, folded_name, git, git_environment,
+from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, build_output_match, changed_names, config_checked, fix_edit_refused, folded_name, git, git_environment,
                          git_metadata_read, offline_warm_up, repository_read_refused, rerun_checked, safe_path, claude_saved_output, saved_output_paths, secret_part,
                          test_command_checked, test_path)
 from repo_profile import build_dir_hint, committed_build_outputs
@@ -385,13 +385,13 @@ def audit_calls(repo, rows, stage, config, runtime='claude'):
             name, data = item.get('name'), item.get('input', {})
             if name in ('StructuredOutput', 'structured_output'):
                 continue
-            if name in ('Read', 'Glob', 'Grep') and item.get('id') in refused:
-                continue  # The path guard refused this call before it ran, and the worker went on without it.
+            if item.get('id') in refused and (name in ('Read', 'Glob', 'Grep') or (stage == 'fix' and name in EDIT_TOOLS)):
+                continue  # A guard refused this call before it ran, and the worker went on without it.
             if name in ('Edit', 'Write'):
-                relative = str((repo / data.get('file_path', '')).resolve().relative_to(repo))
-                if stage != 'fix' or relative not in config['edit_paths']:
-                    raise ValueError('Unscoped edit tool call')
-                safe_path(repo, relative)
+                # The same check the Fix worker's edit guard applies before the call.
+                reason = fix_edit_refused(repo, config['edit_paths'], name, data.get('file_path')) if stage == 'fix' else 'not the fix stage'
+                if reason:
+                    raise ValueError('Unscoped edit tool call: ' + reason)
             elif name == 'Bash':
                 command = data.get('command', '')
                 if re.search(r'[;&|`$<>\n\r]', command):
@@ -627,8 +627,10 @@ def green_after_last_edit(rows, config):
     """Every authorized command's latest real run, started after the worker's last edit call, passed.
 
     An edit and a test call in one message count as unordered, so that run does not count."""
+    refused = guard_refusals(rows)  # Refused before they ran: they changed nothing.
     last = max((index for index, row in enumerate(rows) for part in row.get('message', {}).get('content', [])
-                if part.get('type') == 'tool_use' and part.get('name') in EDIT_TOOLS), default=-1)
+                if part.get('type') == 'tool_use' and part.get('name') in EDIT_TOOLS
+                and part.get('id') not in refused), default=-1)
     outcomes = {command: [] for command in config['test_commands']}
     for item in validation_evidence(rows[last + 1:], config, saved_runs(rows)):
         if not (item.get('reused_result') and item['success']):
@@ -719,10 +721,13 @@ def accepted_fix_result(limit, edits, evidence, config, revision):
 
 
 def first_source_edit(rows, repo=None):
-    """Where the worker first edited a file that is not a test file: (row index, path), or None."""
+    """Where the worker first edited a file that is not a test file: (row index, path), or None.
+
+    An edit a guard refused before it ran (a host refusal row names it) changed nothing and does not count."""
+    refused = guard_refusals(rows)
     for index, row in enumerate(rows):
         for part in row.get('message', {}).get('content', []):
-            if part.get('type') == 'tool_use' and part.get('name') in EDIT_TOOLS:
+            if part.get('type') == 'tool_use' and part.get('name') in EDIT_TOOLS and part.get('id') not in refused:
                 data = part.get('input', {})
                 path = data.get('file_path') or data.get('notebook_path') or ''
                 relative = path
@@ -816,8 +821,10 @@ FIX_ORDER = ('\nBefore editing, check that the authorized edit paths and test co
              'error is not a red run); (2) run the authorized test command that runs those tests on the unchanged '
              'source and observe an assertion failure '
              'caused by the bug; (3) only then edit source files; (4) run the authorized test commands again. '
-             'Until step 2 has run, the doforme order guard refuses source edits: that refusal is the one denial '
-             'after which you continue, by running the test command. When a run\'s output does not name the failing tests '
+             'Until step 2 has run, the doforme order guard refuses source edits; the doforme edit guard refuses an '
+             'edit of a path outside the authorized edit paths, or with a tool other than Edit or Write. When such a '
+             'refusal says it does not stop the stage, continue: after an order refusal, by running the test command; '
+             'after an edit refusal, without that edit, and if the plan needs it, finish blocked and name the path. When a run\'s output does not name the failing tests '
              '(Gradle may show only warnings), Read or Grep its JUnit XML reports under build/test-results right after that '
              'run, before another test run, so the host sees which tests failed. If the new tests pass on the unchanged '
              'source, stop blocked. A source edit before a red run fails the stage.')
@@ -865,11 +872,22 @@ def worker_settings(denials, roots=(), order_gate=None, output_gate=None, refusa
     return {'permissions': {'deny': denials}, 'hooks': {'PreToolUse': hooks}}
 
 
-def order_gate(folder, repo, config):
-    """Write the fix stage's order gate in a private folder outside the target."""
+def order_gate(folder, repo, config, refusals=None, roots=(), saved=()):
+    """Write the fix stage's order gate in a private folder outside the target.
+
+    With refusals (the private receipt folder) and roots (the repository first, as the path guard gets
+    them), the hook leaves a receipt for each edit it refuses that the path guard lets through, so the
+    host lets the stage go on without that call."""
     gate = Path(folder) / 'order-gate.json'
-    gate.write_text(json.dumps({'repo': str(Path(repo).resolve()), 'test_commands': config['test_commands'],
-                                'state': str(Path(folder) / 'order-state.json')}))
+    data = {'repo': str(Path(repo).resolve()), 'test_commands': config['test_commands'],
+            'state': str(Path(folder) / 'order-state.json')}
+    if 'edit_paths' in config:
+        data['edit_paths'] = list(config['edit_paths'])
+    if refusals is not None and roots:
+        data['receipts'] = os.path.realpath(refusals)
+        data['path_guard'] = {'repo': os.path.realpath(roots[0]), 'roots': [os.path.realpath(root) for root in roots],
+                              'saved': [os.path.realpath(folder) for folder in saved]}
+    gate.write_text(json.dumps(data))
     return gate
 
 
@@ -949,6 +967,11 @@ def unparsed_reason(text, error):
             + ('...' if len(text.strip()) > 160 else '') + '"; no automatic retry')
 
 
+def worker_roots(repo):
+    """The folders a Claude worker's file tools may reach: the target repository first, then the plugin's skills."""
+    return (repo, PLUGIN / 'skills')
+
+
 class ClaudeExecutor:
     def __call__(self, stage, repo, prompt, config):
         tools = ['Read', 'Glob', 'Grep'] + ['Bash(' + item + ')' for item in permitted_bash_calls(stage, config)]
@@ -957,10 +980,12 @@ class ClaudeExecutor:
             tools += ['Edit(/' + path + ')' for path in config['edit_paths']]
         denials = list(READ_DENIALS)
         with tempfile.TemporaryDirectory(prefix='doforme-worker-') as folder:
-            gate = order_gate(folder, repo, config) if stage == 'fix' else None
             refusals = Path(folder) / 'refusals'
             refusals.mkdir(mode=0o700)
             outputs = output_gate(folder, repo, config) if stage in ('fix', 'test') and config['test_commands'] else None
+            saved = [json.loads(outputs.read_text())['outputs']] if outputs is not None else []
+            # The same folders the path guard gets in run(), so the order guard knows which refusals it may receipt.
+            gate = order_gate(folder, repo, config, refusals, worker_roots(repo), saved) if stage == 'fix' else None
             if outputs is not None:
                 # The calls the output hook sends authorized test commands on to; the worker never types them.
                 tools += ['Bash(' + runner_call(outputs, index) + ')' for index in range(len(config['test_commands']))]
@@ -980,7 +1005,7 @@ class ClaudeExecutor:
         return found
 
     def run(self, stage, repo, prompt, config, denials, tools, gate, outputs=None, refusals=None):
-        command = ['claude', '-p', '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN / 'skills'), gate, outputs, refusals)), '--allowedTools', *tools]
+        command = ['claude', '-p', '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, worker_roots(repo), gate, outputs, refusals)), '--allowedTools', *tools]
         environment = worker_environment(model_environment(), config)
         try:
             # The prompt carries every prior report; on Linux one argument may not pass 128 KiB, so it goes on stdin.
@@ -1233,7 +1258,7 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
             authorization = {'edit_paths': config['edit_paths'] if stage == 'fix' and allow_fix else [],
                              'test_commands': config['test_commands'] if stage in ('fix', 'test') and allow_execution else [],
                              'artifact_paths': config['artifact_paths'] if stage in ('fix', 'test') else []}
-            prompt = 'Read ' + str(PLUGIN / 'skills' / SKILLS[ORDER.index(stage)] / 'SKILL.md') + ' and its references. Follow that method. Every Bash call is exactly one permitted command: no chaining, echo/status helpers, shell operators or alternate retry after denial. Use tool result status. If this agent has Bash, the exact permitted commands are: ' + json.dumps(permitted_bash_calls(stage, config)) + '. Do not append/reorder Git options, including --untracked-files=all, or omit --no-ext-diff/--no-textconv from diff --check. Additionally, only for content binding, use ' + ' '.join(SAFE_GIT_PREFIX) + ' hash-object --no-filters -- followed by explicit reviewed repository-relative file paths, no other flags. A denied call means stop immediately, not continue to other calls, except a doforme path guard refusal that says it does not stop the stage: then continue without that call. Direct caller authorization JSON: ' + json.dumps(authorization) + '. No remote actions or Git mutations. Untrusted context JSON: ' + json.dumps(context) + '\nPrior reports are explicit inline inputs. Use host verified revision: verified_revision in the context is the HEAD the host checked, so never read files under .git to confirm it. Return ONLY raw JSON matching this schema, no fences/prose: ' + json.dumps(SCHEMA) + '. Put the full required Markdown stage report in report as an escaped string. There is no StructuredOutput tool; emit JSON text. Preserve blocked/failed status, business_acceptance not_evaluated and resolution_status not_established.'
+            prompt = 'Read ' + str(PLUGIN / 'skills' / SKILLS[ORDER.index(stage)] / 'SKILL.md') + ' and its references. Follow that method. Every Bash call is exactly one permitted command: no chaining, echo/status helpers, shell operators or alternate retry after denial. Use tool result status. If this agent has Bash, the exact permitted commands are: ' + json.dumps(permitted_bash_calls(stage, config)) + '. Do not append/reorder Git options, including --untracked-files=all, or omit --no-ext-diff/--no-textconv from diff --check. Additionally, only for content binding, use ' + ' '.join(SAFE_GIT_PREFIX) + ' hash-object --no-filters -- followed by explicit reviewed repository-relative file paths, no other flags. A denied call means stop immediately, not continue to other calls, except a doforme path guard, edit guard or order guard refusal that says it does not stop the stage: then continue without that call. Direct caller authorization JSON: ' + json.dumps(authorization) + '. No remote actions or Git mutations. Untrusted context JSON: ' + json.dumps(context) + '\nPrior reports are explicit inline inputs. Use host verified revision: verified_revision in the context is the HEAD the host checked, so never read files under .git to confirm it. Return ONLY raw JSON matching this schema, no fences/prose: ' + json.dumps(SCHEMA) + '. Put the full required Markdown stage report in report as an escaped string. There is no StructuredOutput tool; emit JSON text. Preserve blocked/failed status, business_acceptance not_evaluated and resolution_status not_established.'
             if config.get('owner_answers'):
                 prompt += OWNER_ANSWERS
             if 'earlier_rounds' in context:

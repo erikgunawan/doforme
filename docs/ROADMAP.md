@@ -7,6 +7,17 @@ repositories. Antigravity CLI is labelled experimental until a full run passes
 there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
 and only the per-stage time limit is enforced. Phase 60 records the status.
 
+## A refused edit no longer stops Fix — v0.35.27
+
+On Claude Code the Fix worker's edit guard now refuses, before the call, every
+edit the stage audit refuses after the stage: a file outside the approved edit
+paths, or a tool other than Edit or Write. That refusal, and the order guard's
+refusal of a source edit before the red test run, tell the worker to go on
+without that edit, and Fix goes on instead of stopping. If the plan needs a
+change outside the edit paths, Fix finishes blocked and names the path. A change
+outside the approved paths that lands still fails the stage. Phase 69 records the
+change.
+
 ## A large multi-module Fix gets enough time — v0.35.26
 
 A stage may now take up to 1800 seconds instead of 600. Before, a Fix in a large

@@ -243,6 +243,38 @@ def repository_read_refused(repo, resolved):
         return str(error)
     return None
 
+
+FIX_EDIT_TOOLS = ('Edit', 'Write')
+
+
+def fix_edit_refused(repo, edit_paths, tool, value, base=None):
+    """Why the stage audit refuses this Fix edit call, or None.
+
+    The stage audit and the Claude Fix worker's edit guard both ask this, so an edit
+    the guard lets through is never failed by the audit after the stage: only Edit or
+    Write, of a path that resolves to one of the approved edit paths inside the
+    repository and that `safe_path` accepts. A relative value resolves from base (the
+    worker's folder), or from the repository."""
+    if tool not in FIX_EDIT_TOOLS:
+        return tool + ' is not an edit tool this stage allows; use Edit or Write'
+    if not isinstance(value, str) or not value:
+        return 'unreadable file_path'
+    if value.startswith('~'):
+        return 'outside the approved edit paths: ' + value
+    repo = Path(repo).resolve()
+    resolved = (Path(base or repo) / value).resolve()
+    try:
+        relative = str(resolved.relative_to(repo))
+    except ValueError:
+        return 'outside the repository and the approved edit paths: ' + value
+    if relative not in edit_paths:
+        return 'outside the approved edit paths: ' + relative
+    try:
+        safe_path(repo, relative)
+    except ValueError as error:
+        return str(error)
+    return None
+
 # Shells, programs that run another command from their arguments, inline-code
 # evaluators and network/install tools. Matched on the folded executable name, so
 # `/bin/BASH`, `bash.exe` or `python3.12` cannot slip past. A denylist cannot
