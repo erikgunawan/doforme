@@ -7,6 +7,17 @@ repositories. Antigravity CLI is labelled experimental until a full run passes
 there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
 and only the per-stage time limit is enforced. Phase 60 records the status.
 
+## A long failing test run keeps its whole output — v0.35.24
+
+In Fix and Test, doforme now runs each authorized test command itself and saves
+its whole output in the stage's private folder. The worker sees the start, the
+lines that name failures or errors and the end, plus the path of the saved file,
+which it may Read or Grep; the host judges red and green runs from the whole
+output. Before, Claude Code could cut a long failing run in the middle without
+saving it, so the worker could not tell which tests failed and stopped. On
+Antigravity a long output now keeps its start and its end instead of only its
+start. No real model run has used the runner yet. Phase 66 records the change.
+
 ## Tracked symlinks inside the repository no longer stop a run — v0.35.23
 
 A symlink that Git tracks and that points inside the repository, such as

@@ -15,6 +15,20 @@ VALIDATION_TOOL = {'name': 'run', 'description': 'Run one host-approved command 
                         'required': ['command_index'], 'additionalProperties': False}}
 
 
+OUTPUT_LIMIT = 100_000
+OUTPUT_HEAD = 20_000
+
+
+def kept_output(output):
+    """All of a short output; of a long one its start and its end, where a test run sums up which tests
+    failed, with how much was left out between them."""
+    if len(output) <= OUTPUT_LIMIT:
+        return output
+    tail = OUTPUT_LIMIT - OUTPUT_HEAD
+    return (output[:OUTPUT_HEAD] + '\n\n[doforme: ' + str(len(output) - OUTPUT_LIMIT) + ' characters left out here; '
+            'this shows the first ' + str(OUTPUT_HEAD) + ' and the last ' + str(tail) + ' characters]\n\n' + output[-tail:])
+
+
 def commands_for(stage, config):
     from run_workflow import permitted_bash_calls
     commands = permitted_bash_calls(stage, config) if stage in ('fix', 'test', 'review', 'pr') else []
@@ -46,7 +60,7 @@ def execute(policy, index):
                          timeout_seconds=config['timeout_seconds'], termination_grace=.1)
     output = result.stdout + ('\n' + result.stderr if result.stderr else '')
     record = {'receipt_id': str(uuid.uuid4()), 'command_index': index, 'command': commands[index],
-              'exit_code': result.returncode, 'output': output[:100000],
-              'output_truncated': len(output) > 100000}
+              'exit_code': result.returncode, 'output': kept_output(output),
+              'output_truncated': len(output) > OUTPUT_LIMIT}
     write_json(receipts / ('execution-' + record['receipt_id'] + '.json'), record)
     return record

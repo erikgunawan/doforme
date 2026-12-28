@@ -14,7 +14,10 @@ the worker: its tool-results folder under the configuration folder, where it
 saves tool output too large to show inline, and the worker session's own
 command-output files under Claude Code's temp folder
 (`<temp>/claude-<uid>/<project>/<session>/tasks/<id>.output`). The session is
-the `session_id` of the hook input; without one, only tool-results count.
+the `session_id` of the hook input; without one, only tool-results count. With
+`--saved DIR`, the folder in which doforme itself saves the whole output of the
+stage's authorized test commands (scripts/test_output.py), Read and Grep of a
+file inside it are allowed too.
 
 It reads one JSON object from standard input and exits 2 with a reason to
 block; 0 to continue.
@@ -49,16 +52,18 @@ def inside(path, folder):
         return False
 
 
-def saved_output(tool, path, session):
-    """A Read or Grep of output Claude Code saved for this worker session."""
+def saved_output(tool, path, session, saved=()):
+    """A Read or Grep of output Claude Code, or doforme in a saved folder, kept for this worker session."""
     if tool not in SAVED_OUTPUT_TOOLS:
         return False
+    if any(path != folder and inside(path, folder) for folder in saved):
+        return True
     if claude_tool_results(path):
         return True
     return isinstance(session, str) and bool(session) and claude_task_output(path, session)
 
 
-def placed(tool, field, value, roots, base, session=None):
+def placed(tool, field, value, roots, base, session=None, saved=()):
     """Why a value resolving outside the roots, or through a link to a credential, is refused."""
     if not roots:
         return None
@@ -72,10 +77,10 @@ def placed(tool, field, value, roots, base, session=None):
         if inside(path, root):
             # A symlink such as notes.md -> .env resolves to a credential name.
             return 'credential path refused: ' + value if secret_named(os.path.relpath(path, root)) else None
-    return None if saved_output(tool, path, session) else 'path outside the repository and plugin refused: ' + value
+    return None if saved_output(tool, path, session, saved) else 'path outside the repository and plugin refused: ' + value
 
 
-def refused(tool, tool_input, roots=(), base=None, session=None):
+def refused(tool, tool_input, roots=(), base=None, session=None, saved=()):
     """Return why a path the file tool would touch is refused, or None."""
     if not isinstance(tool_input, dict):
         return 'unreadable tool input'
@@ -88,26 +93,31 @@ def refused(tool, tool_input, roots=(), base=None, session=None):
             return 'unreadable ' + field
         if secret_named(value):
             return 'credential path refused: ' + value
-        reason = placed(tool, field, value, roots, base, session)
+        reason = placed(tool, field, value, roots, base, session, saved)
         if reason is not None:
             return reason
     return None
 
 
-def roots_from(argv):
-    roots = []
+def folders_from(argv):
+    """The --root folders and the --saved folders of the arguments."""
+    roots, saved = [], []
     arguments = list(argv)
     while arguments:
         flag = arguments.pop(0)
-        if flag != '--root' or not arguments:
-            raise ValueError('usage: claude_path_guard.py [--root DIR]...')
-        roots.append(os.path.realpath(arguments.pop(0)))
-    return roots
+        if flag not in ('--root', '--saved') or not arguments:
+            raise ValueError('usage: claude_path_guard.py [--root DIR]... [--saved DIR]...')
+        (roots if flag == '--root' else saved).append(os.path.realpath(arguments.pop(0)))
+    return roots, saved
+
+
+def roots_from(argv):
+    return folders_from(argv)[0]
 
 
 def main(argv=None, stream=sys.stdin):
     try:
-        roots = roots_from(sys.argv[1:] if argv is None else argv)
+        roots, saved = folders_from(sys.argv[1:] if argv is None else argv)
     except ValueError as error:
         print('doforme path guard: ' + str(error), file=sys.stderr)
         return 2
@@ -122,7 +132,7 @@ def main(argv=None, stream=sys.stdin):
     except (ValueError, KeyError, TypeError):
         print('doforme path guard: unreadable hook input', file=sys.stderr)
         return 2
-    reason = refused(tool, tool_input, roots, base, session)
+    reason = refused(tool, tool_input, roots, base, session, saved)
     if reason is not None:
         print('doforme path guard: ' + reason, file=sys.stderr)
         return 2
