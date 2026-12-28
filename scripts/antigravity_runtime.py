@@ -1,6 +1,7 @@
 """Antigravity stage adapter with scoped edits and receipt-backed execution."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import tempfile
@@ -20,6 +21,36 @@ TOOLS = {'view_file': ('AbsolutePath', 'Read', 'file_path'),
          'multi_replace_file_content': ('TargetFile', 'Edit', 'file_path'),
          'write_file': ('Path', 'Write', 'file_path'),
          'edit_file': ('Path', 'Edit', 'file_path')}
+
+
+TURN_LIMIT_MARKER = 'turn-limit'
+
+
+def claim_turn(receipts, max_turns):
+    """Take one of the stage's max_turns slots for a tool call; False once every slot is taken.
+
+    Antigravity CLI has no turn or cost flag, and its result event's num_turns counts user turns, so the
+    guard counts instead: each tool call is one turn. Claude Code counts model replies, and one reply can
+    make several calls. Slots are files made with O_EXCL, so calls whose hooks run at once never share one."""
+    if type(max_turns) is not int or max_turns < 1:
+        raise ValueError('Stage policy has no turn limit')
+    folder = Path(receipts)
+    for slot in range(1, max_turns + 1):
+        try:
+            os.close(os.open(folder / ('turn-' + str(slot)), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+            return True
+        except FileExistsError:
+            continue
+    try:
+        os.close(os.open(folder / TURN_LIMIT_MARKER, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+    except FileExistsError:
+        pass
+    return False
+
+
+def turn_limit_reason(config):
+    return ('Model stage stopped: turn limit reached (' + str(config['max_turns'])
+            + ' tool calls on Antigravity); no automatic retry')
 
 
 def broker_schema_path():
@@ -125,7 +156,7 @@ def runtime_identity():
     for name in ('antigravity_runtime.py', 'antigravity_commands.py', 'execution_runtime.py', 'repo_policy.py', 'workflow_state.py'):
         expected['engine/scripts/' + name] = PLUGIN / 'scripts' / name
     policy = installation_identity(installation, expected)
-    return {'name': 'antigravity', 'adapter_version': 2, 'cli_version': version,
+    return {'name': 'antigravity', 'adapter_version': 3, 'cli_version': version,
             'agent_policy_sha256': hashlib.sha256(definition.read_bytes()).hexdigest(),
             'installed_guard_policy_sha256': policy}
 
@@ -304,6 +335,8 @@ class AntigravityExecutor:
                   'An assertion-failing test is expected red evidence; the broker returns the actual exit_code/output. '
                   'Create the regression first, observe a failing assertion before changing implementation, then observe green. '
                   'Never infer a passing test from prose. grep_search must target an exact file. '
+                  'This stage allows at most ' + str(config['max_turns']) + ' tool calls; the guard refuses the next one '
+                  'and the stage stops, so plan your calls. '
                   'The host saves reports. Return one raw JSON object. Keep all required report sections concise (at most 8000 characters). ')
         from repo_policy import safe_path
         inventory = []
@@ -332,20 +365,33 @@ class AntigravityExecutor:
         with tempfile.TemporaryDirectory(prefix='doforme-agy-guard-') as folder:
             scope = {'repo': str(repo), 'skills': str(PLUGIN / 'skills'), 'stage': stage, 'config': config, 'commands': commands}
             env['DOFORME_AGY_GUARD'] = json.dumps({**scope, 'receipts': folder})
-            try:
-                executed = run_process(argv, cwd=repo, env=env, timeout_seconds=config['timeout_seconds'],
-                                       input_text=stdin)
-            except ExecutionError as error:
+            def partial(stdout, reason):
                 # Copy receipts before TemporaryDirectory removes them. A partial
                 # trace is diagnostic evidence only, never a successful report.
-                self.last_trace = [{
-                    'antigravity_partial_stdout': error.partial_result.stdout if error.partial_result else '',
-                    'execution_failure': error.reason,
+                return [{
+                    'antigravity_partial_stdout': stdout,
+                    'execution_failure': reason,
                     'guard_receipts': [json.loads(path.read_text()) for path in sorted(Path(folder).glob('guard-*.json'))],
                     'execution_receipts': [json.loads(path.read_text()) for path in sorted(Path(folder).glob('execution-*.json'))],
                     'policy': scope,
                 }]
+            try:
+                executed = run_process(argv, cwd=repo, env=env, timeout_seconds=config['timeout_seconds'],
+                                       input_text=stdin)
+            except ExecutionError as error:
+                limited = (Path(folder) / TURN_LIMIT_MARKER).exists()
+                self.last_trace = partial(error.partial_result.stdout if error.partial_result else '',
+                                          'turn_limit' if limited else error.reason)
+                if limited:
+                    from run_workflow import StageLimit
+                    raise StageLimit(turn_limit_reason(config), 'turn_limit') from error
                 raise
+            if (Path(folder) / TURN_LIMIT_MARKER).exists():
+                # The guard refused the call past max_turns: the stage stopped at its turn limit,
+                # whatever the worker answered after the refusal.
+                from run_workflow import StageLimit
+                self.last_trace = partial(executed.stdout, 'turn_limit')
+                raise StageLimit(turn_limit_reason(config), 'turn_limit')
             receipts = [json.loads(path.read_text()) for path in sorted(Path(folder).glob('guard-*.json'))]
             execution_receipts = [json.loads(path.read_text()) for path in sorted(Path(folder).glob('execution-*.json'))]
         rows = []

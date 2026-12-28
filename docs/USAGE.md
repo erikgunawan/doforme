@@ -2,7 +2,8 @@
 
 [Antigravity CLI](ANTIGRAVITY.md), which is experimental, supports the same front door and twelve public command names and
 gated workflow through its native package. Guided usage is shared; runtime-specific
-installation, command receipts and unenforced cost/turn limits are in that guide.
+installation, command receipts, the turn limit (counted in tool calls) and the unenforced
+dollar cap are in that guide.
 The advanced manual-report examples below describe Claude Code; native advanced
 execution uses the shared host with `--runtime antigravity`.
 

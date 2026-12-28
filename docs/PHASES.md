@@ -2131,3 +2131,55 @@ Schemes kept only in one person's Xcode (`xcuserdata`) are not found.
 Validation: the offline suite (573 tests, 4 new in `tests/test_build_outputs.py`
 and `tests/test_repo_policy.py`), `check_plugin.py` and `update_docs.py --check`
 passed locally. No model run was made for this change.
+
+## Phase 72 — A turn limit on Antigravity (2026-12-28)
+
+On Antigravity only `timeout_seconds` held a stage. The profile's `max_turns` and
+`max_budget_usd` were labelled "not enforced" in every preview, so a worker could
+go on calling tools for as long as its time allowed, and a recovery that raised
+either limit changed nothing.
+
+What the CLI exposes, from the official headless guide (checked 2026-12-28): no
+turn, step, budget or cost flag; `--print-timeout` is the only run limit. The
+stream's `result` event has `num_turns`, which counts user turns (one per stage
+here), and `usage`; `step_update` events can carry per-step `usage`. Usage fields
+are token counts (input, output, thinking, cache-read, total), with no cost or
+credit field, and a signed-in CLI bills the account's quota.
+
+Changes:
+
+- `antigravity_runtime.claim_turn` gives each tool call one of the stage's
+  `max_turns` slots, files made with `O_EXCL` in the worker's private receipt
+  folder so calls whose hooks run at once never share one. When every slot is
+  taken it writes a `turn-limit` marker and returns False. A missing or
+  malformed limit is refused rather than treated as unlimited.
+- The worker guard takes a slot for every call it allows; the call after the
+  last slot is refused, and the existing denial latch refuses every later call
+  and stops the broker.
+- The executor checks the marker after the CLI exits, or after a timeout, and
+  raises `StageLimit(..., 'turn_limit')` ("turn limit reached (N tool calls on
+  Antigravity)") whatever the worker answered after the refusal. The partial
+  trace keeps the stream, receipts and `execution_failure: turn_limit`. A plain
+  timeout is still a time limit.
+- The stage prompt tells the worker how many tool calls it has.
+- The preview's `runtime_limits` now carry the number for `max_turns` with
+  `max_turns_counts: tool_calls`; `max_budget_usd` stays `not_enforced`.
+- The adapter version goes from 2 to 3, so a session started on the old adapter
+  is not resumed on this one.
+- `accept` stays Claude Code only; an Antigravity Fix stopped at its turn limit
+  uses `recover`, which can now raise `max_turns`.
+
+Not enforced: the dollar cap. Turning tokens into dollars would need a price
+the CLI does not report and the account's quota does not use, so doforme does
+not estimate one; the docs and the preview say so.
+
+Not covered: no real Antigravity run was made (the CLI quota was used up). Not
+seen in a real run: that the PreToolUse hook runs once per tool call, so one slot
+is one call; that a refusal stops the worker cleanly rather than ending the
+stream with an error first (the executor reports a turn limit either way); and
+how many calls a real Analyze or Fix needs against the default of 45, so the
+default may be too low for a large repository on Antigravity.
+
+Validation: the offline suite (581 tests, 8 new in `tests/test_antigravity_turn_limit.py`, three
+fixtures in `tests/test_antigravity.py` given a turn limit), `check_plugin.py` and
+`update_docs.py --check` passed locally. No model run was made for this change.

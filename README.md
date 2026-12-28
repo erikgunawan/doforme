@@ -131,7 +131,7 @@ Details: [operations and limits](docs/OPERATIONS.md) · [phase history and test 
 | Runtime | Status | Tested so far |
 | --- | --- | --- |
 | **Claude Code** | Supported | Complete runs (Analyze, Plan, Fix, Test and Review) on real open-source repositories: an Android library (Kotlin Multiplatform, Gradle) and an iOS library (Swift package, SwiftPM). |
-| **Antigravity CLI** | Experimental | Analyze has completed in a real run on CLI 1.6.3. Plan through PR draft has not yet run end to end on CLI 1.6 or on a real Android or iOS repository. Only the per-stage time limit is enforced; doforme's dollar and turn caps are not. |
+| **Antigravity CLI** | Experimental | Analyze has completed in a real run on CLI 1.6.3. Plan through PR draft has not yet run end to end on CLI 1.6 or on a real Android or iOS repository. The per-stage time limit and turn limit (each tool call counts as one turn) are enforced; the dollar cap is not, because the CLI reports tokens, not dollars. |
 
 Use Claude Code for real work today. Antigravity is there for early testing: expect rough
 edges, and please open an issue for what you find. The experimental label comes off once a full run

@@ -5,7 +5,16 @@
 Claude Code is the supported runtime, with complete runs on real Android and iOS
 repositories. Antigravity CLI is labelled experimental until a full run passes
 there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
-and only the per-stage time limit is enforced. Phase 60 records the status.
+and the per-stage time and turn limits are enforced, the dollar cap is not.
+Phase 60 records the status.
+
+## A turn limit on Antigravity — v0.36.2
+
+On Antigravity the stage's `max_turns` now holds: the worker's guard counts each
+tool call it allows as one turn and refuses the call after the last one, and the
+stage stops as "turn limit reached". `recover` can raise it like the time limit.
+The dollar cap stays unenforced there, because the CLI reports tokens, not
+dollars, and previews say so. Phase 72 records the change.
 
 ## SwiftPM and Xcode setup that fits the build — v0.36.1
 

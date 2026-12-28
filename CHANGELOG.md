@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-28 — v0.36.2
+
+Antigravity enforces the stage turn limit (0.36.2): the worker guard counts each tool call it allows as one turn and refuses the call past max_turns, and the stage stops as a turn limit. The dollar cap stays unenforced there, because the CLI reports tokens, not dollars; previews and docs say so.
+
+Change ID: `dd0e2c199145`.
+
+Files: `.claude-plugin/plugin.json`, `README.md`, `docs/ANTIGRAVITY.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `integrations/antigravity/scripts/antigravity_guard.py`, `scripts/antigravity_runtime.py`, `scripts/guided_workflow.py`, `tests/test_antigravity.py`, `tests/test_antigravity_turn_limit.py`.
+
 ## 2026-12-28 — v0.36.1
 
 Fit init's SwiftPM and Xcode suggestions to the build: 1200-second stage time for a Swift package with remote dependencies and for an Xcode build, a build-only warm-up (swift build --build-tests, xcodebuild build-for-testing) in init's warm_up and the setup and scope warm_up_first, and an Xcode example that names the workspace or project and the committed shared scheme. Version 0.36.1.

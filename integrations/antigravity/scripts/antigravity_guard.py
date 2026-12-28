@@ -1,4 +1,5 @@
-"""PreToolUse gate for doforme worker children. A marked worker gets the full check. An unmarked
+"""PreToolUse gate for doforme worker children. A marked worker gets the full check, and each call it
+allows counts toward the stage's turn limit (max_turns tool calls). An unmarked
 call is allowed for ordinary sessions, but denied when the hook input names a doforme worker
 agent: a worker the runtime did not start has no approved scope."""
 import json
@@ -9,7 +10,7 @@ import uuid
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'engine/scripts'))
-from antigravity_runtime import guard_call
+from antigravity_runtime import claim_turn, guard_call
 from workflow_state import write_json
 
 
@@ -51,6 +52,10 @@ def main():
             raise ValueError('A previous denial stopped this worker')
         call = event['toolCall']
         canonical = guard_call(call['name'], call['args'], policy['repo'], policy['skills'], policy)
+        # Each allowed call takes one of the stage's max_turns slots; past the last one the call is
+        # refused and, as for any denial, the worker's later calls are too.
+        if not claim_turn(policy['receipts'], policy['config']['max_turns']):
+            raise ValueError('Turn limit reached')
         decision = 'allow'
     except (ValueError, KeyError, TypeError, OSError, AttributeError):
         canonical = None
