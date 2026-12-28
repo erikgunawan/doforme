@@ -16,8 +16,7 @@ run even when the owner had accepted that. The scope card can now carry
 `test_only`, which scope takes only when every edit path is a test file. Fix may
 then finish without a red run, the host adds `no_red_run_by_owner_decision: yes`
 to its report, and Test, Review and the PR draft run and say there is no
-fail-before proof. A passing run that executed no tests no longer counts as a
-green run. Phase 73 records the change.
+fail-before proof. Phase 73 records the change.
 
 ## A turn limit on Antigravity — v0.36.2
 

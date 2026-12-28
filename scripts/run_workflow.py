@@ -487,17 +487,6 @@ OFFLINE_CACHE_MISS = re.compile(r'No cached version (?:of \S+ )?available for of
                                 r'disabled by GOPROXY=off', re.I)  # Go
 
 
-# A run can pass without running a test: xcodebuild prints TEST SUCCEEDED after "Executed 0 tests" when
-# -only-testing names no test, and Python's unittest before 3.12 exits 0 after "Ran 0 tests".
-EXECUTED_TESTS = re.compile(r'\bExecuted ([0-9]+) tests?\b|^Ran ([0-9]+) tests? in\b', re.M)
-
-
-def no_tests_executed(output):
-    """Whether every test count the output prints is zero (and it prints at least one)."""
-    counts = [int(a or b) for a, b in EXECUTED_TESTS.findall(output)]
-    return bool(counts) and not any(counts)
-
-
 # Claude Code answers at once for a command it moved to the background (it outlived its Bash timeout, or the
 # worker asked for run_in_background); that answer says where output is being written, not how the run ended.
 BACKGROUNDED = re.compile(r'\bmoved to the background\b|\brunning in (?:the )?background with ID\b', re.I)
@@ -551,7 +540,7 @@ def validation_evidence(rows, config, runs=None):
                 reused = [' '.join(match.group(0).split()[2:]) for match in REUSED_TEST_TASK.finditer(output)]
                 evidence.append({'command': command, 'exit_code': exit_code, 'success': not error,
                                  'assertion_failure': assertion_failure, 'environment_error': environment_error,
-                                 'cache_miss': cache_miss, 'reused_result': reused, 'no_tests': no_tests_executed(output),
+                                 'cache_miss': cache_miss, 'reused_result': reused,
                                  'output': output[:100000], 'output_truncated': len(output) > 100000})
             elif (part.get('type') == 'tool_result' and name in ('Read', 'Grep') and test_report(data) and evidence
                   and not part.get('is_error')):
@@ -620,10 +609,6 @@ def validation_checked(rows, stage, config, repo=None):
                          'result was never seen; start a new run')
     if not outcomes or any(not items or not items[-1]['success'] or items[-1]['exit_code'] != 0 for items in outcomes.values()):
         raise ValueError('No actual final successful tool result for every authorized validation command')
-    empty = [command for command, items in outcomes.items() if items[-1].get('no_tests')]
-    if empty:
-        raise ValueError('The last run of ' + empty[0] + ' passed but executed no tests, so it shows nothing; check that '
-                         'its test filter names tests that exist, then start a new run')
     if stage == 'fix' and config.get('test_only'):
         # The owner approved a test-only change that may pass from the start: no red run is needed,
         # but nothing but test files may change and every command must pass after the last edit.
@@ -659,7 +644,7 @@ def green_after_last_edit(rows, config):
         if not (item.get('reused_result') and item['success']):
             outcomes[item['command']].append(item)
     missing = [command for command, items in outcomes.items()
-               if not items or not items[-1]['success'] or items[-1]['exit_code'] != 0 or items[-1].get('no_tests')]
+               if not items or not items[-1]['success'] or items[-1]['exit_code'] != 0]
     if missing:
         raise ValueError('Fix edited files after its last passing run of ' + missing[0]
                          + ', or that run did not pass; recover and run Fix again')

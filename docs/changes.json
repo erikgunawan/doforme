@@ -4857,6 +4857,35 @@
           "blob": "0d8362e5ed11ef1d2accdbd73d5157016970829d"
         }
       }
+    },
+    {
+      "id": "68730d10644593c7365285fd42019bbd186607b884df7c613f6947d653c4ab9a",
+      "base_commit": "96c4bc2861d32a51865cf7e2f3a2739ce8b5d8d9",
+      "date": "2026-12-28",
+      "version": "0.36.3",
+      "summary": "A test-only Fix can finish without a red run (0.36.3): when the owner's scope card says test_only and every edit path is a test file, Fix may pass from the start, the host notes no_red_run_by_owner_decision in the Fix report, and Test, Review and the PR draft run and say there is no fail-before proof.",
+      "changes": {
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "65f3dca8fb9ca3c2dd9d5f8a98528732ae2c1f23"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "a1f2ea297a5873636151c4daf48dfd294b9b89ee"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "58a8cc24bfd271a92fedd761578b7958a076c27a"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "e27eb2cf9369469fb65dec4d5001701b24a57d2a"
+        },
+        "tests/test_test_only_fix.py": {
+          "mode": "100644",
+          "blob": "e7079712cfe06d22dccbe3c82d182e3fb123d529"
+        }
+      }
     }
   ]
 }

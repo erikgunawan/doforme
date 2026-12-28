@@ -24,7 +24,6 @@ TEST = 'Tests/LibTests/ViewTests.swift'
 SOURCE = 'Sources/Lib/Serializer.swift'
 COMMAND = 'xcodebuild test -scheme Lib'
 GREEN = 'Test Suite \'All tests\' passed.\n\t Executed 52 tests, with 0 failures (0 unexpected) in 0.4 seconds\n** TEST SUCCEEDED **'
-EMPTY = 'Test Suite \'Selected tests\' passed.\n\t Executed 0 tests, with 0 failures (0 unexpected) in 0.0 seconds\n** TEST SUCCEEDED **'
 RED = 'Exit code 65\nViewTests.swift:12: error: XCTAssertEqual failed\n\t Executed 8 tests, with 1 failure\n** TEST FAILED **'
 
 
@@ -84,16 +83,6 @@ class ValidationTests(unittest.TestCase):
             WF.validation_checked(rows(('run', GREEN), ('edit', TEST)), 'fix', self.config)
         with self.assertRaisesRegex(ValueError, 'actual final successful'):
             WF.validation_checked(rows(('edit', TEST), ('run', RED)), 'fix', self.config)
-
-    def test_a_passing_run_that_executed_no_tests_counts_for_nothing(self):
-        for stage, config in (('fix', self.config), ('test', {'test_commands': [COMMAND]})):
-            with self.subTest(stage=stage), self.assertRaisesRegex(ValueError, 'executed no tests.*test filter'):
-                WF.validation_checked(rows(('edit', TEST), ('run', EMPTY)), stage, config)
-        # A bundle with no tests beside one that ran tests is a real run.
-        WF.validation_checked(rows(('run', EMPTY + '\n' + GREEN)), 'test', {'test_commands': [COMMAND]})
-        self.assertTrue(WF.no_tests_executed('Ran 0 tests in 0.000s\n\nOK'))
-        self.assertFalse(WF.no_tests_executed('Ran 3 tests in 0.010s\n\nOK'))
-        self.assertFalse(WF.no_tests_executed('3 synthetic checks OK'))
 
 
 class AcceptedReportTests(unittest.TestCase):

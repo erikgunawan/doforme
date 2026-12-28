@@ -2215,19 +2215,14 @@ Changes:
   no longer claims a red run for such a Fix.
 - Without `test_only` nothing changes: the red-run rule, the order guard and the
   host's check are as before.
-- Related: a run that passed but executed no tests (all of xcodebuild's
-  `Executed N tests` lines are 0, or unittest's `Ran 0 tests`) no longer counts
-  as a final green run in Fix or Test, nor as the run after the last edit; the
-  stage fails and names the command and its test filter. This matters most for a
-  test-only Fix, where a green run is the only evidence.
 
 Not covered: no real model run was made with `test_only`, on Claude Code or
 Antigravity. Not seen in a real run: that the worker writes the
 `not_required` gate row and the limitation as asked (the host's own note does
 not depend on it), and how Review weighs a change with no fail-before proof.
-Other runners' zero-test messages (Go's `no tests to run`, Swift Testing,
-Jest's `--passWithNoTests`) are not recognized.
+A passing run that executed no tests still counts as green here, which matters
+most for a test-only Fix, where the green run is the only evidence.
 
-Validation: the offline suite with 10 new tests in `tests/test_test_only_fix.py`,
+Validation: the offline suite with 9 new tests in `tests/test_test_only_fix.py`,
 `check_plugin.py` and `update_docs.py --check` passed locally. No model run was
 made for this change.

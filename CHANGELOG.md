@@ -11,6 +11,14 @@ English summary translations affect presentation only; original history records 
 
 ## 2026-12-28 — v0.36.3
 
+A test-only Fix can finish without a red run (0.36.3): when the owner's scope card says test_only and every edit path is a test file, Fix may pass from the start, the host notes no_red_run_by_owner_decision in the Fix report, and Test, Review and the PR draft run and say there is no fail-before proof.
+
+Change ID: `68730d106445`.
+
+Files: `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/run_workflow.py`, `tests/test_test_only_fix.py`.
+
+## 2026-12-28 — v0.36.3
+
 A test-only Fix can finish without a red run (0.36.3): when the owner's scope card says test_only and every edit path is a test file, Fix may pass from the start, the host notes no_red_run_by_owner_decision in the Fix report, and Test, Review and the PR draft run and say there is no fail-before proof. A passing run that executed no tests no longer counts as green.
 
 Change ID: `06bbe8a77cbc`.

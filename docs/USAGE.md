@@ -349,9 +349,7 @@ and asks for it again on every card. Fix may then finish when the new tests pass
 from the start, as long as no non-test file changed and every authorized command
 passed after the last edit. The host adds `no_red_run_by_owner_decision: yes`
 to the Fix report, and Test, Review and the PR draft say there is no fail-before
-proof. A passing run that executed no tests (xcodebuild's `Executed 0 tests`,
-unittest's `Ran 0 tests`) counts as neither green nor red: check the command's
-test filter. A test file is one in a test folder or source set (`tests/`, `src/test`,
+proof. A test file is one in a test folder or source set (`tests/`, `src/test`,
 `commonTest`, `androidTest`, `Tests/`) or with a test name (`test_x.py`,
 `x_test.go`, `XTest.kt`, `XTests.swift`, `x.test.ts`, `x.spec.js`). When Fix or
 Test stops, its tool calls are kept in `fix.trace.json` or `test.trace.json`.
