@@ -1847,3 +1847,56 @@ tracked link yet.
 Validation: the offline suite (519 tests, 14 new in `tests/test_symlinks.py`),
 `check_plugin.py` and `update_docs.py --check` passed locally. No model run was
 made for this change.
+
+
+## Phase 66 — A long failing test run keeps its whole output (2026-12-28)
+
+A Fix worker ran an authorized test command whose run failed with about 30,000
+characters of TAP output. Claude Code returned it cut in the middle
+(`[20011 characters truncated]`) and saved no copy, so the lines that named the
+failing tests were gone. The worker then searched Claude Code's configuration
+folder for a saved copy; the path guard refused that search, as it should, and
+the stage stopped blocked. The earlier support for output Claude Code saves
+(tool-results and temp output files) did not help because nothing was saved.
+
+Changes:
+
+- `scripts/test_output.py` is a PreToolUse hook for Bash in Fix and Test. For a
+  command that is exactly one of the stage's authorized test commands (not one
+  moved to the background), it answers `allow` with `updatedInput` that sends the
+  call on to the same script as a runner, by index into a gate file the host
+  wrote in the worker's private temp folder. Any other command, or a gate it
+  cannot read, is left alone, so the command runs as typed: never a refusal.
+- The runner runs that command with no shell in the repository, saves its whole
+  combined output (up to 50 MB) to a new `outputs/run-N.txt` (mode 0600, opened
+  exclusively, never through a link) and exits with the command's exit status.
+  It prints output up to 8,000 characters whole; a longer one as its first 1,500
+  characters, the lines between that name failures or errors (up to 2,500
+  characters), and its last 3,500 characters, with a `doforme saved output:` line
+  before and after that names the file. That stays under the roughly 10,000
+  characters Claude Code kept of the failing run above, and a cut in its middle
+  still keeps the path.
+- The worker's allowed tools add the exact runner calls, the path guard takes
+  `--saved DIR` and lets Read and Grep open a file inside that folder (not the
+  folder itself, and not Glob or Edit), and the worker environment sets
+  `BASH_MAX_OUTPUT_LENGTH=100000` for any command the runner does not take.
+- Before the temp folder is removed, the executor appends one host row per saved
+  file to the stage trace (`doforme_saved_output`: path, size, last 200,000
+  characters). The audit allows Read and Grep of exactly those paths in Fix and
+  Test on the Claude runtime, and validation evidence is judged from the whole
+  saved run when the result names it.
+- The Fix and Test prompts say that long output is saved and named, and that
+  looking for saved output anywhere else, such as `~/.claude`, is refused and
+  stops the stage; a cut result that names no file is a blocked stop.
+- Antigravity: the broker kept only the first 100,000 characters of a command's
+  output. It now keeps the first 20,000 and the last 80,000 with a line saying
+  how much was left out. The Antigravity worker still cannot open a saved copy.
+
+Not covered: Claude Code's handling of a PreToolUse `updatedInput` has not been
+seen in a real doforme run. If a Claude Code version ignores it, the command
+runs as typed, as before, with the wider inline window. Output a test prints to
+the terminal directly (not to stdout or stderr) is not captured.
+
+Validation: the offline suite (536 tests, 17 new in `tests/test_test_output.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally. No model run was
+made for this change.

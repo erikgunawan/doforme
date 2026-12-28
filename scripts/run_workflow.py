@@ -36,6 +36,7 @@ from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, build_output_match, ch
                          git_metadata_read, offline_warm_up, rerun_checked, safe_path, claude_saved_output, saved_output_paths, secret_part,
                          test_command_checked, test_path)
 from repo_profile import build_dir_hint, committed_build_outputs
+from test_output import SAVED_NOTE, SAVED_NAME, runner_call
 
 GIT_INSPECTIONS = ('rev-parse --show-toplevel', 'rev-parse HEAD', 'status --porcelain',
                    'diff --no-ext-diff --no-textconv', 'diff --no-ext-diff --no-textconv --check')
@@ -279,6 +280,37 @@ def tool_result_text(item):
     return content if isinstance(content, str) else ''
 
 
+SAVED_RUN = 'doforme_saved_output'
+SAVED_RUN_CHARS = 200_000
+
+
+def saved_runs(rows):
+    """The whole output of each authorized test command run that doforme saved in this stage, by path.
+
+    Only host rows count: the executor adds one per saved file after the worker stopped, and a worker
+    cannot write a row of the stream itself."""
+    return {row['path']: row['output'] for row in rows
+            if row.get('type') == SAVED_RUN and isinstance(row.get('path'), str) and isinstance(row.get('output'), str)}
+
+
+def saved_run_rows(folder):
+    """Host rows for the files the test output runner saved in folder."""
+    rows = []
+    folder = Path(folder)
+    if folder.is_symlink() or not folder.is_dir():
+        return rows
+    for path in sorted(folder.iterdir(), key=lambda item: (len(item.name), item.name)):
+        if path.is_symlink() or not path.is_file() or not SAVED_NAME.match(path.name):
+            continue
+        try:
+            text = path.read_bytes()[-SAVED_RUN_CHARS * 4:].decode('utf-8', errors='replace')
+        except OSError:
+            continue
+        rows.append({'type': SAVED_RUN, 'path': os.path.realpath(path), 'size': path.stat().st_size,
+                     'output': text[-SAVED_RUN_CHARS:]})
+    return rows
+
+
 def trace_session(rows):
     """The worker's own session id, from the init event of its stream, or None."""
     for row in rows:
@@ -291,6 +323,7 @@ def audit_calls(repo, rows, stage, config, runtime='claude'):
     readonly = [('git', *shlex.split(item)) for item in GIT_INSPECTIONS]
     saved = set()  # Saved outputs that an earlier tool result in this stage named.
     session = trace_session(rows)
+    own = set(saved_runs(rows)) if runtime == 'claude' and stage in ('fix', 'test') else set()
     for row in rows:
         for item in row.get('message', {}).get('content', []):
             if item.get('type') == 'tool_result':
@@ -329,6 +362,8 @@ def audit_calls(repo, rows, stage, config, runtime='claude'):
                     if (name in ('Read', 'Grep') and runtime == 'claude' and str(resolved) in saved
                             and claude_saved_output(resolved, session)):
                         continue  # This stage's own output, saved by Claude Code because it was long.
+                    if name in ('Read', 'Grep') and str(resolved) in own:
+                        continue  # The whole output of an authorized test command, saved by doforme.
                     native_metadata = False
                     if runtime == 'antigravity' and name == 'Read' and stage in ('fix', 'test', 'review', 'pr'):
                         from antigravity_runtime import broker_schema_path
@@ -359,9 +394,14 @@ def assertion_output(output):
     return failed > 0 and passed + failed == total and len(failures) == failed
 
 
-def saved_output(output):
-    """Claude Code replaces a long result with a note naming the file that holds it.
+def saved_output(output, runs=None):
+    """Claude Code replaces a long result with a note naming the file that holds it, and doforme's own
+    runner shows a short view of a long result with the path of the file that holds it.
     Judge that saved output instead, keeping the note's first line for the exit code."""
+    code = re.search(r'^Exit code [0-9]+', output, re.M)
+    named = [line[len(SAVED_NOTE):].strip() for line in output.splitlines() if line.startswith(SAVED_NOTE)]
+    if runs and named and len(set(named)) == 1 and named[0] in runs:
+        return (code.group(0) + '\n' if code else '') + runs[named[0]]
     paths = saved_output_paths(output)
     if len(paths) != 1:
         return output
@@ -415,9 +455,10 @@ def test_report(data):
     return False
 
 
-def validation_evidence(rows, config):
+def validation_evidence(rows, config, runs=None):
     calls = {}
     evidence = []
+    runs = saved_runs(rows) if runs is None else runs
     for row in rows:
         for part in row.get('message', {}).get('content', []):
             if part.get('type') == 'tool_use':
@@ -435,7 +476,7 @@ def validation_evidence(rows, config):
                                      'environment_error': False, 'cache_miss': False, 'reused_result': [], 'backgrounded': True,
                                      'output': output[:100000], 'output_truncated': len(output) > 100000})
                     continue
-                output = saved_output(output)
+                output = saved_output(output, runs)
                 code = re.search(r'^Exit code ([0-9]+)', output)
                 exit_code = int(code.group(1)) if code else 0 if not error else None
                 cache_miss = bool(error and OFFLINE_CACHE_MISS.search(output))
@@ -517,7 +558,7 @@ def validation_checked(rows, stage, config, repo=None):
         raise ValueError('No observed assertion red-before/green-after tool results for fix')
     if stage == 'fix':
         source = first_source_edit(rows, repo)
-        if source is not None and not any(item['assertion_failure'] for item in validation_evidence(rows[:source[0]], config)):
+        if source is not None and not any(item['assertion_failure'] for item in validation_evidence(rows[:source[0]], config, saved_runs(rows))):
             raise ValueError('Fix edited source before a red test run on the old code: ' + source[1])
     return evidence
 
@@ -534,7 +575,7 @@ def green_after_last_edit(rows, config):
     last = max((index for index, row in enumerate(rows) for part in row.get('message', {}).get('content', [])
                 if part.get('type') == 'tool_use' and part.get('name') in EDIT_TOOLS), default=-1)
     outcomes = {command: [] for command in config['test_commands']}
-    for item in validation_evidence(rows[last + 1:], config):
+    for item in validation_evidence(rows[last + 1:], config, saved_runs(rows)):
         if not (item.get('reused_result') and item['success']):
             outcomes[item['command']].append(item)
     missing = [command for command, items in outcomes.items()
@@ -727,19 +768,34 @@ FIX_ORDER = ('\nBefore editing, check that the authorized edit paths and test co
              'source, stop blocked. A source edit before a red run fails the stage.')
 
 
+TEST_OUTPUT = ('\nRun each authorized test command exactly as listed. doforme runs it for you and saves its whole '
+               'output: when the output is long, the result shows its start, the lines that name failures or errors '
+               'and its end, and names the file that holds all of it on a line starting "' + SAVED_NOTE.strip() + '". '
+               'Read or Grep that file to see the rest. Never search for saved output anywhere else (such as '
+               '~/.claude or a temp folder): such a read is refused and stops the stage. If a result is cut and '
+               'names no saved file, stop blocked and say which command\'s output was cut.')
+
 ORDER_GUARD_TOOLS = 'Bash|Edit|MultiEdit|Write|NotebookEdit'
 
 
-def worker_settings(denials, roots=(), order_gate=None):
+def worker_settings(denials, roots=(), order_gate=None, output_gate=None):
     """Deny rules plus a path hook: case-insensitive credential names, and with roots no file outside them.
 
     With order_gate (a gate file for the fix stage), a second hook refuses source edits
-    until an authorized test command has run, so the regression is shown red first."""
+    until an authorized test command has run, so the regression is shown red first.
+    With output_gate (a gate file for the fix and test stages), a third hook sends each authorized test
+    command on to doforme's runner, which saves the command's whole output in the gate's private folder;
+    the path hook lets the worker Read or Grep the files there."""
     parts = [sys.executable, '-B', str(PLUGIN / 'scripts/claude_path_guard.py')]
     for root in roots:
         parts += ['--root', str(root)]
+    if output_gate is not None:
+        parts += ['--saved', json.loads(Path(output_gate).read_text())['outputs']]
     guard = ' '.join(shlex.quote(part) for part in parts)
     hooks = [{'matcher': PATH_GUARD_TOOLS, 'hooks': [{'type': 'command', 'command': guard, 'timeout': 10}]}]
+    if output_gate is not None:
+        runner = shlex.join([sys.executable, '-B', str(PLUGIN / 'scripts/test_output.py'), '--hook', '--gate', str(output_gate)])
+        hooks.append({'matcher': 'Bash', 'hooks': [{'type': 'command', 'command': runner, 'timeout': 10}]})
     if order_gate is not None:
         order = ' '.join(shlex.quote(part) for part in
                          (sys.executable, '-B', str(PLUGIN / 'scripts/claude_order_guard.py'), '--gate', str(order_gate)))
@@ -755,6 +811,16 @@ def order_gate(folder, repo, config):
     return gate
 
 
+def output_gate(folder, repo, config):
+    """Write the gate of doforme's test output runner, and its folder for saved output, in a private folder."""
+    outputs = Path(folder) / 'outputs'
+    outputs.mkdir(mode=0o700)
+    gate = Path(folder) / 'output-gate.json'
+    gate.write_text(json.dumps({'repo': str(Path(repo).resolve()), 'test_commands': config['test_commands'],
+                                'outputs': os.path.realpath(outputs)}))
+    return gate
+
+
 def model_environment(source=None):
     return execution_environment(source)
 
@@ -766,8 +832,13 @@ def worker_environment(environment, config):
     the background and answers at once, so the worker never sees the run's result in the trace and the
     host cannot judge it; a slow test suite then leaves no red or green evidence."""
     milliseconds = str(int(config['timeout_seconds']) * 1000)
+    # A larger inline window too, for a command the runner does not take (it keeps its own view short).
     return {**environment, 'CLAUDE_CODE_DISABLE_BACKGROUND_TASKS': '1',
-            'BASH_DEFAULT_TIMEOUT_MS': milliseconds, 'BASH_MAX_TIMEOUT_MS': milliseconds}
+            'BASH_DEFAULT_TIMEOUT_MS': milliseconds, 'BASH_MAX_TIMEOUT_MS': milliseconds,
+            'BASH_MAX_OUTPUT_LENGTH': str(BASH_OUTPUT_CHARS)}
+
+
+BASH_OUTPUT_CHARS = 100_000
 
 
 class StageLimit(ValueError):
@@ -825,10 +896,20 @@ class ClaudeExecutor:
         denials = list(READ_DENIALS)
         with tempfile.TemporaryDirectory(prefix='doforme-worker-') as folder:
             gate = order_gate(folder, repo, config) if stage == 'fix' else None
-            return self.run(stage, repo, prompt, config, denials, tools, gate)
+            outputs = output_gate(folder, repo, config) if stage in ('fix', 'test') and config['test_commands'] else None
+            if outputs is not None:
+                # The calls the output hook sends authorized test commands on to; the worker never types them.
+                tools += ['Bash(' + runner_call(outputs, index) + ')' for index in range(len(config['test_commands']))]
+            try:
+                return self.run(stage, repo, prompt, config, denials, tools, gate, outputs)
+            finally:
+                if outputs is not None:
+                    # Read before the private folder goes: the host judges the runs from these rows.
+                    self.last_trace = getattr(self, 'last_trace', [])
+                    self.last_trace.extend(saved_run_rows(json.loads(outputs.read_text())['outputs']))
 
-    def run(self, stage, repo, prompt, config, denials, tools, gate):
-        command = ['claude', '-p', '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN), gate)), '--allowedTools', *tools]
+    def run(self, stage, repo, prompt, config, denials, tools, gate, outputs=None):
+        command = ['claude', '-p', '--agent', 'doforme:' + AGENTS[ORDER.index(stage)], '--plugin-dir', str(PLUGIN), '--add-dir', str(PLUGIN / 'skills'), '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence', '--max-turns', str(config['max_turns']), '--max-budget-usd', str(config['max_budget_usd']), '--verbose', '--output-format', 'stream-json', '--settings', json.dumps(worker_settings(denials, (repo, PLUGIN), gate, outputs)), '--allowedTools', *tools]
         environment = worker_environment(model_environment(), config)
         try:
             # The prompt carries every prior report; on Linux one argument may not pass 128 KiB, so it goes on stdin.
@@ -1087,6 +1168,8 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                 prompt += PLAN_COMMANDS + (PLAN_APPROVED if allow_execution else PLAN_PROPOSED)
             if stage == 'fix':
                 prompt += FIX_ORDER
+            if stage in ('fix', 'test') and runtime == 'claude':
+                prompt += TEST_OUTPUT
             returned = False
             try:
                 result, trace = executor(stage, repo, prompt, config)

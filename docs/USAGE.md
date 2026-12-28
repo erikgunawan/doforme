@@ -182,6 +182,24 @@ file only when it belongs to the worker's own session; the red-before and
 green-after evidence is judged from the saved output. When the audit refuses a
 read or search, the reason names the tool and the path.
 
+Claude Code does not always save that file: a failing command with a long output
+can come back cut in the middle with nothing saved, which hides the names of the
+failing tests. So in Fix and Test doforme runs each authorized test command
+itself. The worker still types the authorized command, and a doforme hook
+(`scripts/test_output.py`) sends it on to doforme's runner, which runs it in the
+repository without a shell, saves its whole output to a new file in the stage's
+private folder and exits with the command's exit status. A short output is shown
+whole. A long one shows its start, the lines between that name failures or
+errors, and its end, with a line starting `doforme saved output:` before and
+after that names the saved file; the worker may Read or Grep that file and
+nothing else in the folder, and the host judges the red and green runs from the
+whole saved output. The files go when the stage ends, but the stage trace
+(`fix.trace.json`, `test.trace.json`) keeps the last 200,000 characters of each
+run. Workers also run with `BASH_MAX_OUTPUT_LENGTH=100000`, which widens what
+Claude Code shows inline for any command the runner does not take. The worker is
+told never to look for saved output elsewhere, such as `~/.claude`: the path
+guard refuses that read and the stage stops.
+
 Workers run with Claude Code's background tasks turned off
 (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`) and with a shell command timeout equal
 to the stage's `timeout_seconds`, so a slow test suite finishes in the foreground

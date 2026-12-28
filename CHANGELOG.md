@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-28 — v0.35.24
+
+Save the whole output of each authorized test command in Fix and Test so a long failing run stays readable
+
+Change ID: `44de67690c8f`.
+
+Files: `.claude-plugin/plugin.json`, `docs/ANTIGRAVITY.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/antigravity_commands.py`, `scripts/claude_path_guard.py`, `scripts/run_workflow.py`, `scripts/test_output.py`, `tests/test_test_output.py`.
+
 ## 2026-12-27 — v0.35.23
 
 Let tracked symlinks that point inside the repository, such as AGENTS.md to CLAUDE.md, pass the stage snapshot and PR publication; untracked, absolute, escaping and .git or credential links still stop a run

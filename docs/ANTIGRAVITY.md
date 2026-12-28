@@ -118,8 +118,11 @@ partial edits still require review and are never silently reverted. CLI init's p
 Approved commands run through the local broker as argument arrays with no shell.
 Only stage-specific Git inspections/content hashes and directly approved Fix/Test
 commands are available by index. The broker captures actual exit codes/output and
-writes private receipts. Red assertions remain observed failures, not tool errors
-that the model can relabel. Normalized tool events must match both guard receipts
+writes private receipts. An output longer than 100,000 characters keeps its first
+20,000 and its last 80,000 characters, where a test run sums up which tests failed,
+with a line saying how much was left out; unlike the Claude Code runtime, the
+Antigravity worker cannot open a saved copy of the whole output. Red assertions
+remain observed failures, not tool errors that the model can relabel. Normalized tool events must match both guard receipts
 and execution receipts; missing, denied, replayed, widened or ambiguous evidence
 blocks advancement. Final responses must be exactly one parsed JSON object.
 

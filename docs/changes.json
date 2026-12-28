@@ -4392,6 +4392,55 @@
           "blob": "193b4644eb65a8b3cafa4b69c571c6bf753c91c2"
         }
       }
+    },
+    {
+      "id": "44de67690c8f9c040b92c1f73f563f04b8444e88527d4f5466cc888926c06cd1",
+      "base_commit": "c3b271cbc4ec3dd61088300550d022dd20d99930",
+      "date": "2026-12-28",
+      "version": "0.35.24",
+      "summary": "Save the whole output of each authorized test command in Fix and Test so a long failing run stays readable",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "03ab800eba807510668cada41944aef2b14b3166"
+        },
+        "docs/ANTIGRAVITY.md": {
+          "mode": "100644",
+          "blob": "951e5ecd46a97a4701d2392de95e6126880174d5"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "793aca681003083e4546339e3aeacb078ac04292"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "e6f4d835dc66c9cf7b7bceb873d44f051e3b8bc6"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "0eabd518282879ab9257679d04610e74214b7afc"
+        },
+        "scripts/antigravity_commands.py": {
+          "mode": "100644",
+          "blob": "ba54e877cc5548925c1f436d6dcbdb6dde7551a4"
+        },
+        "scripts/claude_path_guard.py": {
+          "mode": "100644",
+          "blob": "7c0267fd493e72f31b97dd1f6873ffbdd4e731e0"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "5ee41534ba50066ee860f37dbc82c4d9576dacc3"
+        },
+        "scripts/test_output.py": {
+          "mode": "100644",
+          "blob": "05a80d7d23626e7c3d00cf1996fdfac9e567a24b"
+        },
+        "tests/test_test_output.py": {
+          "mode": "100644",
+          "blob": "a7a7fcf38a3196d3f9275be2f85a0b83f2a0a3c9"
+        }
+      }
     }
   ]
 }
