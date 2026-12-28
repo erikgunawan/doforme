@@ -177,6 +177,26 @@ class TestCommandTests(unittest.TestCase):
         self.assertEqual(POLICY.warm_up_commands(["cargo test --offline", "cargo test --offline", "go test ./..."]),
                          ["cargo test"])
 
+    def test_build_warm_up_builds_swift_and_xcode_tests_without_running_them(self):
+        cases = {
+            "swift test": "swift build --build-tests",
+            "CI=1 swift test --filter ParserTests --parallel -c release --package-path=Sub":
+                "CI=1 swift build --build-tests -c release --package-path=Sub",
+            "swift test --scratch-path .build/x --skip Slow": "swift build --build-tests --scratch-path .build/x",
+            "xcodebuild test -scheme Lib -destination \"platform=iOS Simulator,name=iPhone 16\" "
+            "-only-testing:LibTests/ParserTests -resultBundlePath out.xcresult -derivedDataPath DerivedData":
+                "xcodebuild build-for-testing -scheme Lib -destination 'platform=iOS Simulator,name=iPhone 16' "
+                "-derivedDataPath DerivedData",
+            "xcodebuild -scheme Lib -parallel-testing-enabled NO test": "xcodebuild -scheme Lib build-for-testing",
+            "xcodebuild -scheme test build": None, "swift build": None, "swift run": None,
+            "cargo test --offline": None, "python3 -m pytest": None, "CI=1": None, "'unclosed": None,
+        }
+        for command, warm in cases.items():
+            with self.subTest(command=command):
+                self.assertEqual(POLICY.build_warm_up(command), warm)
+        self.assertEqual(POLICY.warm_up_commands(["swift test --filter A", "cargo test --offline", "swift test"]),
+                         ["cargo test", "swift build --build-tests"])
+
     def test_config_uses_command_policy(self):
         with tempfile.TemporaryDirectory() as folder:
             config = {"issue_ref": "inline", "issue_text": "synthetic bug", "test_commands": ["env bash -c id"]}

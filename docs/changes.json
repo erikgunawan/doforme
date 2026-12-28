@@ -4690,6 +4690,55 @@
           "blob": "b8df833caf6c27219325fa31293a64c91eae4b0d"
         }
       }
+    },
+    {
+      "id": "3099bd038522f6f9050acaa6469a05f3fcdb4875852b4a6974101acd1a91502c",
+      "base_commit": "21e0b69c347ba456b9a11457146b06f8cd5d26bb",
+      "date": "2026-12-28",
+      "version": "0.36.1",
+      "summary": "Fit init's SwiftPM and Xcode suggestions to the build: 1200-second stage time for a Swift package with remote dependencies and for an Xcode build, a build-only warm-up (swift build --build-tests, xcodebuild build-for-testing) in init's warm_up and the setup and scope warm_up_first, and an Xcode example that names the workspace or project and the committed shared scheme. Version 0.36.1.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "910a4010e0ca81acdc29ff342b0993b03127ea00"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "ca9ca8387a474c0e16fda85b8636b0d1d76775de"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "f59be30ce5eb8993b96879f1dc04bdc7b375b04e"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "7ca564c68ebf2b69b46e0b77fe76a0111fc39cc4"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "4c4e0c7947752e0e59d21d921c686c5624c1ab06"
+        },
+        "scripts/init_repo.py": {
+          "mode": "100644",
+          "blob": "8562e276806624a6f8499fd8f066750661289999"
+        },
+        "scripts/repo_policy.py": {
+          "mode": "100644",
+          "blob": "29ff9bd270212934593b660a8a7939ffeaec62a7"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "509d815bac861bb2961c3a8a2d26077609b54700"
+        },
+        "tests/test_build_outputs.py": {
+          "mode": "100644",
+          "blob": "be1d5d94bb5c4da9b14c2faf7dda9b3fe44f15cf"
+        },
+        "tests/test_repo_policy.py": {
+          "mode": "100644",
+          "blob": "2d56435184816d273cc2e3da373ed84dd7257ad6"
+        }
+      }
     }
   ]
 }

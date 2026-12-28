@@ -7,6 +7,17 @@ repositories. Antigravity CLI is labelled experimental until a full run passes
 there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
 and only the per-stage time limit is enforced. Phase 60 records the status.
 
+## SwiftPM and Xcode setup that fits the build — v0.36.1
+
+`/doforme:init` and the setup preview now suggest 1200 seconds for a Swift
+package that declares remote dependencies and for an Xcode build, and 600 as
+before for a package without them. SwiftPM and Xcode suggestions name a
+build-only warm-up (`swift build --build-tests`, or `xcodebuild
+build-for-testing`) to run once before the first stage, so a stage does not spend
+its time fetching and compiling dependencies, and the setup and scope previews
+list it. The Xcode example fills in the workspace or project and the shared
+scheme the repository commits. Phase 71 records the change.
+
 ## Update installs after one yes — v0.36.0
 
 `/doforme:update` on Claude Code asks once and then installs the newer version

@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-28 — v0.36.1
+
+Fit init's SwiftPM and Xcode suggestions to the build: 1200-second stage time for a Swift package with remote dependencies and for an Xcode build, a build-only warm-up (swift build --build-tests, xcodebuild build-for-testing) in init's warm_up and the setup and scope warm_up_first, and an Xcode example that names the workspace or project and the committed shared scheme. Version 0.36.1.
+
+Change ID: `3099bd038522`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `scripts/init_repo.py`, `scripts/repo_policy.py`, `skills/guided-workflow/SKILL.md`, `tests/test_build_outputs.py`, `tests/test_repo_policy.py`.
+
 ## 2026-12-28 — v0.36.0
 
 /doforme:update installs the newer version after one yes: the helper returns a plan with a digest, and update --confirm &lt;digest&gt; runs only those commands (claude plugin marketplace update and claude plugin update, or git pull --ff-only for a clean local folder). Version 0.36.0.

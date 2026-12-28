@@ -2079,3 +2079,55 @@ record showed the 0.36.0 copy. Not covered: the whole flow through
 `/doforme:update` in a real session (the yes, then the helper call after
 Claude Code's own permission prompt), and an install from the GitHub
 marketplace.
+
+
+## Phase 71 — SwiftPM and Xcode setup that fits the build (2026-12-28)
+
+Init's SwiftPM and Xcode suggestions still left three gaps before an iOS run:
+
+- Every SwiftPM package got the 600-second stage time, also one whose
+  `Package.swift` declares remote dependencies that a stage may fetch and
+  compile, and an Xcode build got 600 seconds although its test run builds the
+  app and its tests and boots a simulator.
+- Nothing told the owner to build once before the first stage, so the first Fix
+  run of `swift test` or `xcodebuild test` could spend its time fetching and
+  compiling dependencies. The `warm_up` list covered only build tools kept
+  offline.
+- The Xcode example always said `-scheme <Scheme>` with no `-workspace` or
+  `-project`, so a CocoaPods workspace or a repository with several projects
+  needed the owner to work out the command.
+
+Changes:
+
+- `init_repo.swift_remote_dependencies` looks for `.package(url:` or
+  `.package(id:` in `Package.swift`, comments left out; such a package gets
+  1200 seconds with a note, and a note to run `swift package resolve` and commit
+  `Package.resolved` when it is not committed. A package with only local
+  dependencies keeps 600. Every SwiftPM suggestion notes `--filter`.
+- An Xcode suggestion gets 1200 seconds. `init_repo.xcode_layout` names the one
+  top-level workspace, or else the one project, and the shared schemes committed
+  under `xcshareddata/xcschemes`; the example fills in `-workspace` or
+  `-project` and the scheme when exactly one is committed, and otherwise lists
+  `containers` or `schemes` with a note.
+- `repo_policy.build_warm_up` turns `swift test` into `swift build
+  --build-tests` with the options a build takes (`-c`, `--configuration`,
+  `--package-path`, `--scratch-path`, `--build-path`), and `xcodebuild ... test`
+  into the same command with `build-for-testing`, without `-only-testing`,
+  `-skip-testing`, `-resultBundlePath` and the other test-only options.
+  `warm_up_commands` lists these after the offline warm-ups, so init's
+  `warm_up` and the setup and scope previews' `warm_up_first` name them. The
+  offline-cache setup stop is unchanged.
+- USAGE.md, the guided workflow and the Antigravity coordinator name the new
+  values.
+
+Not covered: no Swift toolchain or Mac was available, so `swift build
+--build-tests` and `build-for-testing` have not been run against a real package
+from these suggestions, and no stage of 600 seconds or more has run on a Swift
+package with remote dependencies or an Xcode project. SwiftPM has no offline
+option, so a stage may still fetch when the warm-up was skipped. A profile saved
+earlier with 600 keeps it until the owner raises it in setup or with `recover`.
+Schemes kept only in one person's Xcode (`xcuserdata`) are not found.
+
+Validation: the offline suite (573 tests, 4 new in `tests/test_build_outputs.py`
+and `tests/test_repo_policy.py`), `check_plugin.py` and `update_docs.py --check`
+passed locally. No model run was made for this change.
