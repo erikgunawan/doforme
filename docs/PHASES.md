@@ -1809,3 +1809,41 @@ keeps its earlier reason. No real model run has met the new stop yet.
 Validation: the offline suite (491 tests, 7 new in `tests/test_workflow.py`,
 `tests/test_guided_workflow.py` and `tests/test_repo_policy.py`), `check_plugin.py`
 and `update_docs.py --check` passed locally. No model run was made for this change.
+
+
+## Phase 65 — Tracked symlinks inside the repository pass the snapshot (2026-12-27)
+
+The snapshot that compares the repository before and after each stage stopped on
+every symlink with `Symlink in target: ...; use an isolated regular-file checkout`.
+Many repositories track a link such as `AGENTS.md` -> `CLAUDE.md` so that each
+agent finds the same rules, so a run stopped before Analyze on an ordinary
+checkout, and PR publication accepted only regular-file blobs.
+
+Changes:
+
+- `run_workflow.snapshot` allows a symlink that the Git index records with mode
+  120000. `symlink_checked` reads its target without following it and refuses an
+  empty or absolute target (POSIX or Windows), a target whose normalised path
+  leaves the repository, a link whose fully resolved location is outside the
+  repository (so a chain through another escaping link is caught), a link to the
+  repository root, and a target with a `.git` part or a credential name.
+  Dangling links inside the repository pass.
+- A tracked link is recorded by the Git blob of its target with `symlink: true`.
+  A link to a folder is not walked; the folder is scanned at its own path, so an
+  edit through a link shows as a change to the real file, and retargeting a link
+  is a change outside the edit scope. Untracked links, or a link Git tracks as a
+  regular file, keep the earlier message and build-folder hint.
+- `publish_pr` compares a tracked link with mode `120000`, as `git ls-tree` and
+  GitHub's tree API record it, both for the remote tree and the committed handoff.
+- `safe_path` still refuses edit, artifact and requirement paths through a link,
+  and the worker path guard still resolves links before its folder and
+  credential checks. Doctor's bounded checkout check names the new limit.
+
+Not covered: Windows checkouts with `core.symlinks=false` see a link as a small
+regular file, as before. A tracked link into a committed build output folder is
+allowed although that folder is not compared. No real model run has met a
+tracked link yet.
+
+Validation: the offline suite (519 tests, 14 new in `tests/test_symlinks.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally. No model run was
+made for this change.

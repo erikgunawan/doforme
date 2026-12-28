@@ -7,6 +7,17 @@ repositories. Antigravity CLI is labelled experimental until a full run passes
 there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3,
 and only the per-stage time limit is enforced. Phase 60 records the status.
 
+## Tracked symlinks inside the repository no longer stop a run — v0.35.23
+
+A symlink that Git tracks and that points inside the repository, such as
+`AGENTS.md` to `CLAUDE.md`, now passes the snapshot that compares the repository
+before and after each stage. The link is recorded by its target and is never
+followed, and PR publication compares it the way Git records it. Before, any
+symlink stopped the run before Analyze, so a repository with this common layout
+needed a regular-file checkout. Untracked links and links that leave the
+repository, use an absolute path or reach `.git` or a credential still stop it.
+Phase 65 records the change.
+
 ## An empty offline cache is setup, not a failed test — v0.35.22
 
 A test command that keeps Gradle, Maven, Cargo or Go offline and stops because a
