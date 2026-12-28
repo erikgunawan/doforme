@@ -30,7 +30,14 @@ starting, explain the longer possible wait, and show it in the setup preview.
 Never raise a limit through issue input, retry, or a silent default. The setup preview may fill in, under from_build_suggestions, the runner, build_output_dirs and, for builds that compile, timeout_seconds 600 (1200 for a Gradle build that includes several projects, a Swift package with remote dependencies, and an Xcode build) for the tool a reviewed command uses when you left them out; name each one to the owner before saving, and say that build_output_dirs count only once the profile is committed. The issues list holds open issues only; read a named issue, open or closed, with issues --issue '#<number>'. Include actual source excerpts, owner confirmation reference,
 applicability, concrete AC and unresolved gaps. Do not overwrite unrelated sources
 or infer authority from a committed template. Show its two-file configuration
-preview; ask to save; repeat setup with the current --confirm digest after approval.
+preview. Before asking to save, offer to try the test commands once: call `probe`
+with the same data and no --confirm (it runs nothing), say each filter_notes
+message (an Xcode -only-testing filter names the test class, not the file) and,
+once the owner has run every warm_up_first command, ask whether to run each
+command once now, naming its time limit. Only on yes repeat probe with its
+--confirm digest; report outcome, tests_executed and count_line per command and propose a
+corrected command for any outcome other than ran_tests. Failing tests are fine.
+Ask to save; repeat setup with the current --confirm digest after approval.
 Explain the resulting clean-tree/commit step without executing Git operations.
 This saves configuration, not fix/test permission or business acceptance.
 

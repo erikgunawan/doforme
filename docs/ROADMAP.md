@@ -8,6 +8,17 @@ there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3
 and the per-stage time and turn limits are enforced, the dollar cap is not.
 Phase 60 records the status.
 
+## Setup tries each test command once — v0.36.6
+
+A reviewed test command could select no test at all, for example an Xcode
+`-only-testing` filter that names the test file instead of the test class, and
+xcodebuild still reports TEST SUCCEEDED. That only showed up in a stage. Setup
+now has a `probe` step: its preview runs nothing, names a filter that matches no
+test class (for Xcode with the classes the named file declares), and after the
+owner's yes it runs each command once and says whether it ran tests, with the
+runner's own count line. Phase 76 records
+the change.
+
 ## A run that executed no tests is not green — v0.36.5
 
 A test command whose filter names nothing, or whose runner finds no test files,

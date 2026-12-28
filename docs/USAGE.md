@@ -167,6 +167,26 @@ it. Name a test with `swift test --filter <Target or Case>` or
 remote dependencies does not commit `Package.resolved`, init says to run `swift
 package resolve` and commit it first.
 
+A filter can pass review and still select no test: `-only-testing` takes the
+test class, which is not always the file name, and xcodebuild reports TEST
+SUCCEEDED with no test run when nothing matches. So `/doforme:init` offers to try
+the reviewed test commands once before it saves setup. The helper call is
+`probe --repo <root> --data-json <the setup data>`; without `--confirm` it runs
+nothing and lists each command, its time limit (the stage's `timeout_seconds`),
+the `warm_up_first` commands to run before it, and `filter_notes` for an Xcode
+`-only-testing` class or a Gradle `--tests` filter that no tracked test file
+declares (for Xcode, with the classes the file of that name declares and the
+corrected filter). With the preview's digest as `--confirm` it runs each command
+once, without a shell, in the repository, saves the whole output outside the
+repository, and reports for each an `outcome`, `tests_executed` (the largest
+count the runner printed, read the same way Fix and Test read it) and
+`count_line`, the line that holds it: `ran_tests` (failing tests count as tests that ran),
+`no_tests_selected`, `did_not_start`, `offline_cache`, `timed_out` or
+`count_unknown` (the output holds no count doforme reads). It lists paths the
+runs left in the checkout, which belong in `build_output_dirs` or must be removed
+before a clean-tree run. The probe edits no source, needs the owner's yes and is
+never a stage.
+
 iOS and macOS builds need a Mac with Xcode; `swift test` also runs on Linux for
 packages that do not import Apple-only frameworks. `swift test` creates
 `Package.resolved` when it is missing, which counts as a change: commit it first

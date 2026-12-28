@@ -15,7 +15,7 @@ from antigravity_runtime import runtime_identity
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action', choices=('init', 'setup', 'doctor', 'status', 'issues', 'prepare', 'scope', 'answer',
+    p.add_argument('action', choices=('init', 'setup', 'probe', 'doctor', 'status', 'issues', 'prepare', 'scope', 'answer',
                                       'recover', *G.ORDER, 'endtoend',
                                       'version', 'update'))
     p.add_argument('--repo')
@@ -51,6 +51,8 @@ def main():
             result = initialize(repo, write=a.write) if a.write or a.inspect else G.discover(repo)
         elif a.action == 'setup':
             result = G.setup(repo, G.proposal_json(a.data_json or '{}'), a.confirm)
+        elif a.action == 'probe':
+            result = G.probe_setup(repo, G.proposal_json(a.data_json or '{}'), a.confirm, a.storage)
         elif a.action == 'doctor':
             result = G.repo_doctor(repo)
             try:

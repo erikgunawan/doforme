@@ -2322,3 +2322,48 @@ was seen in a doforme run.
 Validation: the offline suite (612 tests, 13 new in `tests/test_zero_test_runs.py`
 covering 21 empty and 15 non-empty outputs), `check_plugin.py` and
 `update_docs.py --check` passed locally. No model run was made for this change.
+
+## Phase 76 — Setup tries each test command once (2026-12-28)
+
+In a real Xcode run the reviewed test command named the test file
+(`-only-testing:<Target>/<FileName>`) while the class in that file had another
+name. xcodebuild reported TEST SUCCEEDED with no test run, and the owner found
+it only by running the command by hand before setup. Nothing in init or setup
+ran or checked a test command.
+
+Changes:
+
+- `guided_workflow.py probe` (also on the Antigravity helper) takes the setup
+  data. Without `--confirm` it runs nothing: it validates the commands like setup
+  (runner allowlist, shell rules, Gradle `--rerun`), lists each command with the
+  stage time limit it gets, the `warm_up_first` commands, and `filter_notes`.
+- `filter_notes` come from reading tracked files only: an Xcode `-only-testing`
+  class that no Swift or Objective-C file declares, with the XCTestCase classes
+  or Swift Testing suites the file of that name declares and the corrected
+  filter; and a Gradle `--tests` filter that matches no tracked Kotlin or Java
+  test class.
+- With the preview's digest it runs each command once through the bounded
+  executor (no shell, process-group cleanup, credentials removed from the
+  environment, leading `NAME=value` assignments applied), saves the whole output
+  in the private storage folder outside the repository, and reports an
+  outcome, `tests_executed` and the runner's count line per command, plus paths
+  the runs left in the checkout.
+- Whether and how many tests ran is read with Phase 75's `test_counts`,
+  `tests_executed` and `no_tests_executed`, the same reading Fix and Test use, so
+  there is one parser; `tests_executed` is the largest count printed, a lower
+  bound for runners that print one count per package or binary.
+- The guided-workflow skill and the Antigravity coordinator notes offer the probe
+  after the setup preview and the warm-up, and run it only on the owner's yes.
+
+Not covered: no real model or Xcode run was made with the probe. The
+`-only-testing` check reads declarations with regular expressions and does not
+read the Xcode project, so a class declared in an untracked or generated file, a
+test target name, or a subclass of another test base class is not checked.
+A runner whose output holds none of Phase 75's counts reports `count_unknown`;
+a Gradle `--tests` filter that matches nothing fails the build without a count,
+so only the static note catches it before a run.
+
+Validation: the offline suite (637 tests, 25 new in `tests/test_test_probe.py`),
+`check_plugin.py` and `update_docs.py --check` passed locally. No model run was made
+for this change.
+
