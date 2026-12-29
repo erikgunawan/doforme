@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-29 — v0.36.5
+
+A passing run that executed no tests is not green (0.36.5): the host reads each runner's own count of tests that ran (XCTest, Swift Testing, unittest, pytest, Go, Cargo, Jest, Vitest, node --test, Mocha, Maven, Gradle NO-SOURCE) and fails Fix, Test, accept and a test-only Fix when the last run of a command ran none, naming the command and the line it printed; such a run never counts as the red run either. tests_executed(output) gives other checks the largest count a run printed.
+
+Change ID: `6e09da9eb988`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/run_workflow.py`, `skills/bug-fixing/SKILL.md`, `skills/bug-testing/SKILL.md`, `tests/test_zero_test_runs.py`.
+
 ## 2026-12-29 — v0.36.4
 
 Review suggests tests for intended behaviour (0.36.4): Review proposes no assertion for output it calls wrong and lists out-of-scope wrong behaviour under known_wrong_out_of_scope as a follow-up; Plan, Fix and later rounds add no test that pins it, a new test that does is a P2 finding, and the PR draft names it as a known limitation.

@@ -487,6 +487,100 @@ OFFLINE_CACHE_MISS = re.compile(r'No cached version (?:of \S+ )?available for of
                                 r'disabled by GOPROXY=off', re.I)  # Go
 
 
+# A test command can finish without running a single test: its filter names nothing that exists
+# (xcodebuild -only-testing, swift test --filter, go test -run, cargo test NAME, jest -t, pytest -k), or the
+# runner finds no test files. xcodebuild still prints TEST SUCCEEDED and most runners exit 0, so such a run
+# shows nothing about the code. Each pattern reads one runner's own count of tests that ran, and a line that
+# says none ran counts as 0. A run counts as empty only when its output holds at least one count and every
+# count is 0, so the output of a runner none of these knows is never called empty.
+PYTEST_RAN = ('passed', 'failed', 'xfailed', 'xpassed', 'error', 'errors')
+PYTEST_WORDS = r'(?:passed|failed|skipped|deselected|xfailed|xpassed|warnings?|errors?|rerun|subtests? passed)'
+
+
+def _pytest_count(match):
+    if match.group(1).startswith('no tests ran'):
+        return 0
+    return sum(int(count) for count, word in re.findall(r'([0-9]+) ([a-z]+)', match.group(1)) if word in PYTEST_RAN)
+
+
+def _listed_count(words):
+    """The sum of the passed and failed counts in a summary such as `1 failed, 3 passed` or `1 failed | 3 passed`."""
+    return lambda match: sum(int(count) for count, word in re.findall(r'([0-9]+) ([a-z]+)', match.group(1))
+                             if word in words)
+
+
+TEST_COUNTS = (
+    # XCTest, from xcodebuild and swift test: "Executed 52 tests, with 0 failures".
+    (re.compile(r'\bExecuted ([0-9]+) tests?\b'), lambda match: int(match.group(1))),
+    # Swift Testing: "Test run with 5 tests in 2 suites passed"; swift test --filter that matches nothing.
+    (re.compile(r'\bTest run with ([0-9]+) tests?\b'), lambda match: int(match.group(1))),
+    (re.compile(r'No matching test cases were run'), lambda match: 0),
+    # Python unittest: "Ran 0 tests in 0.000s" (3.12 and later also print NO TESTS RAN and exit 5).
+    (re.compile(r'^Ran ([0-9]+) tests? in\b', re.M), lambda match: int(match.group(1))),
+    # pytest: "== 3 passed, 1 deselected in 0.12s ==", "no tests ran in 0.01s", or the same without the rule.
+    (re.compile(r'^=* ?((?:[0-9]+ ' + PYTEST_WORDS + r'(?:, )?)+|no tests ran(?:, [0-9]+ ' + PYTEST_WORDS
+                + r')*) in [0-9.]+s\b', re.M), _pytest_count),
+    # go test: one line per package; "[no test files]" and "[no tests to run]" mean nothing ran there.
+    (re.compile(r'^(?:ok|FAIL|\?)[ \t]+\S+[ \t]+(.*)$', re.M),
+     lambda match: 0 if re.search(r'\[no test files\]|\[no tests to run\]', match.group(1)) else 1),
+    # cargo test: one result line per test binary, doc tests included.
+    (re.compile(r'^test result: \w+\. ([0-9]+) passed; ([0-9]+) failed', re.M),
+     lambda match: int(match.group(1)) + int(match.group(2))),
+    # Jest: "Tests:       1 failed, 3 passed, 4 total"; skipped and todo tests did not run.
+    (re.compile(r'^Tests:[ \t]+(.*)\btotal[ \t]*$', re.M), _listed_count(('passed', 'failed'))),
+    (re.compile(r'No tests found, exiting with code'), lambda match: 0),
+    # Vitest: "      Tests  1 failed | 3 passed (4)".
+    (re.compile(r'^[ \t]*Tests[ \t]+(.*)\([0-9]+\)[ \t]*$', re.M), _listed_count(('passed', 'failed'))),
+    (re.compile(r'No test files found, exiting with code'), lambda match: 0),
+    # node --test: "# pass 3" and "# fail 0" (TAP), or "ℹ pass 3" (spec reporter).
+    (re.compile(r'^(?:# |ℹ )(?:pass|fail) ([0-9]+)\s*$', re.M), lambda match: int(match.group(1))),
+    # Mocha: "  3 passing (12ms)", "  1 failing".
+    (re.compile(r'^[ \t]*([0-9]+) (?:passing|failing)\b', re.M), lambda match: int(match.group(1))),
+    # Maven Surefire and Failsafe: "Tests run: 4, Failures: 0, Errors: 0, Skipped: 4" (skipped did not run).
+    (re.compile(r'Tests run: ([0-9]+), Failures: [0-9]+, Errors: [0-9]+, Skipped: ([0-9]+)'),
+     lambda match: int(match.group(1)) - int(match.group(2))),
+    (re.compile(r'\bNo tests to run\.|\bTests are skipped\.'), lambda match: 0),
+    # Gradle: a test task with no test sources, or one that was skipped, ran no tests. A task that ran shows
+    # no count, so it counts as one; a reused UP-TO-DATE or FROM-CACHE task is judged by REUSED_TEST_TASK.
+    (re.compile(r'^> Task (?:\S*?:)?(?:test|tests|\w*Test|\w*Tests)( NO-SOURCE| SKIPPED)?\s*$', re.M),
+     lambda match: 0 if match.group(1) else 1),
+)
+
+
+def test_counts(output):
+    """Each test count the output prints, as (count, the line that holds it), in TEST_COUNTS order."""
+    return [(count(match), output[output.rfind('\n', 0, match.start()) + 1:].split('\n', 1)[0].strip())
+            for pattern, count in TEST_COUNTS for match in pattern.finditer(output)]
+
+
+def tests_executed(output):
+    """The largest test count the output prints, or None when it prints none this host knows.
+
+    A lower bound on the tests that ran: xcodebuild prints a count per suite and one for all of them, while
+    go test and cargo test print one per package or binary, so the counts are not added up."""
+    counts = test_counts(output)
+    return max(number for number, _ in counts) if counts else None
+
+
+def no_tests_executed(output):
+    """The line that says no test ran, when every test count the output prints is 0 and it prints at
+    least one; otherwise an empty string."""
+    counts = test_counts(output)
+    if not counts or any(number for number, _ in counts):
+        return ''
+    return counts[0][1][:200]
+
+
+def no_tests_message(item):
+    """The refusal for a final run that ran no tests: what it printed, and what to check."""
+    ended = ('passed' if item['success'] and item['exit_code'] == 0
+             else 'ended with exit ' + str(item['exit_code']) if item['exit_code'] is not None else 'ended')
+    return ('The last run of ' + item['command'] + ' ' + ended + ' but ran no tests (it printed "'
+            + item['no_tests_line'] + '"), so it is not a green run and shows nothing about the code. Check that '
+            'its test filter (-only-testing, --filter, --tests, -run, -k or -t) names tests that exist and that '
+            'the runner finds the test files, then start a new run')
+
+
 # Claude Code answers at once for a command it moved to the background (it outlived its Bash timeout, or the
 # worker asked for run_in_background); that answer says where output is being written, not how the run ended.
 BACKGROUNDED = re.compile(r'\bmoved to the background\b|\brunning in (?:the )?background with ID\b', re.I)
@@ -536,11 +630,14 @@ def validation_evidence(rows, config, runs=None):
                 exit_code = int(code.group(1)) if code else 0 if not error else None
                 cache_miss = bool(error and OFFLINE_CACHE_MISS.search(output))
                 environment_error = cache_miss or bool(ENVIRONMENT_ERROR.search(output))
-                assertion_failure = error and exit_code is not None and exit_code > 0 and not environment_error and assertion_output(output)
+                empty = no_tests_executed(output)
+                assertion_failure = (error and exit_code is not None and exit_code > 0 and not environment_error
+                                     and not empty and assertion_output(output))
                 reused = [' '.join(match.group(0).split()[2:]) for match in REUSED_TEST_TASK.finditer(output)]
                 evidence.append({'command': command, 'exit_code': exit_code, 'success': not error,
                                  'assertion_failure': assertion_failure, 'environment_error': environment_error,
-                                 'cache_miss': cache_miss, 'reused_result': reused,
+                                 'cache_miss': cache_miss, 'reused_result': reused, 'no_tests': bool(empty),
+                                 'no_tests_line': empty,
                                  'output': output[:100000], 'output_truncated': len(output) > 100000})
             elif (part.get('type') == 'tool_result' and name in ('Read', 'Grep') and test_report(data) and evidence
                   and not part.get('is_error')):
@@ -607,6 +704,9 @@ def validation_checked(rows, stage, config, repo=None):
     if moved:
         raise ValueError('The last run of ' + moved[0] + ' was moved to the background before it finished, so its '
                          'result was never seen; start a new run')
+    empty = [items[-1] for items in outcomes.values() if items and items[-1].get('no_tests')]
+    if empty:
+        raise ValueError(no_tests_message(empty[0]))
     if not outcomes or any(not items or not items[-1]['success'] or items[-1]['exit_code'] != 0 for items in outcomes.values()):
         raise ValueError('No actual final successful tool result for every authorized validation command')
     if stage == 'fix' and config.get('test_only'):
@@ -645,6 +745,9 @@ def green_after_last_edit(rows, config):
             outcomes[item['command']].append(item)
     missing = [command for command, items in outcomes.items()
                if not items or not items[-1]['success'] or items[-1]['exit_code'] != 0]
+    empty = [items[-1] for items in outcomes.values() if items and items[-1].get('no_tests')]
+    if empty:
+        raise ValueError(no_tests_message(empty[0]))
     if missing:
         raise ValueError('Fix edited files after its last passing run of ' + missing[0]
                          + ', or that run did not pass; recover and run Fix again')

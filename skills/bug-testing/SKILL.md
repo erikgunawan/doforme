@@ -38,7 +38,8 @@ Read [test template](references/test-template.md) and
    package scripts. Record each V/AC's actual output, exit/status, assertions,
    skips and environment. Missing dependencies are blocked, not an AC failure.
 5. Distinguish passed, failed, skipped and not_run per criterion. Require every
-   material AC and agreed regression/integration/UI check actually pass. A unit
+   material AC and agreed regression/integration/UI check actually pass. A run
+   that executed no tests, even with exit 0, is not_run, never passed. A unit
    result cannot stand for UI/visual behavior. Missing material visual/business
    evidence blocks; optional not-run checks remain explicit limitations. Existing
    fixer red/green evidence can be cited with provenance, never as your own run.
