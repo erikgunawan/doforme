@@ -30,7 +30,9 @@ do not retry an alternate form or label the draft ready after a denial.
 3. Produce an accurate title and body: concrete symptom, agreed requirement,
    behavior after the change, minimal scope, AC→test results and exact validation
    commands/exit evidence, risks, unrun checks, source/provenance limitations,
-   AI review vs pending human review and business acceptance. Do not call static
+   AI review vs pending human review and business acceptance. Name each
+   `known_wrong_out_of_scope` item from Review as a known limitation that is
+   still wrong, never as expected behaviour. Do not call static
    reasoning a test run or broaden scoped green checks to full regression proof.
 4. An issue reference can be local/unknown. Never invent GitHub issue numbers,
    repository access, branch names, commits or URLs. For a verified issue number,

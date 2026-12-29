@@ -8,6 +8,15 @@ there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3
 and the per-stage time and turn limits are enforced, the dollar cap is not.
 Phase 60 records the status.
 
+## Review suggests tests for intended behaviour — v0.36.4
+
+Review no longer suggests a test that asserts today's output for an input it
+calls wrong. Such behaviour, when it is out of scope, goes under
+`known_wrong_out_of_scope` in the Review report as a follow-up; Plan, Fix and
+later rounds add no test that pins it, a new test that does pin it is a P2
+finding, and the PR draft names it as a known limitation. Phase 74 records the
+change.
+
 ## A test-only Fix with the owner's yes — v0.36.3
 
 A change of test files alone, such as a guard test that pins current output,

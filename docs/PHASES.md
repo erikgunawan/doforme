@@ -2226,3 +2226,47 @@ most for a test-only Fix, where the green run is the only evidence.
 Validation: the offline suite with 9 new tests in `tests/test_test_only_fix.py`,
 `check_plugin.py` and `update_docs.py --check` passed locally. No model run was
 made for this change.
+
+## Phase 74 — Review suggests tests for intended behaviour (2026-12-28)
+
+In a real run, Review listed a remaining defect (an input whose output still
+drops data) and, in the same report, raised a P3 suggesting an exact-output test
+for that input. Its suggested assertion matched today's wrong output. A new
+session takes the earlier Review as input and Plan addresses its findings, so the
+next round added that test: a passing test that defends the bug, and reads to a
+maintainer as endorsing it.
+
+Changes:
+
+- `bug-review`: a new step says a test a finding or next action asks for names
+  what it asserts from a confirmed AC, never the current output. Review proposes
+  no assertion for an input whose current behaviour it calls wrong; when that
+  behaviour is out of scope it goes under `known_wrong_out_of_scope` with the
+  input, what happens now and why it is wrong, and no test is proposed. When the
+  intended behaviour is not confirmed, Review asks the owner instead of proposing
+  an expected value. A new test that asserts output a report calls wrong is a P2
+  finding.
+- The review template gains `known_wrong_out_of_scope` under Review evidence and
+  limitations, and its Requested correction column says a test asserts intended
+  behaviour.
+- `bug-planning` and `bug-fixing`: a test asserts intended behaviour, never
+  current output an input report calls wrong, even where an earlier Review
+  suggested one; Plan lists it under risks as a follow-up, and Fix finishes
+  blocked if a plan asks for such an assertion.
+- `pr-preparation`: each `known_wrong_out_of_scope` item is named in the draft as
+  a known limitation that is still wrong.
+- The `earlier_review` and `earlier_rounds` prompts say the same, so a carried
+  Review's suggestion is not turned into a pinning test.
+- The test-only examples in `guided-workflow` and `bug-planning` (Phase 73) now
+  say the guard pins current output that is correct, so a test-only scope never
+  covers a test that pins behaviour a report calls wrong.
+- `check_plugin.py` checks that these rules stay in the five files.
+
+Not covered: no model run was made, so it is not shown that a real Review now
+lists such behaviour under `known_wrong_out_of_scope` instead of suggesting the
+assertion, or that a real Plan leaves it out. The rule is instruction text; no
+host check reads the tests a worker writes.
+
+Validation: the offline suite (599 tests, 9 new in
+`tests/test_review_test_intent.py`), `check_plugin.py` and `update_docs.py --check`
+passed locally. No model run was made for this change.

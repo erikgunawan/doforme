@@ -17,7 +17,7 @@
 
 | ID / priority | File:line | Trigger / defect / impact | S/R/AC and evidence | Requested correction |
 | --- | --- | --- | --- | --- |
-| ... | actually read location | concrete finding or none | grounded links | proposal only |
+| ... | actually read location | concrete finding or none | grounded links | proposal only; a test asserts intended behaviour |
 
 ## Review evidence and limitations
 
@@ -25,6 +25,8 @@
 - ac_coverage_assessment: <confirmed ACs covered, missing or weakened assertions>
 - content_binding: verified | stale | unknown — <computed bindings and gaps>
 - security_and_regression: <concrete assessment, not universal safety guarantee>
+- known_wrong_out_of_scope: none | <input, current behaviour and why it is wrong;
+  follow-up only, no assertion proposed>
 - changed_during_review: none | <unexpected changes; do not revert>
 - business_acceptance: not_evaluated
 - resolution_status: not_established

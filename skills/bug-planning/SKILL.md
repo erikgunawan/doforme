@@ -65,13 +65,16 @@ AC → P → V traceability. Ground expected test outcomes in confirmed requirem
    than inventing a passing test suite. Include risks, compatibility concerns,
    rollback strategy, and remaining assumptions. No tests are run here.
    When the plan changes test files only and no check can fail before the
-   change (for example a guard the owner asked for that pins current output),
+   change (for example a guard the owner asked for that pins correct current output),
    say so plainly in the plan: Fix then needs the owner's test-only scope
    approval, without which it stops blocked for the missing red run.
    Only confirmed ACs may become implementation acceptance or blocking test
    assertions. Put inferred boundary/negative cases with unconfirmed outcomes
    in a separate non-gating ideas list; do not include them in test-file scope
-   or claim their outcomes are agreed business rules. Before returning, cross-
+   or claim their outcomes are agreed business rules. A test asserts intended
+   behaviour, never current output that an input report (analysis, earlier
+   review, earlier rounds) calls wrong: put such behaviour under risks as a
+   follow-up, even when an earlier Review suggested a test for it. Before returning, cross-
    check every P acceptance sentence against its V row: regression cases may
    fail before/pass after, unchanged controls pass both. Never say all checks
    fail before when a control passes; do not conflate static predicted outcomes
