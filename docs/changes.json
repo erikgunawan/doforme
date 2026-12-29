@@ -4988,6 +4988,112 @@
           "blob": "ba27511a02c9ee08c0d77fa95a5300211aefcb25"
         }
       }
+    },
+    {
+      "id": "cc19a090e6997215e2c61f75793e30b4921f2686fbb4df1173cb0e7b58026c8e",
+      "base_commit": "466917734b35b97d547892280f6845d24e0c4fd6",
+      "date": "2026-12-29",
+      "version": "0.36.4",
+      "summary": "Setup can try each reviewed test command once: a new probe step previews the commands and names any Xcode -only-testing or Gradle --tests filter that matches no test class, and after the owner's yes runs each command once and reports how many tests it ran, read with the same runner counts Fix and Test use (0.36.4)",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "fdbe7a105726baf3bd5a2bc39aa46b2a7ff71a97"
+        },
+        "docs/GUIDED-USAGE.md": {
+          "mode": "100644",
+          "blob": "3c72cebac9b2103a9cb233f9a1fc1f83fb0b47a6"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "10d637a83ad8a4f1c68ba50398b21232fb3c7d89"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "10bde96097d8c3529703048ea62616686ff6a658"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "8771bfd204e1f717d3dedcf372fe6c463c875c47"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "71467a2d22d30461e453dfe7e7ad7ccccafabd17"
+        },
+        "integrations/antigravity/scripts/antigravity_workflow.py": {
+          "mode": "100644",
+          "blob": "47beeba8ca3bf6652ab667715388919b7bf728cf"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "de13ad22595d9194ea3803a27bb3494269ee60c0"
+        },
+        "scripts/test_probe.py": {
+          "mode": "100644",
+          "blob": "cd38fd2844b1bd7aae7d83736b4a3f3a3423987a"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "b16e2e1e898ce08ed91d5c1cb6681ec0f13e4155"
+        },
+        "tests/test_test_probe.py": {
+          "mode": "100644",
+          "blob": "b9ee9ce260bcaa41091482f0a4bd54cb4c8470bd"
+        }
+      }
+    },
+    {
+      "id": "4df1faa0fd998072c3c80f7569311fcabf7ec59d5c7a64a5df81879692230b05",
+      "base_commit": "082504aea5708d04dcf65bd2d3b02a5b5f85cdf6",
+      "date": "2026-12-29",
+      "version": "0.36.6",
+      "summary": "Setup can try each reviewed test command once: a new probe step previews the commands and names any Xcode -only-testing or Gradle --tests filter that matches no test class, and after the owner's yes runs each command once and reports how many tests it ran, read with the same runner counts Fix and Test use (0.36.6)",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "6fc66f452c832b653e01f31c07b3eece8266b524"
+        },
+        "docs/GUIDED-USAGE.md": {
+          "mode": "100644",
+          "blob": "3c72cebac9b2103a9cb233f9a1fc1f83fb0b47a6"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "b13aead952ff862268321218914ca5b315aba9dc"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "04d14b0408a8c1651ce9a9d3cd72a2d460ce9109"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "c7b2cee507c2ff5a9eb5d8ce36df2b945c3c4d34"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "418158518f6a3636410bbc617dcbeac989616cd9"
+        },
+        "integrations/antigravity/scripts/antigravity_workflow.py": {
+          "mode": "100644",
+          "blob": "47beeba8ca3bf6652ab667715388919b7bf728cf"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "2ca953d79848c370448d4f8d422bcb347f4c735f"
+        },
+        "scripts/test_probe.py": {
+          "mode": "100644",
+          "blob": "cd38fd2844b1bd7aae7d83736b4a3f3a3423987a"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "676242cf9dcab7da382132ee9e73bde316ef21c7"
+        },
+        "tests/test_test_probe.py": {
+          "mode": "100644",
+          "blob": "b9ee9ce260bcaa41091482f0a4bd54cb4c8470bd"
+        }
+      }
     }
   ]
 }

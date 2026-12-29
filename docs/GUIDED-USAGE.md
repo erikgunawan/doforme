@@ -28,7 +28,13 @@ Example conversation:
 
 Once your decisions are recorded, doforme previews changes to the two configuration
 files and asks whether it may save them. Existing files are reviewed, not silently
-replaced. Unapproved AC remain marked as unconfirmed. Setup runs no tests or source.
+replaced. Unapproved AC remain marked as unconfirmed. Saving setup runs no tests or source.
+
+Before saving, doforme offers to try each reviewed test command once. The preview
+runs nothing and already names a filter that matches no test class. Only if you
+say yes, after any warm-up command it lists, does it run each command once and
+tell you how many tests ran, in the runner's own words, so a command that runs no test is fixed before the
+first run rather than found in a stage. Failing tests are fine at this point.
 
 Review and commit configuration before a run. If the worktree is dirty, doforme
 explains which files block it; it does not commit, reset, or stash.

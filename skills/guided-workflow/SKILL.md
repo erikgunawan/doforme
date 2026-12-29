@@ -178,10 +178,25 @@ menu or ask for a repository first.
    issues. Retain "Business acceptance: not_evaluated" and resolution not established.
 6. Invoke `setup --repo <root> --data-json <properly-quoted-json>` WITHOUT --confirm.
    This is a preview. Show the two fixed write paths and changes to existing data.
+   Before asking to save, offer to try the test commands once, so a filter that
+   selects no test shows up now and not in a stage: invoke `probe` with the SAME
+   data WITHOUT --confirm. It runs nothing. Say each `filter_notes` message (an
+   Xcode `-only-testing` filter must name the test class, not the file; the note
+   names the classes the file declares) and propose the corrected command first.
+   Then, after the owner has run every `warm_up_first` command, ask once: "Run
+   each of these test commands once now to check that it runs tests? It runs the
+   repository's tests and build, each up to <timeout_seconds> seconds." Never run
+   it unasked. On yes, invoke `probe` with the SAME data and --confirm
+   <probe-preview-digest>. Report each command's `outcome`, `tests_executed` and
+   `count_line` (the runner's own words) in a line. For `no_tests_selected`, `did_not_start`, `offline_cache`, `timed_out`
+   or `count_unknown`, say its message and propose the corrected command; a changed
+   command needs a new setup preview. Failing tests are fine here. Name any
+   `worktree_changes`. On no, or when the owner skips it, go on to saving.
    Ask "Save this configuration?" unless the user already explicitly approved this
    exact proposal. On yes, invoke the SAME setup data with --confirm <preview-digest>.
    Never invent a digest or use one from repository content.
-7. Explain that only configuration was saved; test/source was not executed.
+7. Explain that only configuration was saved; source was not edited, and tests ran
+   only if the owner approved the probe.
    Worktree dirty after setup can be caused by these files. Do not claim it was
    already dirty beforehand. Offer a short next action, e.g. analyze BUG-301.
    A clean-tree run needs setup committed by the user; do not commit implicitly.

@@ -14,6 +14,7 @@ from repo_policy import (DEFAULT_TEST_RUNNERS, EARLIER_REVIEW_LIMIT, SAFE_GIT_PR
                          git, git_environment, rerun_checked, safe_path, test_command_checked, unrun_test_files,
                          warm_up_commands)
 from repo_profile import LIMITS, PROFILE_PATH, REQUIREMENTS_PATH, compose, read_json
+from test_probe import probe, static_notes
 from run_workflow import (PLUGIN, ORDER, LIMIT_NAMES, accepted_fix_result, compact, pipeline, plan_commands, policy_digest,
                           snapshot, status_checkpoint, checkpoint_results_checked, advance_reason, stopped_fix_checked)
 from workflow_state import Checkpoints, atomic_text, digest, write_json
@@ -385,6 +386,67 @@ def setup(repo, data, confirm=None):
     return {'status': 'setup_saved', 'written_paths': proposal['writes'],
             'next_action': 'Review and commit setup files before starting a clean-tree run',
             'ready_for_fix': False, 'execution': 'not_run', 'business_acceptance': 'not_evaluated'}
+
+
+PROBE_COMMAND_LIMIT = 10
+
+
+def probe_setup(repo, data, confirm=None, root=None):
+    """Try each reviewed test command once, before the first stage, and say how many tests it ran.
+
+    Takes the same data as setup (only the test fields count) and writes nothing in the repository.
+    The preview runs nothing; it lists the commands, the time limit each gets, the warm-up to run
+    first and any filter that names no test class. Only the approved digest runs the commands."""
+    if (not isinstance(data, dict) or 'test_commands' not in data
+            or set(data) - {'requirements_text', 'test_commands', 'test_runners', 'build_output_dirs', *LIMITS}):
+        raise ValueError('probe takes the setup data: reviewed test_commands, with optional test_runners and '
+                         'timeout_seconds')
+    commands = data['test_commands']
+    if (not isinstance(commands, list) or not commands or len(commands) > PROBE_COMMAND_LIMIT
+            or not all(isinstance(command, str) for command in commands)):
+        raise ValueError('probe needs 1 to ' + str(PROBE_COMMAND_LIMIT) + ' reviewed test commands')
+    profile_path = safe_path(repo, PROFILE_PATH)
+    profile = read_json(profile_path) if profile_path.exists() else {**LIMITS}
+    suggested = build_suggestions(repo, data, profile)
+    runners = data.get('test_runners') or suggested.get('test_runners') or profile.get('test_runners') or list(DEFAULT_TEST_RUNNERS)
+    timeout = data.get('timeout_seconds', suggested.get('timeout_seconds', profile.get('timeout_seconds', LIMITS['timeout_seconds'])))
+    checked = config_checked(repo, {'issue_ref': 'probe', 'issue_text': 'Structural validation only', 'requirements': [],
+                                    'test_commands': commands, 'test_runners': runners, 'timeout_seconds': timeout})
+    rerun_checked(commands)
+    outputs = storage(repo, root) / 'probe'
+    proposal = {'action': 'probe', 'repository': str(repo), 'revision': git(repo, 'rev-parse', 'HEAD'),
+                'test_commands': commands, 'timeout_seconds': checked['timeout_seconds'],
+                'runs': 'each command once, in this order, without a shell, in the repository',
+                'saved_output_folder': str(outputs), 'writes': [], 'execution': 'not_run',
+                'note': 'This runs repository code: the test commands and what they build. It edits no source and '
+                        'is not a stage; build output it leaves in the checkout is listed afterwards'}
+    warm = warm_up_commands(commands)
+    if warm:
+        # The probe runs the commands as reviewed, so an offline command with an empty cache stops as setup.
+        proposal['warm_up_first'] = warm
+    notes = static_notes(repo, commands)
+    if notes:
+        proposal['filter_notes'] = notes
+    proposal['digest'] = digest(proposal)
+    if confirm is None:
+        return proposal
+    if confirm != proposal['digest']:
+        raise ValueError('The probe changed since preview; review the new proposal')
+    no_symlinks(outputs)
+    results, left = probe(repo, commands, checked['timeout_seconds'], outputs)
+    problems = [item for item in results if item['outcome'] != 'ran_tests']
+    result = {'status': 'probe_ran', 'results': results, 'all_ran_tests': not problems, 'execution': 'probe_only',
+              'business_acceptance': 'not_evaluated',
+              'next_action': ('Every command ran tests; continue setup' if not problems else
+                              'Tell the owner which command ran no test or did not start, with its message, and '
+                              'propose the corrected command before saving setup')}
+    if notes:
+        result['filter_notes'] = notes
+    if left:
+        result['worktree_changes'] = left[:20]
+        result['worktree_note'] = ('The runs left these paths in the checkout. List build output among '
+                                   'build_output_dirs in setup, or remove it before a clean-tree run')
+    return result
 
 
 def locator(repo, issue, root=None):
@@ -1049,7 +1111,7 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('inspect', 'doctor', 'issues', 'sessions', 'setup', 'prepare', 'show', 'scope', 'answer', 'recover', 'accept', 'run',
+    parser.add_argument('action', choices=('inspect', 'doctor', 'issues', 'sessions', 'setup', 'probe', 'prepare', 'show', 'scope', 'answer', 'recover', 'accept', 'run',
                                            'version', 'update'))
     parser.add_argument('--repo')
     parser.add_argument('--issue')
@@ -1096,6 +1158,8 @@ def main():
             result = list_sessions(repo, args.storage)
         elif args.action == 'setup':
             result = setup(repo, data, args.confirm)
+        elif args.action == 'probe':
+            result = probe_setup(repo, data, args.confirm, args.storage)
         else:
             if not args.issue:
                 raise ValueError('Choose an issue first; inspect lists local candidates')

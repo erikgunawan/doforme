@@ -9,6 +9,22 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-29 — v0.36.6
+
+Setup can try each reviewed test command once: a new probe step previews the commands and names any Xcode -only-testing or Gradle --tests filter that matches no test class, and after the owner's yes runs each command once and reports how many tests it ran, read with the same runner counts Fix and Test use (0.36.6)
+
+Change ID: `4df1faa0fd99`.
+
+Files: `.claude-plugin/plugin.json`, `docs/GUIDED-USAGE.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `integrations/antigravity/scripts/antigravity_workflow.py`, `scripts/guided_workflow.py`, `scripts/test_probe.py`, `skills/guided-workflow/SKILL.md`, `tests/test_test_probe.py`.
+
+## 2026-12-29 — v0.36.4
+
+Setup can try each reviewed test command once: a new probe step previews the commands and names any Xcode -only-testing or Gradle --tests filter that matches no test class, and after the owner's yes runs each command once and reports how many tests it ran, read with the same runner counts Fix and Test use (0.36.4)
+
+Change ID: `cc19a090e699`.
+
+Files: `.claude-plugin/plugin.json`, `docs/GUIDED-USAGE.md`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `integrations/antigravity/scripts/antigravity_workflow.py`, `scripts/guided_workflow.py`, `scripts/test_probe.py`, `skills/guided-workflow/SKILL.md`, `tests/test_test_probe.py`.
+
 ## 2026-12-29 — v0.36.5
 
 A passing run that executed no tests is not green (0.36.5): the host reads each runner's own count of tests that ran (XCTest, Swift Testing, unittest, pytest, Go, Cargo, Jest, Vitest, node --test, Mocha, Maven, Gradle NO-SOURCE) and fails Fix, Test, accept and a test-only Fix when the last run of a command ran none, naming the command and the line it printed; such a run never counts as the red run either. tests_executed(output) gives other checks the largest count a run printed.
