@@ -364,7 +364,18 @@ Gradle skips a test task whose inputs did not change and prints `UP-TO-DATE` or
 `FROM-CACHE`. Test runs the same command after Fix, so without `--rerun` right
 after the test task (`./gradlew :lib:desktopTest --rerun`) Gradle replays the
 fixer's result. A passing run that only replays a test task does not count, and
-Test stops with a message that names the task. Setup, prepare and scope refuse a
+Test stops with a message that names the task. A run that
+executed no tests does not count either, as green or as red, even when it exits
+0: xcodebuild and `swift test` (`Executed 0 tests`, Swift Testing's `Test run
+with 0 tests`), unittest (`Ran 0 tests`), pytest (`no tests ran`, all
+deselected), `go test` (`[no tests to run]`, `[no test files]`), `cargo test`
+(`0 passed; 0 failed` in every binary), Jest and Vitest (`No tests found`, all
+skipped), `node --test` and Mocha (pass and fail both 0), Maven (`Tests run`
+all skipped, `No tests to run.`) and a Gradle test task that is `NO-SOURCE` or
+`SKIPPED`. The host counts a run as empty only when the output shows at least
+one such count and every count is 0. Fix, Test and `accept` then stop with a
+message that names the command and the line it printed: check its test filter
+(`-only-testing`, `--filter`, `--tests`, `-run`, `-k`, `-t`). Setup, prepare and scope refuse a
 Gradle test command without `--rerun` or `--rerun-tasks`, before any model runs.
 Scope also refuses a Kotlin or Java test file in the edit paths that no test
 command runs, because its module or every `--tests` filter leaves it out, and

@@ -2270,3 +2270,55 @@ host check reads the tests a worker writes.
 Validation: the offline suite (599 tests, 9 new in
 `tests/test_review_test_intent.py`), `check_plugin.py` and `update_docs.py --check`
 passed locally. No model run was made for this change.
+
+## Phase 75 — A run that executed no tests is not green (2026-12-28)
+
+In a real Xcode run an approved command's `-only-testing` named a test class
+that did not exist. xcodebuild printed `Executed 0 tests` and `** TEST
+SUCCEEDED **` and exited 0, so the host would have taken it as a green run
+although no test ran; the owner only noticed by running the command by hand.
+Most runners behave the same way when a filter matches nothing or no test file
+is found, and several exit 0 (`go test -run`, `cargo test NAME`, `swift test
+--filter`, Jest and Vitest with `--passWithNoTests`, unittest before 3.12).
+
+Changes:
+
+- `no_tests_executed` reads each runner's own count of tests that ran: XCTest's
+  `Executed N tests` (xcodebuild, `swift test`), Swift Testing's `Test run with
+  N tests` and `No matching test cases were run`, unittest's `Ran N tests`,
+  pytest's summary (passed, failed, xfailed, xpassed and errors count as run;
+  `no tests ran` and all deselected are 0), Go's package lines (`[no test
+  files]` and `[no tests to run]` are 0, any other `ok` or `FAIL` line counts as
+  run), Cargo's `test result:` lines, Jest's `Tests:` and Vitest's `Tests`
+  summaries (skipped and todo did not run), `No tests found` and `No test files
+  found`, `node --test` and Mocha's pass and fail counts, Maven's `Tests run`
+  minus skipped, `No tests to run.` and `Tests are skipped.`, and a Gradle test
+  task marked `NO-SOURCE` or `SKIPPED`.
+- A run is empty only when its output shows at least one such count and every
+  count is 0, so output from a runner these patterns do not know is judged as
+  before. The count is read from the saved full output where there is one.
+- A final run that is empty fails Fix and Test, and fails the
+  run-after-the-last-edit check that `accept` and every Fix use, with a message
+  that names the command, what it printed and the filters to check. This holds
+  whatever the exit code, so pytest's exit 5 or Jest's `No tests found` now
+  names the cause instead of the generic "no final successful result". An empty
+  run never counts as the red run before a source edit. This matters most for a
+  test-only Fix (Phase 73), where the run after the last edit is the only
+  evidence.
+- The Fix and Test skills tell the worker that such a run is neither red nor
+  green.
+- `tests_executed(output)` gives the largest count the output prints, or None
+  when it prints none, for other checks that need a count of tests that ran.
+
+Not covered: a Gradle test task that ran with a `--tests` filter matching
+nothing and `failOnNoMatchingTests = false` prints no count, so it still looks
+green (the JUnit XML would show it, but the host does not read reports for a
+passing run). Runners not listed, and reporters that change these summaries
+(Jest or Vitest with a custom reporter, `go test -json`, coloured output that
+splits a line), are judged as before. No model run was made with this change;
+the patterns come from each runner's documented output, and only xcodebuild's
+was seen in a doforme run.
+
+Validation: the offline suite (612 tests, 13 new in `tests/test_zero_test_runs.py`
+covering 21 empty and 15 non-empty outputs), `check_plugin.py` and
+`update_docs.py --check` passed locally. No model run was made for this change.

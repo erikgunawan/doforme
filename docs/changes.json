@@ -4947,6 +4947,47 @@
           "blob": "6a28cedf276b96840d718f7af0e760749f6369f7"
         }
       }
+    },
+    {
+      "id": "6e09da9eb988ce0f4cd85fa747cb415281f4bd7346d2eac2e667d48e663d678c",
+      "base_commit": "4c79a02c106b9fd028396050aea8febcce6dd9cb",
+      "date": "2026-12-29",
+      "version": "0.36.5",
+      "summary": "A passing run that executed no tests is not green (0.36.5): the host reads each runner's own count of tests that ran (XCTest, Swift Testing, unittest, pytest, Go, Cargo, Jest, Vitest, node --test, Mocha, Maven, Gradle NO-SOURCE) and fails Fix, Test, accept and a test-only Fix when the last run of a command ran none, naming the command and the line it printed; such a run never counts as the red run either. tests_executed(output) gives other checks the largest count a run printed.",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "14ff4a3efb06d3ea4278ff801f3cd541c543e57f"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "0605328bec960312fee33e244d2fae62264c34f1"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "a6b77d40d55182b0bab2e432c9e5bc3e1348449a"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "55aa268b5cf66bbba1fb3526d6025ed6cfa7e254"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "0bb6c8568bfc1656f7cdfbe64dcac694f0cd3a0b"
+        },
+        "skills/bug-fixing/SKILL.md": {
+          "mode": "100644",
+          "blob": "8c1797f2e7f0aef4e136cd35d1a53f3263e3c488"
+        },
+        "skills/bug-testing/SKILL.md": {
+          "mode": "100644",
+          "blob": "c13e8d2da58fcb2c92244709dd680c1d10d7796b"
+        },
+        "tests/test_zero_test_runs.py": {
+          "mode": "100644",
+          "blob": "ba27511a02c9ee08c0d77fa95a5300211aefcb25"
+        }
+      }
     }
   ]
 }

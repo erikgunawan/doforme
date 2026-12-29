@@ -8,6 +8,16 @@ there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3
 and the per-stage time and turn limits are enforced, the dollar cap is not.
 Phase 60 records the status.
 
+## A run that executed no tests is not green — v0.36.5
+
+A test command whose filter names nothing, or whose runner finds no test files,
+can exit 0 without running a test: xcodebuild even prints TEST SUCCEEDED. The
+host now reads each runner's own count of tests that ran (XCTest, Swift Testing,
+unittest, pytest, Go, Cargo, Jest, Vitest, `node --test`, Mocha, Maven, Gradle)
+and does not take a run where every count is 0 as the green run in Fix, Test or
+`accept`, nor as a red run. The stage stops and names the command and the line
+that says no test ran. Phase 75 records the change.
+
 ## Review suggests tests for intended behaviour — v0.36.4
 
 Review no longer suggests a test that asserts today's output for an input it
