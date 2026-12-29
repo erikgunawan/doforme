@@ -40,6 +40,10 @@
 | exact authorized command | failure reason or not_run | pass/fail/not_run | covered ACs or gaps |
 
 Static predictions are not observed results. Controls can pass before the fix.
+With a direct `test_only: true` authorization (owner-approved change of test
+files only), the before column may show a pass: record regression_red_run as
+`not_required (owner decision: test-only change)` and state that there is no
+fail-before proof.
 
 ## Diff boundaries and remaining work
 
@@ -50,6 +54,7 @@ Static predictions are not observed results. Controls can pass before the fix.
 - input_integrity: verified_full_content | changed | unknown
 - revision_unchanged: yes | no | unknown
 - technical_validation: passed_scoped | failed | not_run
+- no_red_run_by_owner_decision: yes (only with a direct `test_only: true` authorization; omit otherwise)
 - business_acceptance: not_evaluated
 - resolution_status: not_established
 - review_status: pending

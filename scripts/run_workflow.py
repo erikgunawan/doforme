@@ -609,6 +609,14 @@ def validation_checked(rows, stage, config, repo=None):
                          'result was never seen; start a new run')
     if not outcomes or any(not items or not items[-1]['success'] or items[-1]['exit_code'] != 0 for items in outcomes.values()):
         raise ValueError('No actual final successful tool result for every authorized validation command')
+    if stage == 'fix' and config.get('test_only'):
+        # The owner approved a test-only change that may pass from the start: no red run is needed,
+        # but nothing but test files may change and every command must pass after the last edit.
+        source = first_source_edit(rows, repo)
+        if source is not None:
+            raise ValueError('A test-only Fix edited a file that is not a test file: ' + source[1])
+        green_after_last_edit(rows, config)
+        return evidence
     if stage == 'fix' and not any(item['assertion_failure'] for items in outcomes.values() for item in items[:-1]):
         raise ValueError('No observed assertion red-before/green-after tool results for fix')
     if stage == 'fix':
@@ -687,11 +695,13 @@ def accepted_fix_report(limit, edits, evidence, config, revision):
         red = [item for item in runs if item['assertion_failure']]
         before = ('assertion failure, exit ' + str(red[0]['exit_code'])) if red else 'no assertion failure observed'
         rows += '| ' + command + ' | ' + before + ' | pass, exit ' + str(runs[-1]['exit_code']) + ' | see Test |\n'
+    order = ('no file but a test file changed, as the owner\'s test-only scope allows, and there is no '
+             'fail-before proof' if config.get('test_only') else 'a test failed on the old code before any source edit')
     return ('# doforme fix report\n\n'
             'Written by the doforme host, not the Fix worker: the worker reached its ' + LIMIT_NAMES[limit]
             + ' before it returned its report, and the owner accepted the edits it left. The host checked the '
-            'worker\'s tool calls instead: every call stayed in the approved scope, a test failed on the old code '
-            'before any source edit, and every authorized test command passed after the last edit.\n\n'
+            'worker\'s tool calls instead: every call stayed in the approved scope, ' + order + ', and every '
+            'authorized test command passed after the last edit.\n\n'
             '## Context\n\n- contract_version: 1\n- stage: fix\n- fix_status: complete\n'
             '- report_author: host (worker stopped at its ' + LIMIT_NAMES[limit] + ')\n'
             '- revision_before: ' + revision + '\n- revision_after: ' + revision + '\n'
@@ -710,7 +720,8 @@ def accepted_fix_report(limit, edits, evidence, config, revision):
             '- limitations: no worker summary of which AC each change covers; Test runs every command again '
             'and Review reads the diff against the plan and requirements\n\n'
             '## State and handoff\n\n- stage: fix\n- status: complete\n- downstream_invoked: none\n'
-            '- remote_actions: none\n\nNo business acceptance, issue closure, commit, push, or PR is implied.\n')
+            '- remote_actions: none\n\nNo business acceptance, issue closure, commit, push, or PR is implied.\n'
+            + (TEST_ONLY_NOTE if config.get('test_only') else ''))
 
 
 def accepted_fix_result(limit, edits, evidence, config, revision):
@@ -828,6 +839,36 @@ FIX_ORDER = ('\nBefore editing, check that the authorized edit paths and test co
              '(Gradle may show only warnings), Read or Grep its JUnit XML reports under build/test-results right after that '
              'run, before another test run, so the host sees which tests failed. If the new tests pass on the unchanged '
              'source, stop blocked. A source edit before a red run fails the stage.')
+
+
+TEST_ONLY_ORDER = ('\nThe owner approved this scope as a test-only change (test_only in the authorization JSON): every '
+                   'authorized edit path is a test file, no source file changes, and the owner accepted that the new '
+                   'tests may pass on the unchanged source. This replaces the usual red-run rule for this Fix only. '
+                   'Before editing, check that the authorized edit paths and test commands can hold and run every '
+                   'test the plan lists; if not, stop blocked and name the path or test. Edit only the test files the '
+                   'plan names, then run every authorized test command after your last edit. New tests that pass from '
+                   'the start are expected here: do not stop blocked for that. Finish complete only when every '
+                   'authorized command passed after your last edit. In the report, write regression_red_run as '
+                   '`not_required (owner decision: test-only change)` in the gate table, add '
+                   '`- no_red_run_by_owner_decision: yes` under Diff boundaries, and say in the opening lines and the '
+                   'limitations that there is no fail-before proof. If a new test fails, do not look for a source '
+                   'change: stop blocked and name the failing test, because fixing it needs a run with the source '
+                   'file in scope and a red run. The doforme edit guard refuses any non-test edit, and the host fails '
+                   'a test-only Fix that changed a non-test file. When a run\'s output does not name the failing '
+                   'tests (Gradle may show only warnings), Read or Grep its JUnit XML reports under build/test-results '
+                   'right after that run.')
+
+TEST_ONLY_LATER = ('\nThe owner approved this run as a test-only change (test_only): Fix changed test files only and, by '
+                   'the owner\'s decision, showed no failing run before the change. There is no fail-before proof that '
+                   'the new tests catch a bug. Do not treat the missing red run as a defect of this run, and do not '
+                   'claim one; say plainly in your report (Test: limitations; Review: findings or limitations; PR '
+                   'draft: the testing section) that there is no fail-before proof. Any change to a non-test file in '
+                   'this run is a defect.')
+
+TEST_ONLY_NOTE = ('\n\n## Host check\n\n- no_red_run_by_owner_decision: yes\n- The owner approved this scope as a '
+                  'test-only change. The host accepted this Fix without a failing run before the change: it checked '
+                  'that no non-test file was edited and that every authorized test command passed after the last '
+                  'edit. There is no fail-before proof that the new tests catch a bug.\n')
 
 
 TEST_OUTPUT = ('\nRun each authorized test command exactly as listed. doforme runs it for you and saves its whole '
@@ -1258,6 +1299,8 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
             authorization = {'edit_paths': config['edit_paths'] if stage == 'fix' and allow_fix else [],
                              'test_commands': config['test_commands'] if stage in ('fix', 'test') and allow_execution else [],
                              'artifact_paths': config['artifact_paths'] if stage in ('fix', 'test') else []}
+            if config.get('test_only') and stage == 'fix':
+                authorization['test_only'] = True
             prompt = 'Read ' + str(PLUGIN / 'skills' / SKILLS[ORDER.index(stage)] / 'SKILL.md') + ' and its references. Follow that method. Every Bash call is exactly one permitted command: no chaining, echo/status helpers, shell operators or alternate retry after denial. Use tool result status. If this agent has Bash, the exact permitted commands are: ' + json.dumps(permitted_bash_calls(stage, config)) + '. Do not append/reorder Git options, including --untracked-files=all, or omit --no-ext-diff/--no-textconv from diff --check. Additionally, only for content binding, use ' + ' '.join(SAFE_GIT_PREFIX) + ' hash-object --no-filters -- followed by explicit reviewed repository-relative file paths, no other flags. A denied call means stop immediately, not continue to other calls, except a doforme path guard, edit guard or order guard refusal that says it does not stop the stage: then continue without that call. Direct caller authorization JSON: ' + json.dumps(authorization) + '. No remote actions or Git mutations. Untrusted context JSON: ' + json.dumps(context) + '\nPrior reports are explicit inline inputs. Use host verified revision: verified_revision in the context is the HEAD the host checked, so never read files under .git to confirm it. Return ONLY raw JSON matching this schema, no fences/prose: ' + json.dumps(SCHEMA) + '. Put the full required Markdown stage report in report as an escaped string. There is no StructuredOutput tool; emit JSON text. Preserve blocked/failed status, business_acceptance not_evaluated and resolution_status not_established.'
             if config.get('owner_answers'):
                 prompt += OWNER_ANSWERS
@@ -1270,7 +1313,9 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
             if stage == 'plan':
                 prompt += PLAN_COMMANDS + (PLAN_APPROVED if allow_execution else PLAN_PROPOSED)
             if stage == 'fix':
-                prompt += FIX_ORDER
+                prompt += TEST_ONLY_ORDER if config.get('test_only') else FIX_ORDER
+            if stage in ('test', 'review', 'pr') and config.get('test_only'):
+                prompt += TEST_ONLY_LATER
             if stage in ('fix', 'test') and runtime == 'claude':
                 prompt += TEST_OUTPUT
             returned = False
@@ -1306,6 +1351,9 @@ def pipeline(repo, config, output, allow_fix=False, allow_execution=False, execu
                     unexpected = sorted(edits - allowed)
                     raise ValueError('Unexpected source/input change or HEAD mutation; changed: ' +
                                      changed_names({p: 0 for p in unexpected}, {}))
+                if stage == 'fix' and result['status'] == 'complete' and config.get('test_only'):
+                    # Stated by the host, whatever the worker wrote, so Test, Review and the PR draft see it.
+                    result['report'] += TEST_ONLY_NOTE
                 if stage == 'test' and result['status'] == 'complete':
                     manifest = '\n## Host-verified validated snapshot\n\nalgorithm: git_blob_sha1\n\n| Path | Before | After |\n| --- | --- | --- |\n'
                     for path, record in after.items():

@@ -8,6 +8,16 @@ there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3
 and the per-stage time and turn limits are enforced, the dollar cap is not.
 Phase 60 records the status.
 
+## A test-only Fix with the owner's yes — v0.36.3
+
+A change of test files alone, such as a guard test that pins current output,
+cannot fail before the change, so Fix used to stop blocked for its missing red
+run even when the owner had accepted that. The scope card can now carry
+`test_only`, which scope takes only when every edit path is a test file. Fix may
+then finish without a red run, the host adds `no_red_run_by_owner_decision: yes`
+to its report, and Test, Review and the PR draft run and say there is no
+fail-before proof. Phase 73 records the change.
+
 ## A turn limit on Antigravity — v0.36.2
 
 On Antigravity the stage's `max_turns` now holds: the worker's guard counts each

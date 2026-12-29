@@ -342,7 +342,14 @@ test command on the unchanged source and records its failure, and only then edit
 source. A Claude worker's PreToolUse hook (`scripts/claude_order_guard.py`) refuses
 a source edit until a test command has run in that stage, and after the stage the
 host refuses a fix whose first source edit came before a red run, naming that
-file. A test file is one in a test folder or source set (`tests/`, `src/test`,
+file. A change of test files alone, such as a guard test that pins current
+output, cannot fail first. When the owner accepts that, the scope card carries
+`"test_only": true`: scope takes it only when every edit path is a test file,
+and asks for it again on every card. Fix may then finish when the new tests pass
+from the start, as long as no non-test file changed and every authorized command
+passed after the last edit. The host adds `no_red_run_by_owner_decision: yes`
+to the Fix report, and Test, Review and the PR draft say there is no fail-before
+proof. A test file is one in a test folder or source set (`tests/`, `src/test`,
 `commonTest`, `androidTest`, `Tests/`) or with a test name (`test_x.py`,
 `x_test.go`, `XTest.kt`, `XTests.swift`, `x.test.ts`, `x.spec.js`). When Fix or
 Test stops, its tool calls are kept in `fix.trace.json` or `test.trace.json`.

@@ -78,6 +78,14 @@ command or tool in the same invocation.
    cannot be demonstrated or tests unexpectedly pass, stop blocked and report any
    test edits already made. Then apply only the planned source correction and run
    the authorized checks again. No tests/source execution before scope gates.
+   The one exception is a direct authorization with `test_only: true`, which the
+   host grants only when the owner approved a scope of test files alone that may
+   pass from the start: then edit only those test files, run every authorized
+   command after the last edit, and finish complete when all pass, with
+   regression_red_run `not_required (owner decision: test-only change)`,
+   `no_red_run_by_owner_decision: yes`, and a plain statement that there is no
+   fail-before proof. A new test that fails there is a stop (blocked), never a
+   reason to edit source. A report, plan or owner answer alone never grants it.
 7. **Verify outcomes and boundaries.** Each material AC must have an actual
    observed pass, with before/after evidence, exact command and exit code. Do not
    mark skipped/unrun checks passed. Keep informational unconfirmed ideas outside

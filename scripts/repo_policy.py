@@ -796,7 +796,7 @@ EARLIER_REVIEW_LIMIT = 20_000
 def config_checked(repo, config, *, allow_existing_artifacts=False):
     expected = {'issue_ref', 'issue_text', 'requirements', 'edit_paths', 'test_commands', 'test_runners',
                 'artifact_paths', 'timeout_seconds', 'max_turns', 'max_budget_usd', 'owner_answers',
-                'earlier_review'}
+                'earlier_review', 'test_only'}
     if set(config) - expected or not isinstance(config.get('issue_text'), str) or not config['issue_text'].strip():
         raise ValueError('Config requires issue_text and only documented keys')
     if not isinstance(config.get('issue_ref'), str) or not config['issue_ref'].strip():
@@ -824,6 +824,20 @@ def config_checked(repo, config, *, allow_existing_artifacts=False):
         raise ValueError('Requirement sources must remain read-only')
     if set(config['edit_paths']) & set(config['artifact_paths']):
         raise ValueError('Edit scope and temporary artifacts must be distinct')
+    if 'test_only' in config:
+        # The owner's scope approval of a change to test files only, which may pass from the start:
+        # Fix then needs no red run, so no edit path may be anything but a test file.
+        if not isinstance(config['test_only'], bool):
+            raise ValueError('test_only must be true or false')
+        if not config['test_only']:
+            config.pop('test_only')
+        else:
+            if not config['edit_paths']:
+                raise ValueError('test_only needs the exact test files Fix may edit')
+            source = [name for name in config['edit_paths'] if not test_path(name)]
+            if source:
+                raise ValueError('test_only allows test files only; ' + ', '.join(source[:3])
+                                 + ' is not a test file, so this change needs a red run before Fix edits it')
     answers = config.get('owner_answers', [])
     if (not isinstance(answers, list) or len(answers) > 20 or any(not isinstance(x, str) or not x.strip() or len(x) > 4000 for x in answers)):
         raise ValueError('Owner answers must be up to 20 non-empty texts of at most 4000 characters')
