@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-29 — v0.36.4
+
+Review suggests tests for intended behaviour (0.36.4): Review proposes no assertion for output it calls wrong and lists out-of-scope wrong behaviour under known_wrong_out_of_scope as a follow-up; Plan, Fix and later rounds add no test that pins it, a new test that does is a P2 finding, and the PR draft names it as a known limitation.
+
+Change ID: `b6799d2e8b47`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/check_plugin.py`, `scripts/run_workflow.py`, `skills/bug-fixing/SKILL.md`, `skills/bug-planning/SKILL.md`, `skills/bug-review/SKILL.md`, `skills/bug-review/references/review-template.md`, `skills/guided-workflow/SKILL.md`, `skills/pr-preparation/SKILL.md`, `tests/test_review_test_intent.py`.
+
 ## 2026-12-28 — v0.36.3
 
 A test-only Fix can finish without a red run (0.36.3): when the owner's scope card says test_only and every edit path is a test file, Fix may pass from the start, the host notes no_red_run_by_owner_decision in the Fix report, and Test, Review and the PR draft run and say there is no fail-before proof.

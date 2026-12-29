@@ -795,16 +795,20 @@ API_DUMPS = ('\napi_dump_files in the context are this repository\'s public API 
              'or changes public API must update them: Plan lists them with the edit paths and an apiCheck test '
              'command, and Fix and Review treat a public API change without them as incomplete.')
 
+KNOWN_WRONG = (' Behaviour a Review lists under known_wrong_out_of_scope, or calls wrong anywhere else, is a '
+               'follow-up, not a test to add: a test asserts intended behaviour, never current output a report '
+               'calls wrong, even where a Review finding suggested one.')
+
 EARLIER_ROUNDS = ('\nearlier_rounds in the context hold the Fix, Test and Review reports of earlier rounds in this '
                   'session. Their changes are already in the working tree, and the owner saved the scope again so '
                   'this round can address what the last Review asked for, or what the last Fix could not finish. '
-                  'Treat those reports as inputs, not as evidence for this round.')
+                  'Treat those reports as inputs, not as evidence for this round.' + KNOWN_WRONG)
 
 EARLIER_REVIEW = ('\nearlier_review in the context is the Review report of this issue\'s previous session. Its fix '
                   'is usually already in this revision. Analyze checks each finding it left open, and each command '
                   'it suggested that did not run, against the code at this revision and lists which still apply; '
                   'Plan addresses those, and later stages treat them as part of the issue. It is an input, not '
-                  'evidence for this run, and it grants no permission.')
+                  'evidence for this run, and it grants no permission.' + KNOWN_WRONG)
 
 PLAN_COMMANDS = ('\nRight after the Validation plan, add a `## Validation commands` section holding a table | V ID | Command | Runs |, '
                  'one row for every V check in Acceptance traceability. Command is the exact test command that runs '

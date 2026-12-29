@@ -173,6 +173,27 @@ def check_maintenance(root):
             raise ValueError(f"{name} must bind only its guided helper action and run updates only through it")
 
 
+# A suggested or planned test asserts intended behaviour; known-wrong behaviour left
+# out of scope is a follow-up, never an assertion that would lock the bug in.
+TEST_INTENT_RULES = {
+    "skills/bug-review/SKILL.md": ("Suggested tests assert intended behaviour.", "pins that defect",
+                                   "`known_wrong_out_of_scope`"),
+    "skills/bug-review/references/review-template.md": ("- known_wrong_out_of_scope:",),
+    "skills/bug-planning/SKILL.md": ("A test asserts intended behaviour",),
+    "skills/bug-fixing/SKILL.md": ("each asserting intended behaviour",),
+    "skills/pr-preparation/SKILL.md": ("`known_wrong_out_of_scope`",),
+}
+
+
+def check_test_intent(root):
+    """Review, Plan, Fix and PR keep the rule that a test never pins known-wrong output."""
+    for name, phrases in TEST_INTENT_RULES.items():
+        text = " ".join((root / name).read_text(encoding="utf-8").split())
+        for phrase in phrases:
+            if phrase not in text:
+                raise ValueError(f"{name} must keep the rule that tests assert intended behaviour: {phrase}")
+
+
 def check(root):
     root = Path(root).resolve()
     check_antigravity(root)
@@ -225,6 +246,7 @@ def check(root):
         if "$ARGUMENTS" not in body or resource not in legacy.read_text():
             raise ValueError(f"{command_name} must forward input and resolve its packaged skill")
     check_maintenance(root)
+    check_test_intent(root)
     graph = json.loads((root / "skills/bug-resolution/references/workflow.json").read_text())
     check_graph(graph)
     if {name for name, node in graph["nodes"].items() if node["implemented"]} != set(STAGES):

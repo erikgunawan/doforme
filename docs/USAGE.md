@@ -401,7 +401,10 @@ also when the stage returned a failed result. A new session for the same issue
 takes the previous session's finished Review report as input, so `--new` alone
 picks up the findings it left open; prepare takes `carry_review: false` to start
 from the issue alone. A Review made on a commit the checkout does not contain is
-left out with a note. After scope, `/doforme:endtoend` continues through PR on its
+left out with a note. A test that Review asks for asserts the intended behaviour,
+never today's output. Behaviour that Review calls wrong but leaves out of scope
+goes under `known_wrong_out_of_scope` as a follow-up: later rounds and sessions
+add no test that pins it, and the PR draft names it as a known limitation. After scope, `/doforme:endtoend` continues through PR on its
 own instead of pointing to `/doforme:fix`.
 When Fix or Test stops with half-changed files, such as on its cost cap, the guided
 `recover` action puts the changed files back from HEAD as they were when the stage

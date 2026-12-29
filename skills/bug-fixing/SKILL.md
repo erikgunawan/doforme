@@ -70,7 +70,9 @@ command or tool in the same invocation.
    edit, and if the plan needs a change outside the edit paths, finish blocked
    and name that path.
 6. **Regression first, then minimal fix.** Implement only the authorized planned
-   AC tests, run the authorized regression command before fixing, and record actual
+   AC tests, each asserting intended behaviour; never write an assertion that
+   pins output the plan or an input report calls wrong (finish blocked and name
+   it if the plan asks for one), run the authorized regression command before fixing, and record actual
    failing assertion/output/exit code. Establish failure from the bug, not missing
    imports/environment or a broken test. A run that stops because a dependency
    is not in the local cache (an offline build) ran no test: do not retry or
