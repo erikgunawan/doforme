@@ -5094,6 +5094,71 @@
           "blob": "b9ee9ce260bcaa41091482f0a4bd54cb4c8470bd"
         }
       }
+    },
+    {
+      "id": "3d9dce2c94eb24aa9483e8980608f99e46001cda5ad639f8dc864cd18e7ed8d8",
+      "base_commit": "a5bb03a56d7baf1fb1c86854c36664ea2de1c13c",
+      "date": "2026-12-29",
+      "version": "0.36.7",
+      "summary": "Plan a clean PR branch after the PR draft: a patch of only the reviewed change, the PR body file, and the owner's commands to build the branch from the upstream default branch without .doforme or the setup commit, then fork, push and gh pr create --body-file; a branch check compares the built branch with the reviewed change (0.36.7)",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "2a57ccaff48dec538112d4e815d114b2df16bc63"
+        },
+        "README.md": {
+          "mode": "100644",
+          "blob": "f9fcab57bb1ae999614c7f6052bccf9a6716dece"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "7a1594db39db7bd53c33149c850770825d555a5b"
+        },
+        "docs/PUBLISHING.md": {
+          "mode": "100644",
+          "blob": "536e8b1057643d00a7453d726193fa04ea817d25"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "cb5f50aef9e54e58eac2ddbbf0779488642c28d3"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "27ad662034f01de00ca61ce4819f2d3248409b07"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "6e762919bd9b195999570ce5dcac3e899bb59ef5"
+        },
+        "integrations/antigravity/scripts/antigravity_workflow.py": {
+          "mode": "100644",
+          "blob": "10f3e2b3b6d30217fb8c923de76e2921ab2ff239"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "7a4b870e37bede6e5b8061e758a23a5f2ee7f109"
+        },
+        "scripts/pr_branch.py": {
+          "mode": "100644",
+          "blob": "481ab033d535276c3425a70990b988d18ea4c12d"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "a9eaef17562ac43d8b29f606542ca39b746da1fc"
+        },
+        "skills/pr-preparation/SKILL.md": {
+          "mode": "100644",
+          "blob": "bd4a91c0db07bbcdb5ddf5600a77bbab8ca1c561"
+        },
+        "skills/pr-preparation/references/pr-template.md": {
+          "mode": "100644",
+          "blob": "1e4595603cdb79eb0570efca12f8bef15f2e26c1"
+        },
+        "tests/test_pr_branch.py": {
+          "mode": "100644",
+          "blob": "06b69de1775d0ffa0c8be83225fdf653c10e3f49"
+        }
+      }
     }
   ]
 }

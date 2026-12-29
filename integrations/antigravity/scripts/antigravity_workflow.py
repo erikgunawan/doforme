@@ -16,7 +16,7 @@ from antigravity_runtime import runtime_identity
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('action', choices=('init', 'setup', 'probe', 'doctor', 'status', 'issues', 'prepare', 'scope', 'answer',
-                                      'recover', *G.ORDER, 'endtoend',
+                                      'recover', *G.ORDER, 'endtoend', 'branch',
                                       'version', 'update'))
     p.add_argument('--repo')
     p.add_argument('--issue')
@@ -25,6 +25,7 @@ def main():
     p.add_argument('--storage')
     p.add_argument('--new', action='store_true')
     p.add_argument('--retry', action='store_true')
+    p.add_argument('--branch')
     p.add_argument('--source', choices=('auto', 'github', 'local'), default='auto')
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--write', action='store_true')
@@ -33,7 +34,7 @@ def main():
     a = p.parse_args()
     try:
         if a.action in ('version', 'update'):
-            if a.issue or a.data_json or a.confirm or a.storage or a.retry or a.new or a.write or a.inspect:
+            if a.issue or a.data_json or a.confirm or a.storage or a.retry or a.new or a.write or a.inspect or a.branch:
                 raise ValueError('version and update take no issue, proposal or confirmation')
             check = plugin_version.report if a.action == 'version' else plugin_version.update_plan
             print(json.dumps(check(check_remote=not a.offline), indent=2))
@@ -45,6 +46,8 @@ def main():
         repo = G.repository_root(a.repo)
         if a.data_json and len(a.data_json) > 150000:
             raise ValueError('Proposal JSON exceeds size limit')
+        if a.branch and a.action != 'branch':
+            raise ValueError('--branch only applies to branch')
         if (a.write or a.inspect) and (a.action != 'init' or a.data_json or a.confirm):
             raise ValueError('--write/--inspect only apply to explicit draft init, without setup data or confirmation')
         if a.action == 'init':
@@ -78,6 +81,10 @@ def main():
                 result = G.recover(repo, a.issue, data, a.confirm, a.storage)
             else:
                 result = G.prepare(repo, a.issue, data, a.confirm, a.storage, a.new)
+        elif a.action == 'branch':
+            if not a.issue or a.data_json or a.confirm:
+                raise ValueError('branch takes an explicit issue and, to check it, --branch')
+            result = G.branch(repo, a.issue, a.branch, a.storage)
         else:
             if not a.issue:
                 raise ValueError('Choose an explicit issue before analysis/planning')

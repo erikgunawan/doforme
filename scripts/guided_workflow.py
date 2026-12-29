@@ -10,6 +10,7 @@ import sys
 
 from init_repo import inspection, repository_root
 import plugin_version
+import pr_branch
 from repo_policy import (DEFAULT_TEST_RUNNERS, EARLIER_REVIEW_LIMIT, SAFE_GIT_PREFIX, api_dump_files, base_facts, build_outputs_checked, changed_names, config_checked,
                          git, git_environment, rerun_checked, safe_path, test_command_checked, unrun_test_files,
                          warm_up_commands)
@@ -1100,6 +1101,12 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
                                  'once: which test command runs it, or whether to drop it or check it another way. '
                                  'Record the reply with answer; Plan runs again in this session'
                                  + (', and a new command goes on the scope card' if not result['grants']['allow_execution'] else ''))
+    if result['status'] == 'complete' and result['results'].get('pr', {}).get('status') == 'complete':
+        # The owner's commands for a branch with only the reviewed change; nothing is run or pushed here.
+        try:
+            answer['pr_branch'] = pr_branch.plan(repo, output, result, config, issue)
+        except (ValueError, OSError, subprocess.SubprocessError) as error:
+            answer['pr_branch'] = {'status': 'not_planned', 'why': str(error)}
     if result['results'].get('review', {}).get('status') == 'complete' and not review_asked_for_changes(result):
         # A passing Review can still leave advisory findings or a suggested command that did not run.
         answer['follow_up'] = ('If review.md lists findings left open or a command that did not run, offer a '
@@ -1109,10 +1116,27 @@ def run(repo, issue, stage, confirm=None, root=None, retry=False, executor=None,
     return answer
 
 
+def branch(repo, issue, name=None, root=None):
+    """The clean PR branch commands again, or, with a branch name, a check of the branch the owner built."""
+    _, base_folder = locator(repo, issue, root)
+    if not (base_folder / 'active.json').exists():
+        return {'status': 'needs_step', 'next_action': '/doforme:analyze ' + issue, 'execution': 'not_run'}
+    folder, saved = session(repo, issue, root)
+    output = folder / 'run'
+    store = Checkpoints(output, resume=True)
+    state = store.load()
+    if state.get('repository') != str(repo):
+        raise ValueError('Saved run belongs to another checkout')
+    checkpoint_results_checked(store, state, state['revision'])
+    if name is None:
+        return pr_branch.plan(repo, output, state, saved['config'], issue)
+    return pr_branch.check(repo, output, state, saved['config'], name)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('inspect', 'doctor', 'issues', 'sessions', 'setup', 'probe', 'prepare', 'show', 'scope', 'answer', 'recover', 'accept', 'run',
-                                           'version', 'update'))
+                                           'branch', 'version', 'update'))
     parser.add_argument('--repo')
     parser.add_argument('--issue')
     parser.add_argument('--data-json')
@@ -1121,13 +1145,14 @@ def main():
     parser.add_argument('--storage')
     parser.add_argument('--retry', action='store_true')
     parser.add_argument('--new', action='store_true')
+    parser.add_argument('--branch', help='branch: the local branch to check against the reviewed change')
     parser.add_argument('--source', choices=('auto', 'github', 'local'), default='auto')
     parser.add_argument('--offline', action='store_true', help='version/update: skip the GitHub version check')
     args = parser.parse_args()
     try:
         if args.action in ('version', 'update'):
             # Plugin facts only: no repository, issue, proposal or confirmation applies.
-            if args.issue or args.data_json or args.stage or args.storage or args.retry or args.new:
+            if args.issue or args.data_json or args.stage or args.storage or args.retry or args.new or args.branch:
                 raise ValueError('version and update take no issue or proposal')
             if args.confirm and args.action != 'update':
                 raise ValueError('version takes no confirmation')
@@ -1142,6 +1167,8 @@ def main():
             return 2 if result.get('status') == 'update_failed' else 0
         if args.offline:
             raise ValueError('--offline only applies to version and update')
+        if args.branch and args.action != 'branch':
+            raise ValueError('--branch only applies to branch')
         if not args.repo:
             raise ValueError('Choose the repository with --repo')
         repo = repository_root(args.repo)
@@ -1175,6 +1202,8 @@ def main():
                 result = accept(repo, args.issue, data, args.confirm, args.storage)
             elif args.action == 'show':
                 result = show(repo, args.issue, args.storage)
+            elif args.action == 'branch':
+                result = branch(repo, args.issue, args.branch, args.storage)
             else:
                 result = run(repo, args.issue, args.stage, args.confirm, args.storage, args.retry)
         print(json.dumps(result, indent=2))

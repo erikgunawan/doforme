@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-29 — v0.36.7
+
+Plan a clean PR branch after the PR draft: a patch of only the reviewed change, the PR body file, and the owner's commands to build the branch from the upstream default branch without .doforme or the setup commit, then fork, push and gh pr create --body-file; a branch check compares the built branch with the reviewed change (0.36.7)
+
+Change ID: `3d9dce2c94eb`.
+
+Files: `.claude-plugin/plugin.json`, `README.md`, `docs/PHASES.md`, `docs/PUBLISHING.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `integrations/antigravity/scripts/antigravity_workflow.py`, `scripts/guided_workflow.py`, `scripts/pr_branch.py`, `skills/guided-workflow/SKILL.md`, `skills/pr-preparation/SKILL.md`, `skills/pr-preparation/references/pr-template.md`, `tests/test_pr_branch.py`.
+
 ## 2026-12-29 — v0.36.6
 
 Setup can try each reviewed test command once: a new probe step previews the commands and names any Xcode -only-testing or Gradle --tests filter that matches no test class, and after the owner's yes runs each command once and reports how many tests it ran, read with the same runner counts Fix and Test use (0.36.6)

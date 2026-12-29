@@ -85,7 +85,7 @@ versions, a local checkout or troubleshooting, see [installation](docs/INSTALLAT
 | **Fix** | Edits only the approved files. Shows the bug test failing, then passing. | Nothing, unless it needs you. |
 | **Test** | Runs the approved checks again, independently, against your acceptance criteria. | Nothing. |
 | **Review** | Inspects the actual diff and fresh test evidence. | Nothing. |
-| **PR draft** | Writes a local PR draft: summary, tests, limitations. | Publish, review and merge your way. |
+| **PR draft** | Writes a local PR draft: summary, tests, limitations, and the commands for a PR branch without doforme's files. | Publish, review and merge your way. |
 
 Every stage saves its report outside your checkout, so you can stop and pick up later with
 `/doforme status`.

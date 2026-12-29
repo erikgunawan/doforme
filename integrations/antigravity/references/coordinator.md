@@ -126,6 +126,14 @@ missing browser/UAT evidence and business decisions without claiming resolved.
 Commands use the namespace once: `/doforme:analyze`, `/doforme:fix`, etc. No automatic
 push, PR publication, merge, issue closure or Telegram activation/send occurs.
 
+After a complete PR draft the run result can carry `pr_branch`: a patch of only
+the reviewed change, a PR body file, and commands that build a branch from the
+upstream default branch without `.doforme` or the setup commit, then push and
+open the PR with `gh pr create --body-file`. Show the files, notes and commands;
+they are the owner's to run, never yours. Once the owner has built it, invoke
+`branch --repo <target> --issue <selector> --branch <name>` to compare it with the
+reviewed change; without `--branch` it writes the plan again.
+
 ## Rounds in the same session
 
 The helper's answer names the next step; follow it. Keep your prompts short and

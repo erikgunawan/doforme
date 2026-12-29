@@ -40,6 +40,11 @@ automatic formatting reject the handoff if tested bytes differ. Ignored/untracke
 files present in the tested snapshot must also be considered: the adapter requires
 a complete remote-tree match, not just two visible source files.
 
+This adapter requires the remote head to hold the whole tested tree, the
+committed `.doforme` profile included, so it does not take the clean PR branch
+that the guided PR stage plans (see "A clean PR branch" in USAGE.md). For that
+branch, use the `gh pr create --body-file` command the plan gives.
+
 Owners arrange commit/push themselves through the project's procedures, outside
 this adapter. To preserve the baseline checkout for audit, an owner may prepare
 the commit in a separate worktree; the adapter still verifies the remote tree

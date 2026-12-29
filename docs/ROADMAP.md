@@ -8,6 +8,15 @@ there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3
 and the per-stage time and turn limits are enforced, the dollar cap is not.
 Phase 60 records the status.
 
+## A clean PR branch — v0.36.7
+
+After a complete PR draft, the run writes a patch of only the reviewed change
+and the PR body file, and gives the owner the commands that build a branch from
+the upstream default branch without `.doforme` or the setup commit, then fork,
+push and `gh pr create --body-file`. A `branch` check compares the branch the
+owner built with the reviewed change. doforme runs none of those commands. The
+profile still has to be committed. Phase 77 records the change.
+
 ## Setup tries each test command once — v0.36.6
 
 A reviewed test command could select no test at all, for example an Xcode
