@@ -5245,6 +5245,39 @@
           "blob": "4d8cad3d28f6b54cbd01103c6a670d17b2761fa1"
         }
       }
+    },
+    {
+      "id": "c139bc77bdbf442fd4ed7f31c5d8d1f5fb2761ecefeeb9ff3dd96e2a825f0c08",
+      "base_commit": "55d4a60c546c8a502a8f26ab489c74ea302967cd",
+      "date": "2027-01-01",
+      "version": "0.36.10",
+      "summary": "xcodebuild with parallel testing on gives a test count (0.36.10): parallel_test_cases reads its Test case '...' passed|failed|skipped on 'Clone ...' lines, test_counts adds a count line doforme writes, so Fix, Test, accept and the setup probe see whether tests ran, and failed lines count as failing tests for the red run",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "ebf269639d09bfb438b628bee1b788fba15a490c"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "80a9387e273065fd88550b17e54334d33152bb65"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "74b35e7750b7da29be9e17a88ddbdab520eafe83"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "c85043fc3d00bbbd7c118a33da819058d1d2e930"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "a7cac2a64a855a861b2d3cf42700f77846a083bc"
+        },
+        "tests/test_parallel_xctest_count.py": {
+          "mode": "100644",
+          "blob": "f51e6206894d80804584b379eb2a884a21ca809e"
+        }
+      }
     }
   ]
 }

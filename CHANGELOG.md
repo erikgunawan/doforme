@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2027-01-01 — v0.36.10
+
+xcodebuild with parallel testing on gives a test count (0.36.10): parallel_test_cases reads its Test case '...' passed\|failed\|skipped on 'Clone ...' lines, test_counts adds a count line doforme writes, so Fix, Test, accept and the setup probe see whether tests ran, and failed lines count as failing tests for the red run
+
+Change ID: `c139bc77bdbf`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/run_workflow.py`, `tests/test_parallel_xctest_count.py`.
+
 ## 2026-12-31 — v0.36.9
 
 A failing XCTest or Swift Testing run counts as red even when a build script printed a line such as command not found: runner_failures reads the runner's own count of failing tests (Executed N tests, with M failures; Test run with N tests ... failed ... with M issues), and a count above 0 keeps such a run from being an environment error (0.36.9)

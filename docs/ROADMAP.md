@@ -8,6 +8,13 @@ there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3
 and the per-stage time and turn limits are enforced, the dollar cap is not.
 Phase 60 records the status.
 
+## Parallel Xcode test runs give a count — v0.36.10
+
+With parallel testing on, xcodebuild prints no `Executed N tests` line, so the
+setup probe said `count_unknown` and Fix and Test could not tell whether tests
+ran. doforme now counts xcodebuild's `Test case '...' passed on 'Clone ...'`
+lines, and a `failed` one counts as a failing test. Phase 80 records the change.
+
 ## Failing tests count as red despite build-script noise — v0.36.9
 
 An Xcode Run Script phase can print `command not found` on every build and go

@@ -382,7 +382,7 @@ those reports right after it, before another test run, and they show a
 `Unresolved reference`, `Compilation error`) are environment errors, not red.
 A line such as `command not found` makes a failed run an environment error too,
 unless XCTest or Swift Testing printed a count of failing tests (`Executed 36
-tests, with 4 failures`, `Test run with 5 tests ... failed after ... with 1
+tests, with 4 failures`, a parallel `Test case '...' failed on` line, `Test run with 5 tests ... failed after ... with 1
 issue`): those runners print it only after their tests ran, so such a run is red
 even when an Xcode Run Script phase, a SwiftLint step for example, printed the
 line on every build.
@@ -392,7 +392,10 @@ after the test task (`./gradlew :lib:desktopTest --rerun`) Gradle replays the
 fixer's result. A passing run that only replays a test task does not count, and
 Test stops with a message that names the task. A run that
 executed no tests does not count either, as green or as red, even when it exits
-0: xcodebuild and `swift test` (`Executed 0 tests`, Swift Testing's `Test run
+0: xcodebuild and `swift test` (`Executed 0 tests`, or with parallel testing on, which prints no
+`Executed` line, only `Test case '...' skipped on 'Clone 1 of ...'` lines; doforme counts each
+`passed` or `failed` line as one test case run, and writes its own count line, `xcodebuild parallel
+testing: N test case run(s) passed or failed`), Swift Testing's `Test run
 with 0 tests`), unittest (`Ran 0 tests`), pytest (`no tests ran`, all
 deselected), `go test` (`[no tests to run]`, `[no test files]`), `cargo test`
 (`0 passed; 0 failed` in every binary), Jest and Vitest (`No tests found`, all

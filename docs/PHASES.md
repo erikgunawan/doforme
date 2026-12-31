@@ -2509,3 +2509,39 @@ Validation: the offline suite, 7 of its tests new in
 `tests/test_build_noise_red_run.py` (5 of them fail without the change),
 `check_plugin.py` and `update_docs.py --check`.
 
+## Phase 80 — Parallel Xcode test runs give a count (2026-12-31)
+
+Phase 79 left parallel testing open. In a real Xcode run on an iOS library the
+test plan ran its test target in parallel, on simulator clones, in two
+configurations. xcodebuild printed `** TEST SUCCEEDED **` and then one line per
+test case and run, `Test case 'X.testY()' passed on 'Clone 1 of iPhone 17 -
+xctest (8811)' (0.009 seconds)`, but no `Executed N tests` line. The setup probe
+reported `count_unknown`, and the owner had to add `-parallel-testing-enabled NO`
+before Fix and Test could read a count.
+
+Changes:
+
+- `scripts/run_workflow.py` reads `parallel_test_cases(output)`: the test case
+  runs that passed or failed, the ones that failed, and how many such lines
+  there were, from `Test case '...' passed|failed|skipped on '...'` lines. A
+  test that ran in two clones or two test plan configurations counts twice.
+- `test_counts` adds that count after the others, with the line `xcodebuild
+  parallel testing: N test case run(s) passed or failed (F failed, S skipped)`,
+  so Fix, Test, `accept` and the setup probe read it like any count: a run
+  where every line is `skipped` ran no tests, and the probe reports a parallel
+  run that ran tests as `ran_tests` with that line.
+- `runner_failures` counts the `failed` lines too, so a parallel run whose tests
+  failed is red despite build-script noise, as Phase 79 says for serial runs.
+
+Unchanged: serial output (`Test Case '-[X testY]' passed (...)` and `Executed N
+tests`) is read as before; XCTest's own lines have no ` on '...'` part and do not
+match.
+
+Not covered: the line format comes from Xcode 26's xcodebuild; another Xcode
+version that words these lines differently gets no count, and the probe still
+reports `count_unknown` for it. No real model run was made for this change.
+
+Validation: the offline suite, 7 of its tests new in
+`tests/test_parallel_xctest_count.py` (all 7 fail without the change),
+`check_plugin.py` and `update_docs.py --check`.
+
