@@ -25,6 +25,8 @@ import signal
 import subprocess
 import sys
 
+import gradle_reports
+
 # Claude Code has kept as little as about 10,000 characters of a failing command's output, so the view
 # stays below that and names the saved file at its start and its end, which such a cut keeps.
 INLINE_LIMIT = 8_000
@@ -114,6 +116,8 @@ def run(gate_path, index, out=sys.stdout):
     if not 0 <= index < len(commands):
         raise ValueError('not an authorized test command')
     path, saved = saved_file(gate['outputs'])
+    gradle = gradle_reports.is_gradle(commands[index])
+    results = gradle_reports.snapshot(gate['repo']) if gradle else None
     process = subprocess.Popen(shlex.split(commands[index]), cwd=gate['repo'], stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
 
@@ -127,6 +131,7 @@ def run(gate_path, index, out=sys.stdout):
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     read = written = 0
+    last = b''
     with saved:
         while True:
             chunk = process.stdout.read(65536)
@@ -134,9 +139,16 @@ def run(gate_path, index, out=sys.stdout):
                 break
             read += len(chunk)
             if written < SAVED_LIMIT_BYTES:
-                saved.write(chunk[:SAVED_LIMIT_BYTES - written])
+                kept = chunk[:SAVED_LIMIT_BYTES - written]
+                saved.write(kept)
+                last = kept[-1:] or last
                 written = min(read, SAVED_LIMIT_BYTES)
-    code = process.wait()
+        code = process.wait()
+        # Gradle prints no count for a test task whose filter matched nothing when the build allows that;
+        # the results the task wrote show it, and doforme adds a line that says so.
+        note = gradle_reports.empty_run_note(gate['repo'], results) if gradle else ''
+        if note:
+            saved.write((b'\n' if last not in (b'', b'\n') else b'') + note.encode() + b'\n')
     text = path.read_bytes().decode('utf-8', errors='replace')
     view, shortened = bounded_view(text)
     if shortened or read > written:

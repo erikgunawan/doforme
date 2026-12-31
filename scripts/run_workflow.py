@@ -36,6 +36,7 @@ from repo_policy import (SAFE_GIT_PREFIX, api_dump_files, build_output_match, ch
                          git_metadata_read, offline_warm_up, repository_read_refused, rerun_checked, safe_path, claude_saved_output, saved_output_paths, secret_part,
                          test_command_checked, test_path)
 from repo_profile import build_dir_hint, committed_build_outputs
+from gradle_reports import NOTE as GRADLE_EMPTY_RESULTS
 from test_output import SAVED_NOTE, SAVED_NAME, runner_call
 
 GIT_INSPECTIONS = ('rev-parse --show-toplevel', 'rev-parse HEAD', 'status --porcelain',
@@ -509,6 +510,9 @@ def _listed_count(words):
                              if word in words)
 
 
+GRADLE_TEST_TASK_LINE = re.compile(r'^> Task (?:\S*?:)?(?:test|tests|\w*Test|\w*Tests)( NO-SOURCE| SKIPPED)?\s*$', re.M)
+
+
 TEST_COUNTS = (
     # XCTest, from xcodebuild and swift test: "Executed 52 tests, with 0 failures".
     (re.compile(r'\bExecuted ([0-9]+) tests?\b'), lambda match: int(match.group(1))),
@@ -542,15 +546,21 @@ TEST_COUNTS = (
     (re.compile(r'\bNo tests to run\.|\bTests are skipped\.'), lambda match: 0),
     # Gradle: a test task with no test sources, or one that was skipped, ran no tests. A task that ran shows
     # no count, so it counts as one; a reused UP-TO-DATE or FROM-CACHE task is judged by REUSED_TEST_TASK.
-    (re.compile(r'^> Task (?:\S*?:)?(?:test|tests|\w*Test|\w*Tests)( NO-SOURCE| SKIPPED)?\s*$', re.M),
-     lambda match: 0 if match.group(1) else 1),
+    (GRADLE_TEST_TASK_LINE, lambda match: 0 if match.group(1) else 1),
+    # doforme's own line after a Gradle run whose test tasks wrote empty results (gradle_reports.py): a
+    # --tests filter matched nothing and the build set failOnNoMatchingTests = false, so Gradle printed no count.
+    (GRADLE_EMPTY_RESULTS, lambda match: 0),
 )
 
 
 def test_counts(output):
-    """Each test count the output prints, as (count, the line that holds it), in TEST_COUNTS order."""
+    """Each test count the output prints, as (count, the line that holds it), in TEST_COUNTS order.
+
+    doforme's line on empty Gradle results replaces the count of 1 that a test task line which ran gives."""
+    empty_results = bool(GRADLE_EMPTY_RESULTS.search(output))
     return [(count(match), output[output.rfind('\n', 0, match.start()) + 1:].split('\n', 1)[0].strip())
-            for pattern, count in TEST_COUNTS for match in pattern.finditer(output)]
+            for pattern, count in TEST_COUNTS if not (empty_results and pattern is GRADLE_TEST_TASK_LINE)
+            for match in pattern.finditer(output)]
 
 
 def tests_executed(output):

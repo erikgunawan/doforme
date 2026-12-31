@@ -5159,6 +5159,59 @@
           "blob": "06b69de1775d0ffa0c8be83225fdf653c10e3f49"
         }
       }
+    },
+    {
+      "id": "b2c331863202982188480ce8fcb2e5680adc68c64e48c0af94f84e90c00eba1a",
+      "base_commit": "bd859f1a53055f40aad89378d4641c57b18c24c9",
+      "date": "2026-12-31",
+      "version": "0.36.8",
+      "summary": "A Gradle run whose --tests filter matched nothing is not green: doforme reads the empty results.bin the run wrote and adds a line that counts as 0 tests (0.36.8)",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "cbb964840495f8a2ab03ae732f2b1ca5244c3799"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "7ad29ccf51e27d7ca05021b7183fc908ea539c89"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "98161c9381d88648ab340eaa787144c080560db0"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "ddc99cca0e60c18688db9a79e051024ef1669f22"
+        },
+        "scripts/antigravity_commands.py": {
+          "mode": "100644",
+          "blob": "39b5f4e92f550f8e0f622005715a3298a9396f3d"
+        },
+        "scripts/gradle_reports.py": {
+          "mode": "100644",
+          "blob": "89f97f9ac6848cbd796201a8c6d57abeda5af47f"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "5386ee43c6e07b0788e1717fe8971992533ada27"
+        },
+        "scripts/test_output.py": {
+          "mode": "100644",
+          "blob": "d8d3a3da0c2b7543e62677694ead9268c9b2c20d"
+        },
+        "scripts/test_probe.py": {
+          "mode": "100644",
+          "blob": "fc7e8abbbf73c178676c97c38f7ffc724be313de"
+        },
+        "skills/bug-fixing/SKILL.md": {
+          "mode": "100644",
+          "blob": "255be13bf5a668a8819ed7b967f96ecb6aa6fc6d"
+        },
+        "tests/test_gradle_empty_results.py": {
+          "mode": "100644",
+          "blob": "c848016b603798545345585aab2bbe812b141091"
+        }
+      }
     }
   ]
 }
