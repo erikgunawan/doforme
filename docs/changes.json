@@ -5212,6 +5212,39 @@
           "blob": "c848016b603798545345585aab2bbe812b141091"
         }
       }
+    },
+    {
+      "id": "fb80a1b76518448be65ece508ad133dfb8e2f3512f82043fb920012d68b51f05",
+      "base_commit": "b83da0d9edabc65c6e3f3b0d8ff24c9aaea2ac34",
+      "date": "2026-12-31",
+      "version": "0.36.9",
+      "summary": "A failing XCTest or Swift Testing run counts as red even when a build script printed a line such as command not found: runner_failures reads the runner's own count of failing tests (Executed N tests, with M failures; Test run with N tests ... failed ... with M issues), and a count above 0 keeps such a run from being an environment error (0.36.9)",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "14392a46e5f3e6192a9812ea4e3a2bc7ec8e56ad"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "ddef1a9040daabbcacf58e0f5f6d8632bfa2933f"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "db0d286a891ac1821e7c16ae698cf684a4553ad7"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "c8a3c0616fd7be1d4b366dd74697ec850b24fd09"
+        },
+        "scripts/run_workflow.py": {
+          "mode": "100644",
+          "blob": "35f488963729f2a3ca14189026526ce4a91020c3"
+        },
+        "tests/test_build_noise_red_run.py": {
+          "mode": "100644",
+          "blob": "4d8cad3d28f6b54cbd01103c6a670d17b2761fa1"
+        }
+      }
     }
   ]
 }
