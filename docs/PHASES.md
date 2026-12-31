@@ -2575,3 +2575,34 @@ preview make the choice visible, and no real model run was made for this change.
 Validation: the offline suite, 5 of its tests new in
 `tests/test_build_tool_choice.py`, `check_plugin.py` and `update_docs.py --check`.
 
+## Phase 82 — Recover works after a doforme update (2026-12-31)
+
+In a real run Fix stopped with three files edited because of a doforme bug. The
+owner updated doforme to get the fix, and then both `status` and `recover`
+answered "Plugin changed; prepare a fresh run". Refusing to go on with the old
+session was right, since its stages ran under the older version, but `recover`
+only puts files back and runs nothing, and it was refused too. The owner had to
+`git stash` the three files by hand before the new run.
+
+Changes (`scripts/guided_workflow.py`):
+
+- `session(..., plugin_change_ok=True)` returns a session made by another
+  doforme version; every other caller still refuses it.
+- `show` answers `plugin_changed: true` with a next step: start a new run with
+  `--new`, and first offer the `recover` preview when the stopped stage left
+  files half changed.
+- `recover` on such a session takes no limits, refuses a stopped Review (it
+  left no files), and keeps every other check: only approved paths, stage-start
+  content from HEAD, the same HEAD. Its preview says `ends_session`. After the
+  owner's yes it puts the files back, clears `requires_manual_recovery` and ends
+  the session (`recovered_session_ended`); the stage does not run again in it, and
+  the put-back does not count toward the two recoveries.
+- The guided workflow skill and the Antigravity coordinator offer that recover
+  before `--new` and never suggest stashing by hand.
+
+Not covered: no real model run was made for this change.
+
+Validation: the offline suite, 4 of its tests new in
+`tests/test_recover_after_update.py` (3 fail without the change),
+`check_plugin.py` and `update_docs.py --check`.
+

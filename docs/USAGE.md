@@ -465,7 +465,11 @@ started, deletes the files the stage created, and can raise `max_budget_usd`,
 `max_turns` or `timeout_seconds` (up to 1800 seconds) for that session. The stage then runs again in the
 same session, at most twice. A Review that stops before its verdict, such as on
 its cost cap, takes the same `recover` with higher limits; nothing is put back and
-Review runs again. When a limit stops Fix after it finished its work, `recover` would
+Review runs again. After a doforme update the session's stage cannot run again,
+and `status` says `plugin_changed`; `recover` then still puts back what a stopped
+Fix or Test left half changed, takes no limits, and ends the session, so the
+owner can start a new run with `--new` without stashing files by hand.
+When a limit stops Fix after it finished its work, `recover` would
 delete edits that already pass, so the run result offers `accept` too. Accept
 checks the stopped Fix's own tool calls with no model: every call stayed in the
 approved scope, a test failed on the unchanged source before any source edit, and

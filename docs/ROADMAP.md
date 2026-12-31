@@ -8,6 +8,13 @@ there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3
 and the per-stage time and turn limits are enforced, the dollar cap is not.
 Phase 60 records the status.
 
+## Recover works after a doforme update — v0.36.12
+
+After an update, a stopped run's `status` and `recover` both answered "Plugin
+changed; prepare a fresh run", so the files a stopped Fix left half changed had
+to be stashed by hand before a new run. `status` now says `plugin_changed`, and
+`recover` puts those files back and ends the session. Phase 82 records the change.
+
 ## Setup asks which build tool runs the tests — v0.36.11
 
 A repository with a Swift package and an Xcode project gets two suggestions, and

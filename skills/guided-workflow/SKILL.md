@@ -304,6 +304,14 @@ puts back nothing and Review runs again in the same session. Show those files an
 limits, and only the user's answer authorizes the same call with --confirm <digest>. Then continue the command they
 started; the session, Analyze and Plan are kept.
 
+When `show` (status) answers `plugin_changed`, doforme was updated after the run
+started, so the run cannot go on. When its summary says
+`requires_manual_recovery`, offer the same `recover` preview with `'{}'` before
+the new run: its `ends_session` line says it puts the files back and ends this
+session, and it takes no limits. After the owner's yes, run it with --confirm,
+then offer `/doforme:endtoend <issue> --new`. Never suggest stashing or resetting
+the files by hand instead.
+
 When the run result has `setup_problem: offline_cache`, a test command could not
 find a dependency in the local cache, so no test ran: say that this is setup, not
 a failed Fix or Test, and that the attempt was not counted. Give the warm-up
