@@ -5323,6 +5323,47 @@
           "blob": "5a42a81459cf93b6c2f72fd7a66ef74ec014df1f"
         }
       }
+    },
+    {
+      "id": "dced720e36539d639e58cb7326f65b666923f9feb01282cc8921f0a997e7bbd9",
+      "base_commit": "49d9bacb586d1eb4ae2267aa84b6b00b43a5472c",
+      "date": "2027-01-01",
+      "version": "0.36.12",
+      "summary": "Recover works after a doforme update (0.36.12): status answers plugin_changed for a session another doforme version made, and recover still puts back what a stopped Fix or Test left half changed, takes no limits and ends the session, so the owner starts a new run with --new without stashing files by hand",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "50e057d985fad89460d8f33deb9e20a42ddcd283"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "076b19eaa0dd6cfb7b84a51339bf618a99aed1e1"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "ce01222da7181566237eef311054e9b25ac69137"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "26789ddf8d39e3dd988cc47d1b5592bdb8afaa29"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "b2f866afd5bd0d57d9a2855581cadb8a093e015f"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "102af43ef73bcf958fd8a5c8e617691bc9456f7d"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "946058ed1727f35a7b3a6857506ae71889d5dc39"
+        },
+        "tests/test_recover_after_update.py": {
+          "mode": "100644",
+          "blob": "c777d4dfbc0de6b726d70c210f654e279e669648"
+        }
+      }
     }
   ]
 }

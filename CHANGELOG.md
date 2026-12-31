@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2027-01-01 — v0.36.12
+
+Recover works after a doforme update (0.36.12): status answers plugin_changed for a session another doforme version made, and recover still puts back what a stopped Fix or Test left half changed, takes no limits and ends the session, so the owner starts a new run with --new without stashing files by hand
+
+Change ID: `dced720e3653`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `scripts/guided_workflow.py`, `skills/guided-workflow/SKILL.md`, `tests/test_recover_after_update.py`.
+
 ## 2027-01-01 — v0.36.11
 
 Setup asks which build tool runs the tests (0.36.11): inspect returns build_tool_choice when it suggests two or more build tools (Swift package and Xcode project, for example), the guided and Antigravity coordinators ask the owner before proposing a command, and the setup preview lists other_build_tools that no reviewed command uses

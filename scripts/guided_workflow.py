@@ -605,7 +605,9 @@ def changed_since_preparation(repo, folder):
             'build_output_dirs in .doforme/repository.json and commit it, or run doforme in a separate git worktree')
 
 
-def session(repo, issue, root=None):
+def session(repo, issue, root=None, plugin_change_ok=False):
+    """The active session for an issue. With plugin_change_ok, a session made by another doforme version is
+    returned too, so status can say so and recover can put back the files its stopped stage left."""
 
     source, base_folder = locator(repo, issue, root)
     no_symlinks(base_folder)
@@ -628,9 +630,13 @@ def session(repo, issue, root=None):
     current_profile = digest(read_json(profile_path)) if profile_path.is_file() else None
     if saved['profile_digest'] != current_profile:
         raise ValueError('Repository profile changed; prepare a fresh run')
-    if saved['policy_digest'] != policy_digest():
+    if saved['policy_digest'] != policy_digest() and not plugin_change_ok:
         raise ValueError('Plugin changed; prepare a fresh run')
     return folder, saved
+
+
+PLUGIN_CHANGED = ('doforme was updated after this run started, so the run cannot go on. Start a new run with '
+                  '--new. ')
 
 
 def show(repo, issue, root=None):
@@ -638,13 +644,23 @@ def show(repo, issue, root=None):
     if not (base_folder / 'active.json').exists():
         return {'status': 'not_prepared', 'next_action': '/doforme:analyze ' + issue,
                 'execution': 'not_run', 'created_paths': []}
-    folder, saved = session(repo, issue, root)
+    folder, saved = session(repo, issue, root, plugin_change_ok=True)
+    changed = saved['policy_digest'] != policy_digest()
     run = folder / 'run'
     if not run.exists():
+        if changed:
+            return {'status': 'plugin_changed', 'folder': str(folder), 'next_action': PLUGIN_CHANGED.strip()}
         return {'status': 'prepared', 'folder': str(folder), 'config': saved['config'], 'next_action': 'Run analyze'}
     result = status_checkpoint(repo, run)
-    return {'status': 'saved_run', 'folder': str(folder), 'summary': result,
-            'reports': {name: str(run / (name + '.md')) for name in ORDER if (run / (name + '.md')).is_file()}}
+    shown = {'status': 'saved_run', 'folder': str(folder), 'summary': result,
+             'reports': {name: str(run / (name + '.md')) for name in ORDER if (run / (name + '.md')).is_file()}}
+    if changed:
+        shown['plugin_changed'] = True
+        shown['next_action'] = PLUGIN_CHANGED + (
+            'First offer the recover preview: it puts back the files the stopped stage left half changed, as they '
+            'were when it started, and ends this session' if result.get('requires_manual_recovery') else
+            'This session keeps its reports')
+    return shown
 
 
 def scope(repo, issue, data, confirm=None, root=None):
@@ -811,9 +827,15 @@ def recover(repo, issue, data, confirm=None, root=None):
     started, so the same session can run the stage again; optionally with higher limits. A Review
     that stopped before its verdict, for example on its cost cap, changed nothing: it only gets
     the higher limits and runs again."""
-    folder, saved = session(repo, issue, root)
+    folder, saved = session(repo, issue, root, plugin_change_ok=True)
     if not isinstance(data, dict) or set(data) - set(LIMITS):
         raise ValueError('Recovery takes only optional timeout_seconds, max_turns and max_budget_usd')
+    # After a doforme update the stage cannot run again in this session, but its half-changed files can still be
+    # put back, so the owner does not have to stash them by hand before a new run.
+    plugin_changed = saved['policy_digest'] != policy_digest()
+    if plugin_changed and data:
+        raise ValueError('doforme was updated after this run started: recover only puts the files back and ends '
+                         'the session, so it takes no limits')
     store = Checkpoints(folder / 'run', resume=True)
     state = store.load()
     stage = state.get('stopped_stage')
@@ -823,10 +845,13 @@ def recover(repo, issue, data, confirm=None, root=None):
     # A stage that a setup problem stopped never reached the code, so putting its files back is not counted.
     setup = state.get('setup_problem') is not None and state.get('status') == 'blocked'
     if (not stopped_review and (not state.get('requires_manual_recovery') or state.get('status') not in ('failed', 'blocked')
-            or stage not in ('fix', 'test')) or (state.get('recoveries', 0) >= 2 and not setup)):
+            or stage not in ('fix', 'test')) or (state.get('recoveries', 0) >= 2 and not setup and not plugin_changed)):
         raise ValueError('Recovery is for a Fix or Test that stopped with half-changed files, or a Review that '
                          'stopped before its verdict, at most twice per session')
-    if state.get('revision') != git(repo, 'rev-parse', 'HEAD') or state.get('policy_digest') != policy_digest():
+    if plugin_changed and stopped_review:
+        raise ValueError(PLUGIN_CHANGED + 'The stopped Review left no files to put back')
+    if state.get('revision') != git(repo, 'rev-parse', 'HEAD') or (state.get('policy_digest') != policy_digest()
+                                                                    and not plugin_changed):
         raise ValueError('HEAD or the plugin changed since the stage started; prepare a new run')
     checkpoint_results_checked(store, state, state['revision'])
     start, current = state.get('stage_start_workspace') or state['workspace'], snapshot(repo)
@@ -847,11 +872,15 @@ def recover(repo, issue, data, confirm=None, root=None):
         if blob != start[path]['git_blob_sha1']:
             raise ValueError('The stage-start content of ' + path + ' is not in HEAD; review it by hand')
         restore.append(path)
-    config = config_checked(repo, {**saved['config'], **data})
+    config = saved['config'] if plugin_changed else config_checked(repo, {**saved['config'], **data})
     proposal = {'action': 'recover', 'repository': str(repo), 'stage': stage, 'reason': state.get('reason'),
                 'restore_from_head': restore, 'delete_new_files': delete,
                 'limits': {key: config[key] for key in LIMITS}, 'checkpoint_digest': digest(state),
                 'workspace_digest': digest(current), 'session_digest': saved['digest'], 'execution': 'not_run'}
+    if plugin_changed:
+        proposal['plugin_changed'] = True
+        proposal['ends_session'] = ('doforme was updated after this run started: the files are put back and this '
+                                    'session ends; ' + stage.capitalize() + ' does not run again in it')
     proposal['digest'] = digest(proposal)
     if confirm is None:
         return proposal
@@ -870,6 +899,14 @@ def recover(repo, issue, data, confirm=None, root=None):
             safe_path(repo, path).unlink()
         if snapshot(repo) != start:
             raise ValueError('Files still differ from the stage start; review them by hand')
+        if plugin_changed:
+            latest.update(reason='Files put back after doforme was updated; this session ended',
+                          requires_manual_recovery=False, partial_changed_paths=[])
+            latest['workspace'] = start
+            latest.pop('stage_start_workspace', None)
+            store.save(latest)
+            return {'status': 'recovered_session_ended', 'restored': restore, 'deleted': delete, 'execution': 'not_run',
+                    'next_action': 'Start a new run: /doforme:endtoend ' + issue + ' --new'}
         latest['workspace'] = start
         latest.pop('stage_start_workspace', None)
         latest.pop('stopped_fix', None)

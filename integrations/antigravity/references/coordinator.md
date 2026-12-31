@@ -180,7 +180,9 @@ terminal report or incomplete audit blocks success. Inspect exact partial paths,
 command outcomes and denied calls. Preserve the failed checkpoint and partial
 source changes; never fabricate a report, reset files, or retry blindly. Offer
 `recover` for half-changed files. After a reviewed setup/policy change, start a
-fresh session on a reviewed clean baseline.
+fresh session on a reviewed clean baseline. After a doforme update, status says
+plugin_changed: offer recover with '{}' first when files were left half changed;
+it puts them back and ends the session, then start a new run with --new.
 
 The shared red gate recognizes complete, consistent KlikDown test-runner failure
 records (GAGAL test path, failure message and matching nonzero totals) in addition
