@@ -392,7 +392,13 @@ deselected), `go test` (`[no tests to run]`, `[no test files]`), `cargo test`
 (`0 passed; 0 failed` in every binary), Jest and Vitest (`No tests found`, all
 skipped), `node --test` and Mocha (pass and fail both 0), Maven (`Tests run`
 all skipped, `No tests to run.`) and a Gradle test task that is `NO-SOURCE` or
-`SKIPPED`. The host counts a run as empty only when the output shows at least
+`SKIPPED`. Gradle prints no count when a `--tests` filter matches nothing and
+the build sets `failOnNoMatchingTests = false`, so after a Gradle test command
+doforme looks at the results the run wrote under `build/test-results`: when
+every `binary/results.bin` it wrote is empty and no JUnit XML report it wrote
+holds a test case, it adds the line `doforme: Gradle test results: 0 tests ran`
+to the output, which counts as 0. A run that wrote no `results.bin` is judged by
+its output alone. The host counts a run as empty only when the output shows at least
 one such count and every count is 0. Fix, Test and `accept` then stop with a
 message that names the command and the line it printed: check its test filter
 (`-only-testing`, `--filter`, `--tests`, `-run`, `-k`, `-t`). Setup, prepare and scope refuse a

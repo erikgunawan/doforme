@@ -20,6 +20,7 @@ import shlex
 import subprocess
 import time
 
+import gradle_reports
 from execution_runtime import ExecutionError, model_environment, run_process
 from run_workflow import OFFLINE_CACHE_MISS, no_tests_executed, test_counts, tests_executed
 from repo_policy import (ASSIGNMENT, executable_name, filter_matches, git, gradle_runs, offline_warm_up, safe_path,
@@ -177,6 +178,8 @@ def _run(repo, command, timeout_seconds, outputs):
         environment[name] = value
         start += 1
     path, saved = saved_file(outputs)
+    gradle = gradle_reports.is_gradle(command)
+    results = gradle_reports.snapshot(repo) if gradle else None
     began = time.monotonic()
     stopped = None
     try:
@@ -186,6 +189,8 @@ def _run(repo, command, timeout_seconds, outputs):
         stopped, executed = error.reason, error.partial_result
     seconds = round(time.monotonic() - began, 1)
     text = (executed.stdout + ('\n' if executed.stdout and executed.stderr else '') + executed.stderr) if executed else ''
+    if gradle and executed is not None and not stopped:
+        text = gradle_reports.with_note(text, gradle_reports.empty_run_note(repo, results))
     with saved:
         saved.write(text.encode('utf-8'))
     code = None if executed is None or stopped else executed.returncode

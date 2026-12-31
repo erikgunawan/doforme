@@ -8,6 +8,15 @@ there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3
 and the per-stage time and turn limits are enforced, the dollar cap is not.
 Phase 60 records the status.
 
+## A Gradle filter that matches nothing is not green — v0.36.8
+
+A Gradle test task whose `--tests` filter matches no test prints no count when
+the build sets `failOnNoMatchingTests = false`, and the build says BUILD
+SUCCESSFUL, so such a run could still count as green. doforme now looks at the
+results a Gradle run wrote: when every `results.bin` is empty it adds a line
+that counts as 0 tests, in Fix, Test, `accept` and the setup probe, on Claude
+Code and Antigravity. Phase 78 records the change.
+
 ## A clean PR branch — v0.36.7
 
 After a complete PR draft, the run writes a patch of only the reviewed change

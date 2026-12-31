@@ -2423,3 +2423,52 @@ draft stands).
 Validation: the offline suite (650 tests, 13 new in `tests/test_pr_branch.py`,
 which run the owner's local Git commands against a local bare remote),
 `check_plugin.py` and `update_docs.py --check` passed locally.
+
+## Phase 78 — A Gradle filter that matches nothing is not green (2026-12-31)
+
+Phase 75 left one gap open: a Gradle test task whose `--tests` filter matches
+no test stops with "No tests found for given includes" only when the build keeps
+`failOnNoMatchingTests` on. With `failOnNoMatchingTests = false` the task
+finishes, prints no count, and the build says BUILD SUCCESSFUL with exit 0. The
+task line alone counts as a task that ran, so such a run still counted as green.
+
+The output has nothing more to read, but the files the task writes do. Before a
+test task runs, Gradle deletes its binary results folder and writes
+`binary/results.bin` again; it leaves that file empty when no test ran. With
+JUnit XML reports on it also deletes the old `TEST-*.xml` files and writes one
+per test class that ran.
+
+Changes:
+
+- `scripts/gradle_reports.py` notes, before a Gradle test command runs, every
+  `build/test-results/*/binary/results.bin` and `TEST-*.xml` under the
+  repository (without following links, and skipping `.git`, `.gradle`,
+  `node_modules` and similar folders), and after it finds the files the run
+  created or wrote again. When the run wrote at least one `results.bin`, every
+  one of them is empty, and no JUnit XML report it wrote holds a `<testcase>`, it
+  adds one line to the output: `doforme: Gradle test results: 0 tests ran (each
+  results.bin this run wrote is empty: ...)`.
+- doforme's runner for Claude Code (`test_output.py`) adds the line to the saved
+  output and to the view the worker sees; the Antigravity command broker adds it
+  to the command's result; the setup probe adds it to the probe's output, so
+  setup reports such a command as `no_tests_selected`.
+- `test_counts` reads that line as a count of 0 and then leaves out the count of
+  1 that a Gradle test task line gives, so the run is empty: Fix, Test, `accept`
+  and a test-only Fix stop with the usual message, and the run never counts as
+  the red run.
+
+When a run writes no `results.bin` (the task did not run or was UP-TO-DATE, or
+a Gradle version or build writes its binary results elsewhere), or anything it
+wrote shows a test, nothing is added and the run is judged by its output as
+before. A passing run with an UP-TO-DATE or FROM-CACHE test task is still
+refused as Phase 46 says.
+
+Not covered: the empty `results.bin` comes from how Gradle 8 writes its binary
+results; no real Gradle run was made for this change, and a later Gradle that
+writes its results in another form gets no line. A test command that a worker
+runs without doforme's runner (one the hook did not send on) gets no line.
+
+Validation: the offline suite (666 tests, 16 new in
+`tests/test_gradle_empty_results.py`, which use a stand-in gradlew script that
+writes results the way a Gradle test task does), `check_plugin.py` and
+`update_docs.py --check` passed locally. No model run was made for this change.

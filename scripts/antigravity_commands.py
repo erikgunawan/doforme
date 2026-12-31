@@ -5,6 +5,7 @@ from pathlib import Path
 import shlex
 import uuid
 
+import gradle_reports
 from execution_runtime import model_environment, run_process
 from repo_policy import SAFE_GIT_PREFIX, config_checked
 from workflow_state import write_json
@@ -56,9 +57,14 @@ def execute(policy, index):
     env = model_environment()
     for name in ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'DOFORME_AGY_GUARD'):
         env.pop(name, None)
+    gradle = gradle_reports.is_gradle(commands[index])
+    results = gradle_reports.snapshot(repo) if gradle else None
     result = run_process(shlex.split(commands[index]), cwd=repo, env=env,
                          timeout_seconds=config['timeout_seconds'], termination_grace=.1)
     output = result.stdout + ('\n' + result.stderr if result.stderr else '')
+    if gradle:
+        # A Gradle test task whose filter matched nothing prints no count; its empty results show it.
+        output = gradle_reports.with_note(output, gradle_reports.empty_run_note(repo, results))
     record = {'receipt_id': str(uuid.uuid4()), 'command_index': index, 'command': commands[index],
               'exit_code': result.returncode, 'output': kept_output(output),
               'output_truncated': len(output) > OUTPUT_LIMIT}

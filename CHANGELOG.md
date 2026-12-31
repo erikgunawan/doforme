@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-31 — v0.36.8
+
+A Gradle run whose --tests filter matched nothing is not green: doforme reads the empty results.bin the run wrote and adds a line that counts as 0 tests (0.36.8)
+
+Change ID: `b2c331863202`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/antigravity_commands.py`, `scripts/gradle_reports.py`, `scripts/run_workflow.py`, `scripts/test_output.py`, `scripts/test_probe.py`, `skills/bug-fixing/SKILL.md`, `tests/test_gradle_empty_results.py`.
+
 ## 2026-12-29 — v0.36.7
 
 Plan a clean PR branch after the PR draft: a patch of only the reviewed change, the PR body file, and the owner's commands to build the branch from the upstream default branch without .doforme or the setup commit, then fork, push and gh pr create --body-file; a branch check compares the built branch with the reviewed change (0.36.7)

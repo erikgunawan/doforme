@@ -91,7 +91,8 @@ command or tool in the same invocation.
 7. **Verify outcomes and boundaries.** Each material AC must have an actual
    observed pass, with before/after evidence, exact command and exit code. Do not
    mark skipped/unrun checks passed. A run that executed no tests (`Executed 0
-   tests`, `no tests ran`, `[no tests to run]`, `0 passed; 0 failed`) is neither
+   tests`, `no tests ran`, `[no tests to run]`, `0 passed; 0 failed`,
+   `doforme: Gradle test results: 0 tests ran`) is neither
    red nor green, even with exit 0: its filter names no test or the runner found
    none; stop blocked and name the command. Keep informational unconfirmed ideas outside
    blocking assertions. Run `git -c core.fsmonitor=false --no-optional-locks diff --no-ext-diff --no-textconv` as its own command and inspect the actual
