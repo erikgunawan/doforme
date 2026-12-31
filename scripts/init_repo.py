@@ -294,6 +294,20 @@ def repository_root(repo):
     return repo
 
 
+def build_tool_choice(hints):
+    """When more than one build tool can run the tests, the owner picks one: they can run on different platforms,
+    and the first suggestion is no better a guess than the others."""
+    tools = [hint['tool'] for hint in hints]
+    if len(tools) < 2:
+        return None
+    message = ('This repository has more than one build tool that can run its tests (' + ', '.join(tools) + '). '
+               'Ask the owner which one runs the tests for this issue before proposing a test command')
+    if 'swift' in tools and 'xcode' in tools:
+        message += ('; swift test runs the Swift package tests on the Mac (macOS) or on Linux, xcodebuild test runs '
+                    'the Xcode scheme on the destination it names, such as an iOS Simulator')
+    return {'tools': tools, 'examples': {hint['tool']: hint['example'] for hint in hints}, 'message': message}
+
+
 def inspection(repo):
     repo = repository_root(repo)
     def query(*args):
@@ -326,10 +340,12 @@ def inspection(repo):
         except ValueError:
             profile_status = 'needs_manual_review'
     head = subprocess.run([*SAFE_GIT_PREFIX, 'rev-parse', 'HEAD'], cwd=repo, env=git_environment(), capture_output=True, text=True)
-    return {'contract_version': 1, 'repository': str(repo), 'revision': head.stdout.strip() if head.returncode == 0 else 'unknown',
+    hints = build_hints(repo, markers, query('ls-files', '-z').split('\0'))
+    choice = build_tool_choice(hints)
+    return {**({'build_tool_choice': choice} if choice else {}), 'contract_version': 1, 'repository': str(repo), 'revision': head.stdout.strip() if head.returncode == 0 else 'unknown',
             'worktree_clean': not bool(query('status', '--porcelain')),
             'tooling_markers': markers, 'declared_package_scripts': scripts,
-            'build_tool_suggestions': build_hints(repo, markers, query('ls-files', '-z').split('\0')),
+            'build_tool_suggestions': hints,
             'tooling_detection_is_authorization': False, 'profile_status': profile_status,
             'profile_path': PROFILE_PATH, 'requirements_template_exists': requirement_file.is_file(),
             'planned_paths': [PROFILE_PATH, REQUIREMENTS_PATH], 'created_paths': [],

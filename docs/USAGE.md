@@ -120,6 +120,13 @@ compile and test more than one module. So does a Swift package whose
 `Package.swift` declares a remote dependency (`.package(url:` or `.package(id:`),
 which a stage may fetch and compile too, and an Xcode project, whose test run
 builds the app and boots a simulator. Review them before you save.
+When inspect finds more than one build tool that can run the tests, such as a
+Swift package and an Xcode project, it returns `build_tool_choice` (under
+`onboarding` in the guided helper's `inspect`) with each tool's example command,
+and `/doforme:init` asks which one runs the tests before it proposes a command:
+`swift test` runs the package tests on the Mac, `xcodebuild test` on the
+destination it names, such as an iOS Simulator. The setup preview lists under
+`other_build_tools` each suggested tool that no reviewed command uses.
 It refuses a listed folder that holds tracked files, a symlinked folder, `.git`,
 `.doforme` and protected names such as `.env`. At most 20 folders may be listed.
 `/doforme:init` suggests runners, folders and a command when it finds these tools,

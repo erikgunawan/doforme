@@ -5278,6 +5278,51 @@
           "blob": "f51e6206894d80804584b379eb2a884a21ca809e"
         }
       }
+    },
+    {
+      "id": "2b8630de01c2821010b4acbd9dc44adab52d091e782b368355b79a83085a960c",
+      "base_commit": "ffb4f922343a8ea97616164b024af840f099b880",
+      "date": "2027-01-01",
+      "version": "0.36.11",
+      "summary": "Setup asks which build tool runs the tests (0.36.11): inspect returns build_tool_choice when it suggests two or more build tools (Swift package and Xcode project, for example), the guided and Antigravity coordinators ask the owner before proposing a command, and the setup preview lists other_build_tools that no reviewed command uses",
+      "changes": {
+        ".claude-plugin/plugin.json": {
+          "mode": "100644",
+          "blob": "3e9167608660ee6cbcc0d385ab7c2c517400974b"
+        },
+        "docs/PHASES.md": {
+          "mode": "100644",
+          "blob": "d41a0958715042ba9867cdf59bbc78a857321f87"
+        },
+        "docs/ROADMAP.md": {
+          "mode": "100644",
+          "blob": "1ebe7334092812c45fdab2739747b6a3af9cae04"
+        },
+        "docs/USAGE.md": {
+          "mode": "100644",
+          "blob": "c9eaaf2f48f4811ade8a365fc9e60ba356918678"
+        },
+        "integrations/antigravity/references/coordinator.md": {
+          "mode": "100644",
+          "blob": "c533ed5e3d9bb34abad36a3f71cb573d1c8de20e"
+        },
+        "scripts/guided_workflow.py": {
+          "mode": "100644",
+          "blob": "064259346c5422ef5f9b29b39dba48f9134b1d10"
+        },
+        "scripts/init_repo.py": {
+          "mode": "100644",
+          "blob": "d44c21bc45ac43f1de06613d605f8299ec5e10a6"
+        },
+        "skills/guided-workflow/SKILL.md": {
+          "mode": "100644",
+          "blob": "4d620ceb112a2fa158d9ddbefeb5aee28bf6d0a4"
+        },
+        "tests/test_build_tool_choice.py": {
+          "mode": "100644",
+          "blob": "5a42a81459cf93b6c2f72fd7a66ef74ec014df1f"
+        }
+      }
     }
   ]
 }

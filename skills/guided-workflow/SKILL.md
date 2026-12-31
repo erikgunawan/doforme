@@ -136,7 +136,14 @@ menu or ask for a repository first.
    to rewrite the prompt. Acceptance of applicability is not acceptance of a fix.
    If they cannot confirm, keep the material AC unconfirmed; read-only analysis
    can explain that gap. Never mark requirements confirmed just to unblock a run.
-5. Build JSON internally with exactly `requirements_text` and `test_commands`. Add
+5. When inspect returns `onboarding.build_tool_choice`, the repository has more than one
+   build tool that can run its tests, such as a Swift package and an Xcode
+   project. Before you propose a test command, ask the owner with
+   AskUserQuestion which one runs the tests for this issue, one option per tool
+   with what it runs on from the choice's `message`, unless their own message
+   already named the tool. Never pick the first suggestion on your own. When
+   the setup preview lists `other_build_tools`, say each `note` in a line.
+   Build JSON internally with exactly `requirements_text` and `test_commands`. Add
    `test_runners` only when a reviewed command needs a runner outside the defaults,
    and name that runner to the owner in the preview. When inspect returns
    `build_tool_suggestions` (Gradle, Maven, SwiftPM, Xcode, Cargo, Go, Flutter,
