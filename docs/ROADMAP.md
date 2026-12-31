@@ -8,6 +8,14 @@ there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3
 and the per-stage time and turn limits are enforced, the dollar cap is not.
 Phase 60 records the status.
 
+## Failing tests count as red despite build-script noise — v0.36.9
+
+An Xcode Run Script phase can print `command not found` on every build and go
+on, and doforme read that line as an environment error, so the run where the
+new tests failed on the old code never counted as red and Fix stopped. A count
+of failing tests from XCTest or Swift Testing now makes the run red despite such
+a line. Phase 79 records the change.
+
 ## A Gradle filter that matches nothing is not green — v0.36.8
 
 A Gradle test task whose `--tests` filter matches no test prints no count when

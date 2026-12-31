@@ -2472,3 +2472,40 @@ Validation: the offline suite (666 tests, 16 new in
 `tests/test_gradle_empty_results.py`, which use a stand-in gradlew script that
 writes results the way a Gradle test task does), `check_plugin.py` and
 `update_docs.py --check` passed locally. No model run was made for this change.
+
+## Phase 79 — Failing tests count as red despite build-script noise (2026-12-31)
+
+In a real Xcode run on an iOS library, Fix added the planned tests, ran the
+approved command on the old code and saw them fail, made the fix and saw them
+pass, and still stopped with "No observed assertion red-before/green-after tool
+results for fix". The project's SwiftLint Run Script phase starts with
+`if $CI eq true`; with `CI` unset, every build prints `eq: command not found`
+and goes on. `ENVIRONMENT_ERROR` matches `command not found` anywhere in the
+output, so every run of that command, the failing one included, was an
+environment error and could never be the red run.
+
+Changes:
+
+- `scripts/run_workflow.py` reads `runner_failures(output)`: the count of failing
+  tests in XCTest's `Executed N tests, with M failures` (xcodebuild and
+  `swift test`) and Swift Testing's `Test run with N tests ... failed after ...
+  with M issues`. Both runners print these only after their tests ran, and a
+  compile error stops the build before any test.
+- A run whose output matches `ENVIRONMENT_ERROR` is still an environment error,
+  unless `runner_failures` is above 0. Such a run is red when it also exited
+  non-zero and printed an assertion marker, as before.
+
+Unchanged: a build that fails before any test (no count), a failed exit whose
+count shows 0 failures, an offline cache miss, and every other runner, where a
+`TypeError` or `ModuleNotFoundError` in a test traceback still reads as an
+environment error.
+
+Not covered: with parallel testing on, xcodebuild prints no `Executed` line, so
+there is still no count to read; run such commands with
+`-parallel-testing-enabled NO`, as the setup probe suggests by reporting
+`count_unknown`. No real model run was made for this change.
+
+Validation: the offline suite, 7 of its tests new in
+`tests/test_build_noise_red_run.py` (5 of them fail without the change),
+`check_plugin.py` and `update_docs.py --check`.
+

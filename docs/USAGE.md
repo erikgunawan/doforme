@@ -380,6 +380,12 @@ those reports right after it, before another test run, and they show a
 `<failure>` or `<error>` element. Maven's `surefire-reports` and
 `failsafe-reports` count the same way. Compile errors (`e: file:...`,
 `Unresolved reference`, `Compilation error`) are environment errors, not red.
+A line such as `command not found` makes a failed run an environment error too,
+unless XCTest or Swift Testing printed a count of failing tests (`Executed 36
+tests, with 4 failures`, `Test run with 5 tests ... failed after ... with 1
+issue`): those runners print it only after their tests ran, so such a run is red
+even when an Xcode Run Script phase, a SwiftLint step for example, printed the
+line on every build.
 Gradle skips a test task whose inputs did not change and prints `UP-TO-DATE` or
 `FROM-CACHE`. Test runs the same command after Fix, so without `--rerun` right
 after the test task (`./gradlew :lib:desktopTest --rerun`) Gradle replays the

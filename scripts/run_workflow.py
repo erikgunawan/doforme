@@ -479,6 +479,21 @@ REUSED_TEST_TASK = re.compile(r'^> Task (\S*?:)?(test|tests|\w*Test|\w*Tests) (U
 ENVIRONMENT_ERROR = re.compile(r'ModuleNotFoundError|ImportError|ReferenceError|SyntaxError|TypeError|command not found|'
                                r'No such file|timed out|Compilation error|Compilation failed|Unresolved reference|'
                                r'^e: (file:|/|[A-Za-z]:)', re.I | re.M)
+# XCTest and Swift Testing print these counts only after their tests ran, and a compile error stops the
+# build before any of them. So a count of failing tests here is a real red run, even when the build also
+# printed a line ENVIRONMENT_ERROR matches: an Xcode Run Script phase (a SwiftLint step, for example) can
+# print "command not found" on every build without stopping it.
+RUNNER_FAILURES = (
+    re.compile(r'\bExecuted [0-9]+ tests?, with ([0-9]+) failures?\b'),  # XCTest, xcodebuild and swift test
+    re.compile(r'\bTest run with [0-9]+ tests?\b[^\n]*\bfailed after\b[^\n]*\bwith ([0-9]+) issues?\b'),  # Swift Testing
+)
+
+
+def runner_failures(output):
+    """The largest count of failing tests that XCTest or Swift Testing printed after running tests, or 0."""
+    return max((int(match.group(1)) for pattern in RUNNER_FAILURES for match in pattern.finditer(output)), default=0)
+
+
 # A build tool told not to download stops before any test when a dependency is not in its local cache.
 # The build still fails (Gradle prints BUILD FAILED), which must not read as a failing test.
 OFFLINE_CACHE_MISS = re.compile(r'No cached version (?:of \S+ )?available for offline mode|'  # Gradle
@@ -639,7 +654,7 @@ def validation_evidence(rows, config, runs=None):
                 code = re.search(r'^Exit code ([0-9]+)', output)
                 exit_code = int(code.group(1)) if code else 0 if not error else None
                 cache_miss = bool(error and OFFLINE_CACHE_MISS.search(output))
-                environment_error = cache_miss or bool(ENVIRONMENT_ERROR.search(output))
+                environment_error = cache_miss or (bool(ENVIRONMENT_ERROR.search(output)) and not runner_failures(output))
                 empty = no_tests_executed(output)
                 assertion_failure = (error and exit_code is not None and exit_code > 0 and not environment_error
                                      and not empty and assertion_output(output))

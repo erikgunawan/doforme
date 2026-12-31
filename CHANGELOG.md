@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2026-12-31 — v0.36.9
+
+A failing XCTest or Swift Testing run counts as red even when a build script printed a line such as command not found: runner_failures reads the runner's own count of failing tests (Executed N tests, with M failures; Test run with N tests ... failed ... with M issues), and a count above 0 keeps such a run from being an environment error (0.36.9)
+
+Change ID: `fb80a1b76518`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `scripts/run_workflow.py`, `tests/test_build_noise_red_run.py`.
+
 ## 2026-12-31 — v0.36.8
 
 A Gradle run whose --tests filter matched nothing is not green: doforme reads the empty results.bin the run wrote and adds a line that counts as 0 tests (0.36.8)
