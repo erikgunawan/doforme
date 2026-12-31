@@ -21,6 +21,9 @@ For /doforme:init, call helper `init --repo <target>` first. Inspect real source
 and candidate test files using read tools. Ask whether the actual requirement
 sources and exact scoped AC apply; distinguish source facts from owner decisions.
 Review direct test runners before proposing commands; discovery is not consent.
+When init returns onboarding.build_tool_choice (more than one build tool can run the tests, such as a Swift package and an
+Xcode project), ask the owner which one runs the tests before proposing a command, unless they already named it;
+never pick the first suggestion yourself, and say each other_build_tools note from the setup preview.
 Build `setup --repo <target> --data-json <proposal>` with requirements_text
 and test_commands, plus optional test_runners only when a reviewed command needs
 a runner outside the default allowlist, optional build_output_dirs (folders such as build, .gradle, .build, node_modules, __pycache__ or .dart_tool from init's build_tool_suggestions, whose notes you say in a line) only for a reviewed build tool or test runner command, and optional timeout_seconds (integer 10..1800) only when the

@@ -2545,3 +2545,33 @@ Validation: the offline suite, 7 of its tests new in
 `tests/test_parallel_xctest_count.py` (all 7 fail without the change),
 `check_plugin.py` and `update_docs.py --check`.
 
+## Phase 81 — Setup asks which build tool runs the tests (2026-12-31)
+
+In a real run on an iOS library with both a `Package.swift` and an Xcode project,
+inspect returned two build tool suggestions, `swift` and `xcode`. The setup
+proposal took the first, `swift test`, and named only SwiftPM settings, without
+asking. `swift test` runs the package tests on the Mac; the owner wanted them on
+an iOS Simulator and had to ask for the Xcode command by hand.
+
+Changes:
+
+- `scripts/init_repo.py` returns `build_tool_choice` when it suggests two or more
+  build tools: the tools, each one's example command, and a message that says to
+  ask the owner which one runs the tests (for Swift and Xcode, that `swift test`
+  runs on the Mac or Linux and `xcodebuild test` on the destination it names).
+  The guided helper's `inspect` and the Antigravity `init` carry it under
+  `onboarding`.
+- The setup preview (`scripts/guided_workflow.py`) lists `other_build_tools`:
+  each suggested tool that none of the reviewed commands uses, when the commands
+  use another suggested tool, with a note to ask the owner.
+- The guided workflow skill and the Antigravity coordinator ask with one option
+  per tool before proposing a command, unless the owner already named the tool,
+  and never pick the first suggestion on their own.
+
+Not covered: a command that no suggestion covers (a runner the owner named) adds
+no note. Whether a model coordinator asks is model behaviour; the helper data and
+preview make the choice visible, and no real model run was made for this change.
+
+Validation: the offline suite, 5 of its tests new in
+`tests/test_build_tool_choice.py`, `check_plugin.py` and `update_docs.py --check`.
+

@@ -9,6 +9,14 @@ Test evidence and limitations are recorded separately in [phase history](docs/PH
 
 English summary translations affect presentation only; original history records remain unchanged.
 
+## 2027-01-01 — v0.36.11
+
+Setup asks which build tool runs the tests (0.36.11): inspect returns build_tool_choice when it suggests two or more build tools (Swift package and Xcode project, for example), the guided and Antigravity coordinators ask the owner before proposing a command, and the setup preview lists other_build_tools that no reviewed command uses
+
+Change ID: `2b8630de01c2`.
+
+Files: `.claude-plugin/plugin.json`, `docs/PHASES.md`, `docs/ROADMAP.md`, `docs/USAGE.md`, `integrations/antigravity/references/coordinator.md`, `scripts/guided_workflow.py`, `scripts/init_repo.py`, `skills/guided-workflow/SKILL.md`, `tests/test_build_tool_choice.py`.
+
 ## 2027-01-01 — v0.36.10
 
 xcodebuild with parallel testing on gives a test count (0.36.10): parallel_test_cases reads its Test case '...' passed\|failed\|skipped on 'Clone ...' lines, test_counts adds a count line doforme writes, so Fix, Test, accept and the setup probe see whether tests ran, and failed lines count as failing tests for the red run

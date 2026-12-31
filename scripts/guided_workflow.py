@@ -280,6 +280,30 @@ def fingerprints(repo, requirements):
             for name in requirements}
 
 
+def other_build_tools(repo, commands):
+    """Build tools inspect found that none of the reviewed commands uses, when the commands use one of them.
+
+    A repository with a Swift package and an Xcode project can run its tests with swift test (on the Mac) or
+    with xcodebuild (on an iOS Simulator); the preview names the one left out so the owner sees the choice."""
+    used, unused = [], []
+    for hint in inspection(repo)['build_tool_suggestions']:
+        uses = False
+        for command in commands:
+            try:
+                test_command_checked(command, hint['runners'])
+                uses = True
+                break
+            except ValueError:
+                continue
+        (used if uses else unused).append(hint)
+    if not used:
+        return []
+    return [{'tool': hint['tool'], 'example': hint['example'],
+             'note': 'None of the test commands uses ' + hint['tool'] + ', which this repository also has; ask the '
+                     'owner whether it, and not ' + ', '.join(item['tool'] for item in used) + ', should run the tests'}
+            for hint in unused]
+
+
 def build_suggestions(repo, data, profile):
     """Fill in what inspect suggests for the build tool a reviewed test command uses.
 
@@ -370,6 +394,9 @@ def setup(repo, data, confirm=None):
                 'business_acceptance': 'not_evaluated'}
     if suggested:
         proposal['from_build_suggestions'] = suggested
+    others = other_build_tools(repo, profile['test_commands'])
+    if others:
+        proposal['other_build_tools'] = others
     warm = warm_up_commands(profile['test_commands'])
     if warm:
         # Fix and Test cannot download; a run whose dependencies are not cached stops as a setup problem.

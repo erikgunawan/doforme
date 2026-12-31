@@ -8,6 +8,15 @@ there on Android and iOS repositories: so far Analyze has completed on CLI 1.6.3
 and the per-stage time and turn limits are enforced, the dollar cap is not.
 Phase 60 records the status.
 
+## Setup asks which build tool runs the tests — v0.36.11
+
+A repository with a Swift package and an Xcode project gets two suggestions, and
+setup used to propose the first one, `swift test`, without asking, although the
+owner wanted the tests on an iOS Simulator. inspect now returns
+`build_tool_choice` when it suggests more than one tool, `/doforme:init` asks
+which one to use, and the setup preview names the tools no command uses.
+Phase 81 records the change.
+
 ## Parallel Xcode test runs give a count — v0.36.10
 
 With parallel testing on, xcodebuild prints no `Executed N tests` line, so the
