@@ -490,8 +490,10 @@ RUNNER_FAILURES = (
 
 
 def runner_failures(output):
-    """The largest count of failing tests that XCTest or Swift Testing printed after running tests, or 0."""
-    return max((int(match.group(1)) for pattern in RUNNER_FAILURES for match in pattern.finditer(output)), default=0)
+    """The largest count of failing tests that XCTest or Swift Testing printed after running tests, or 0.
+    xcodebuild's parallel testing lines count too: one line per test case run that failed."""
+    counted = max((int(match.group(1)) for pattern in RUNNER_FAILURES for match in pattern.finditer(output)), default=0)
+    return max(counted, parallel_test_cases(output)[1])
 
 
 # A build tool told not to download stops before any test when a dependency is not in its local cache.
@@ -568,14 +570,34 @@ TEST_COUNTS = (
 )
 
 
+# xcodebuild with parallel testing on (a test plan or scheme that runs test classes on simulator or Mac clones)
+# prints no "Executed N tests" line. It prints one line per test case and run instead:
+# "Test case 'ParserTests.testAlias()' passed on 'Clone 1 of iPhone 17 - xctest (8811)' (0.004 seconds)".
+PARALLEL_TEST_CASE = re.compile(r"^[ \t]*Test case '[^'\n]+' (passed|failed|skipped) on '[^'\n]+'", re.M)
+
+
+def parallel_test_cases(output):
+    """(test case runs that passed or failed, runs that failed, how many lines there were) from xcodebuild's
+    parallel testing lines. A test that ran in two clones or two test plan configurations counts twice."""
+    results = [match.group(1) for match in PARALLEL_TEST_CASE.finditer(output)]
+    ran = sum(1 for result in results if result != 'skipped')
+    return ran, results.count('failed'), len(results)
+
+
 def test_counts(output):
     """Each test count the output prints, as (count, the line that holds it), in TEST_COUNTS order.
 
-    doforme's line on empty Gradle results replaces the count of 1 that a test task line which ran gives."""
+    doforme's line on empty Gradle results replaces the count of 1 that a test task line which ran gives.
+    xcodebuild's parallel testing lines count as one, after the others, with a line doforme writes."""
     empty_results = bool(GRADLE_EMPTY_RESULTS.search(output))
-    return [(count(match), output[output.rfind('\n', 0, match.start()) + 1:].split('\n', 1)[0].strip())
-            for pattern, count in TEST_COUNTS if not (empty_results and pattern is GRADLE_TEST_TASK_LINE)
-            for match in pattern.finditer(output)]
+    counts = [(count(match), output[output.rfind('\n', 0, match.start()) + 1:].split('\n', 1)[0].strip())
+              for pattern, count in TEST_COUNTS if not (empty_results and pattern is GRADLE_TEST_TASK_LINE)
+              for match in pattern.finditer(output)]
+    ran, failed, lines = parallel_test_cases(output)
+    if lines:
+        counts.append((ran, 'xcodebuild parallel testing: ' + str(ran) + ' test case run(s) passed or failed ('
+                       + str(failed) + ' failed, ' + str(lines - ran) + ' skipped)'))
+    return counts
 
 
 def tests_executed(output):
